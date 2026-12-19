@@ -10,6 +10,7 @@ namespace GeoMap.Presentation.ViewModels
     using GeoMap.Core.Coordinates;
     using GeoMap.Core.Stakeout;
     using GeoMap.Core.Survey;
+    using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
 
     /// <summary>Map measuring tools: distance (polyline), area (polygon) and the angle at a vertex.</summary>
@@ -215,7 +216,7 @@ namespace GeoMap.Presentation.ViewModels
             var s = gnss.Snapshot;
             if (!s.HasPosition)
             {
-                await dialogs.DisplayAlertAsync("Няма позиция", "Приемникът още няма позиция.", "OK");
+                await dialogs.DisplayAlertAsync(Strings.NoPositionTitle, Strings.ReceiverHasNoPosition, "OK");
                 return;
             }
 
@@ -228,7 +229,7 @@ namespace GeoMap.Presentation.ViewModels
                 y,
                 s.EllipsoidalHeight - antenna,
                 s.AltitudeMsl - antenna,
-                "позиция"));
+                Strings.PositionLower));
         }
 
         /// <summary>Adds a point; a fourth point in angle mode starts a new angle.</summary>
@@ -265,7 +266,7 @@ namespace GeoMap.Presentation.ViewModels
             CanUndo = points.Count > 0;
             var v = points.Select(Plane).ToList();
             var n = v.Count;
-            var suffix = Local ? " (лок.)" : string.Empty;
+            var suffix = Local ? Strings.LocalSuffix : string.Empty;
             ResultText = DetailText = string.Empty;
 
             switch (Mode)
@@ -273,8 +274,8 @@ namespace GeoMap.Presentation.ViewModels
                 case MeasureMode.Distance:
                 {
                     HintText = n == 0
-                        ? "Докоснете картата или точка. Точките от проекта се прилепват."
-                        : "Добавете още върхове. Сумата е хоризонтална.";
+                        ? Strings.MeasureHint
+                        : Strings.AddMoreVerticesHorizontal;
                     if (n >= 2)
                     {
                         var seg = MeasureMath.Segment(v[^2], v[^1]);
@@ -284,13 +285,13 @@ namespace GeoMap.Presentation.ViewModels
                         var parts = new List<string>();
                         if (n > 2)
                         {
-                            parts.Add($"посл. {seg.Distance.ToString("0.000", Num)} m");
+                            parts.Add(string.Format(CultureInfo.CurrentCulture, Strings.LastSegment, seg.Distance.ToString("0.000", Num)));
                         }
 
                         parts.Add($"α {Gon(seg.AzimuthDegrees)}");
                         if (seg.DeltaH is double dh)
                         {
-                            parts.Add($"ΔH {Signed(dh, 3)} m · наклон {Signed(seg.GradePercent!.Value, 1)} %{Environment.NewLine}наклонено {seg.SlopeDistance!.Value.ToString("0.000", Num)} m");
+                            parts.Add(string.Format(CultureInfo.CurrentCulture, Strings.SegmentHeights, Signed(dh, 3), Signed(seg.GradePercent!.Value, 1), Environment.NewLine, seg.SlopeDistance!.Value.ToString("0.000", Num)));
                         }
 
                         DetailText = string.Join(" · ", parts);
@@ -301,15 +302,15 @@ namespace GeoMap.Presentation.ViewModels
 
                 case MeasureMode.Area:
                 {
-                    HintText = n < 3 ? $"Нужни са поне 3 върха ({n} от 3)." : "Добавете още върхове или изчистете.";
+                    HintText = n < 3 ? string.Format(CultureInfo.CurrentCulture, Strings.NeedsThreeVertices, n) : Strings.AddMoreVerticesOrClear;
                     if (n >= 3)
                     {
                         ResultText = DrawingViewModel.Area(MeasureMath.Area(v)) + suffix;
-                        DetailText = $"P {MeasureMath.Length(v, true).ToString("0.00", Num)} m · {n} върха";
+                        DetailText = string.Format(CultureInfo.CurrentCulture, Strings.PerimeterAndVertices, MeasureMath.Length(v, true).ToString("0.00", Num), n);
                         var plane = v.Select(p => (p.X, p.Y)).ToList();
                         if (FeatureGeometry.IsSelfIntersecting(plane))
                         {
-                            DetailText += $"{Environment.NewLine}Страните се пресичат: площта не е вярна.";
+                            DetailText += string.Format(CultureInfo.CurrentCulture, Strings.SidesCrossAreaWrong, Environment.NewLine);
                         }
                     }
                     else if (n == 2)
@@ -324,20 +325,20 @@ namespace GeoMap.Presentation.ViewModels
                 {
                     HintText = n switch
                     {
-                        0 => "1/3: докоснете началото на първото рамо (задна точка).",
-                        1 => "2/3: докоснете върха на ъгъла (станция).",
-                        2 => "3/3: докоснете края на второто рамо (предна точка).",
-                        _ => "Ъгълът е по часовника от първото към второто рамо. Ново докосване започва нов ъгъл.",
+                        0 => Strings.AngleStep1,
+                        1 => Strings.AngleStep2,
+                        2 => Strings.AngleStep3,
+                        _ => Strings.AngleHint,
                     };
                     if (n == 3 && MeasureMath.Angle(v[0], v[1], v[2]) is MeasureAngle a)
                     {
                         ResultText = $"β {Gon(a.Clockwise)}";
-                        var arms = $"рамена {MeasureMath.Segment(v[1], v[0]).Distance.ToString("0.000", Num)} / {MeasureMath.Segment(v[1], v[2]).Distance.ToString("0.000", Num)} m";
-                        DetailText = $"{MeasureMath.ToDms(a.Clockwise)} · вътрешен {Gon(a.Interior)} ({MeasureMath.ToDms(a.Interior)}){Environment.NewLine}{arms}";
+                        var arms = string.Format(CultureInfo.CurrentCulture, Strings.ArmLengths, MeasureMath.Segment(v[1], v[0]).Distance.ToString("0.000", Num), MeasureMath.Segment(v[1], v[2]).Distance.ToString("0.000", Num));
+                        DetailText = string.Format(CultureInfo.CurrentCulture, Strings.AngleResult, MeasureMath.ToDms(a.Clockwise), Gon(a.Interior), MeasureMath.ToDms(a.Interior), Environment.NewLine, arms);
                     }
                     else if (n == 3)
                     {
-                        ResultText = "Рамо с нулева дължина";
+                        ResultText = Strings.ZeroLengthArm;
                     }
 
                     break;

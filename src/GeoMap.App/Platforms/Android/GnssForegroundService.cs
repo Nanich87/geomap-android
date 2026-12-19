@@ -8,6 +8,7 @@ namespace GeoMap.App.Droid
     using Android.OS;
     using AndroidX.Core.App;
     using GeoMap.Core.Gnss;
+    using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
     using Microsoft.Extensions.DependencyInjection;
     using Microsoft.Maui;
@@ -45,7 +46,7 @@ namespace GeoMap.App.Droid
         {
             CreateChannel();
 
-            var notification = BuildNotification("Свързване…");
+            var notification = BuildNotification(Strings.Connecting);
             if (OperatingSystem.IsAndroidVersionAtLeast(29))
             {
                 StartForeground(NotificationId, notification, ForegroundService.TypeConnectedDevice);
@@ -114,7 +115,7 @@ namespace GeoMap.App.Droid
 
             if (s.SatellitesUsed is int n)
             {
-                text += $" · {n} сат.";
+                text += string.Format(CultureInfo.CurrentCulture, Strings.NotificationSatellites, n);
             }
 
             if (GetSystemService(NotificationService) is NotificationManager nm)
@@ -134,7 +135,7 @@ namespace GeoMap.App.Droid
                 : PendingIntent.GetActivity(this, 0, openApp, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
 
             return new NotificationCompat.Builder(this, ChannelId)
-                .SetContentTitle($"GNSS: {gnss?.DeviceName ?? "приемник"}")!
+                .SetContentTitle($"GNSS: {gnss?.DeviceName ?? Strings.ReceiverFallbackName}")!
                 .SetContentText(text)!
                 .SetSmallIcon(Resource.Mipmap.appicon)!
                 .SetOngoing(true)!
@@ -152,9 +153,9 @@ namespace GeoMap.App.Droid
                 return;
             }
 
-            var channel = new NotificationChannel(ChannelId, "GNSS приемник", NotificationImportance.Low)
+            var channel = new NotificationChannel(ChannelId, Strings.GnssReceiver, NotificationImportance.Low)
             {
-                Description = "Връзка с външния GNSS приемник",
+                Description = Strings.GnssChannelDescription,
             };
             (GetSystemService(NotificationService) as NotificationManager)?.CreateNotificationChannel(channel);
         }

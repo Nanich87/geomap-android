@@ -6,6 +6,7 @@ namespace GeoMap.Presentation.Services
     using System.Linq;
     using GeoMap.Core.Survey;
     using GeoMap.Data;
+    using GeoMap.Presentation.Resources;
 
     /// <summary>
     /// Project files (GeoPackage) in the app's data folder, and the currently open project.
@@ -82,7 +83,7 @@ namespace GeoMap.Presentation.Services
             name = name.Trim();
             if (name.Length == 0)
             {
-                throw new ArgumentException("Името е празно.", nameof(name));
+                throw new ArgumentException(Strings.NameIsEmpty, nameof(name));
             }
 
             var path = UniquePath(SafeFileName(name));
@@ -156,7 +157,7 @@ namespace GeoMap.Presentation.Services
         /// <returns>The point with its ID.</returns>
         public SurveyPoint AddPoint(SurveyPoint point)
         {
-            var project = Current ?? throw new InvalidOperationException("Няма отворен проект.");
+            var project = Current ?? throw new InvalidOperationException(Strings.NoOpenProject);
             var saved = project.AddPoint(point);
             points.Add(saved);
             PointsChanged?.Invoke(this, EventArgs.Empty);
@@ -208,7 +209,7 @@ namespace GeoMap.Presentation.Services
         public string NextFeatureName(FeatureKind kind)
         {
             var last = Current?.LastFeatureName(kind);
-            return last is null ? (kind == FeatureKind.Polygon ? "Полигон 1" : "Линия 1") : PointNaming.Next(last);
+            return last is null ? (kind == FeatureKind.Polygon ? Strings.FirstPolygonName : Strings.FirstLineName) : PointNaming.Next(last);
         }
 
         /// <summary>Saves a line or polygon in the open project.</summary>
@@ -216,8 +217,8 @@ namespace GeoMap.Presentation.Services
         /// <returns>The feature with its ID.</returns>
         public SurveyFeature AddFeature(SurveyFeature feature)
         {
-            var project = Current ?? throw new InvalidOperationException("Няма отворен проект.");
-            var vertices = Vertices(feature) ?? throw new InvalidOperationException("Някой от върховете липсва.");
+            var project = Current ?? throw new InvalidOperationException(Strings.NoOpenProject);
+            var vertices = Vertices(feature) ?? throw new InvalidOperationException(Strings.VertexMissing);
             var saved = project.AddFeature(feature, vertices);
             features.Add(saved);
             FeaturesChanged?.Invoke(this, EventArgs.Empty);

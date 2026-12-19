@@ -8,6 +8,7 @@ namespace GeoMap.Presentation.ViewModels
     using GeoMap.Core.Coordinates;
     using GeoMap.Core.Gnss;
     using GeoMap.Core.Ntrip;
+    using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
     using Microsoft.Maui.Graphics;
 
@@ -125,11 +126,11 @@ namespace GeoMap.Presentation.ViewModels
 
         /// <summary>The X caption, which names the local system when the project is calibrated.</summary>
         [ObservableProperty]
-        public partial string XCaption { get; set; } = "X (север), m";
+        public partial string XCaption { get; set; } = Strings.XNorth;
 
         /// <summary>The Y caption, which names the local system when the project is calibrated.</summary>
         [ObservableProperty]
-        public partial string YCaption { get; set; } = "Y (изток), m";
+        public partial string YCaption { get; set; } = Strings.YEast;
 
         /// <summary>The height caption, which names the local system when the project is calibrated.</summary>
         [ObservableProperty]
@@ -152,7 +153,7 @@ namespace GeoMap.Presentation.ViewModels
         public partial Color NtripColor { get; set; } = Colors.Gray;
 
         /// <summary>One-line summary for the folded panel.</summary>
-        public string CompactText => $"{AccuracyText} · {SatellitesText} сат. · {CorrectionAgeText}";
+        public string CompactText => string.Format(CultureInfo.CurrentCulture, Strings.CompactStatus, AccuracyText, SatellitesText, CorrectionAgeText);
 
         /// <summary>The receiver's latest state.</summary>
         public GnssSnapshot Snapshot { get; private set; } = GnssSnapshot.Empty;
@@ -288,8 +289,8 @@ namespace GeoMap.Presentation.ViewModels
             AccuracyText = FormatAccuracy(s.HorizontalAccuracy, s.VerticalAccuracy);
             CorrectionAgeText = s.CorrectionAge is double age ? $"{age.ToString("0.0", Num)} s" : "—";
             HeightText = s.AltitudeMsl is double h ? h.ToString("0.000", Num) : "—";
-            XCaption = "X (север), m";
-            YCaption = "Y (изток), m";
+            XCaption = Strings.XNorth;
+            YCaption = Strings.YEast;
             HCaption = "H, m";
 
             if (s.HasPosition)
@@ -298,8 +299,8 @@ namespace GeoMap.Presentation.ViewModels
 
                 if (calibration.ToLocal(x, y) is { } local)
                 {
-                    XCaption = "X лок., m";
-                    YCaption = "Y лок., m";
+                    XCaption = Strings.XLocal;
+                    YCaption = Strings.YLocal;
                     (x, y) = local;
                 }
 
@@ -313,7 +314,7 @@ namespace GeoMap.Presentation.ViewModels
                     var antenna = settings.Get("record.antennaHeight", 1.8);
                     if (calibration.ToLocalHeight(gx, gy, ell - antenna) is double localH)
                     {
-                        HCaption = $"H лок. −{antenna.ToString("0.00", Num)}";
+                        HCaption = string.Format(CultureInfo.CurrentCulture, Strings.LocalHeightAntenna, antenna.ToString("0.00", Num));
                         HeightText = localH.ToString("0.000", Num);
                     }
                 }
@@ -332,9 +333,9 @@ namespace GeoMap.Presentation.ViewModels
             IsConnected = gnss.State == ConnectionState.Connected;
             ConnectionText = gnss.State switch
             {
-                ConnectionState.Connected => gnss.DeviceName ?? "Свързан",
-                ConnectionState.Connecting => $"Свързване с {gnss.DeviceName}…",
-                _ => "Няма приемник",
+                ConnectionState.Connected => gnss.DeviceName ?? Strings.Connected,
+                ConnectionState.Connecting => string.Format(CultureInfo.CurrentCulture, Strings.ConnectingTo, gnss.DeviceName),
+                _ => Strings.NoReceiver,
             };
 
             if (gnss.State != ConnectionState.Connected)
@@ -348,8 +349,8 @@ namespace GeoMap.Presentation.ViewModels
         {
             HasProject = projects.Current is not null;
             ProjectText = projects.Current is Data.GeoPackageProject p
-                ? $"{p.Name} · {projects.Points.Count} т." + (calibration.IsApplied ? " · калибр." : string.Empty)
-                : "Няма отворен проект";
+                ? string.Format(CultureInfo.CurrentCulture, Strings.ProjectStatus, p.Name, projects.Points.Count) + (calibration.IsApplied ? Strings.CalibratedSuffix : string.Empty)
+                : Strings.NoOpenProjectShort;
         }
 
         /// <summary>Shows "no data" when the receiver has been silent for a few seconds.</summary>
@@ -359,7 +360,7 @@ namespace GeoMap.Presentation.ViewModels
                 Snapshot.ReceivedAt != default &&
                 DateTimeOffset.UtcNow - Snapshot.ReceivedAt > StaleAfter)
             {
-                FixText = "Няма данни";
+                FixText = Strings.NoData;
                 FixColor = Colors.Gray;
             }
         }

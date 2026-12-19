@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AccessDenied" xml:space="preserve">
+    <value>Достъпът е отказан (403). Проверете абонамента.</value>
+  </data>
+  <data name="AddressIsWfs" xml:space="preserve">
+    <value>Адресът е на WFS услуга, не на WMS.</value>
+  </data>
+  <data name="AddressIsWms" xml:space="preserve">
+    <value>Адресът е на WMS услуга, не на WFS.</value>
+  </data>
+  <data name="AffinePointsCollinear" xml:space="preserve">
+    <value>Точките за афинната трансформация са на една линия.</value>
+  </data>
+  <data name="AreaAndPerimeter" xml:space="preserve">
+    <value>Площ {0} m², периметър {1} m</value>
+  </data>
+  <data name="CannotReachServicePrefix" xml:space="preserve">
+    <value>Няма връзка с услугата: </value>
+  </data>
+  <data name="CasterAnswered" xml:space="preserve">
+    <value>Кастерът отговори: {0}</value>
+  </data>
+  <data name="CasterClosed" xml:space="preserve">
+    <value>Кастерът затвори връзката.</value>
+  </data>
+  <data name="CasterClosedWithoutAnswer" xml:space="preserve">
+    <value>Кастерът затвори връзката без отговор.</value>
+  </data>
+  <data name="CasterConnectionLost" xml:space="preserve">
+    <value>Връзката с кастера прекъсна.</value>
+  </data>
+  <data name="CasterHasNoMountpointList" xml:space="preserve">
+    <value>Кастерът няма точка за достъп „{0}“ (върна списъка).</value>
+  </data>
+  <data name="CasterNeedsLoginForList" xml:space="preserve">
+    <value>Кастерът иска потребител и парола и за списъка.</value>
+  </data>
+  <data name="CasterNotFound" xml:space="preserve">
+    <value>Адресът на кастера не е намерен.</value>
+  </data>
+  <data name="CasterNotResponding" xml:space="preserve">
+    <value>Кастерът не отговаря.</value>
+  </data>
+  <data name="CasterRefused" xml:space="preserve">
+    <value>Кастерът отказа връзката (проверете порта).</value>
+  </data>
+  <data name="CasterTimeout" xml:space="preserve">
+    <value>Кастерът не отговори навреме.</value>
+  </data>
+  <data name="ChooseMountpoint" xml:space="preserve">
+    <value>Изберете точка за достъп (mountpoint).</value>
+  </data>
+  <data name="ControlPointsCoincide" xml:space="preserve">
+    <value>Контролните точки съвпадат: нужни са точки на разстояние една от друга.</value>
+  </data>
+  <data name="EnterCasterAddress" xml:space="preserve">
+    <value>Въведете адрес на кастера.</value>
+  </data>
+  <data name="Epoch" xml:space="preserve">
+    <value>епоха</value>
+  </data>
+  <data name="EpochCount" xml:space="preserve">
+    <value>{0} епохи</value>
+  </data>
+  <data name="FixAutonomous" xml:space="preserve">
+    <value>Автономно</value>
+  </data>
+  <data name="FixEstimated" xml:space="preserve">
+    <value>Оценка (DR)</value>
+  </data>
+  <data name="FixManual" xml:space="preserve">
+    <value>Ръчно</value>
+  </data>
+  <data name="FixNone" xml:space="preserve">
+    <value>Няма решение</value>
+  </data>
+  <data name="FixSimulation" xml:space="preserve">
+    <value>Симулация</value>
+  </data>
+  <data name="GgaEvery" xml:space="preserve">
+    <value>GGA на {0} s</value>
+  </data>
+  <data name="Glonass" xml:space="preserve">
+    <value>ГЛОНАСС</value>
+  </data>
+  <data name="GsaEverySecond" xml:space="preserve">
+    <value>GSA на 1 s</value>
+  </data>
+  <data name="GstEvery" xml:space="preserve">
+    <value>GST на {0} s</value>
+  </data>
+  <data name="GsvEverySecond" xml:space="preserve">
+    <value>GSV на 1 s</value>
+  </data>
+  <data name="HdtStep" xml:space="preserve">
+    <value>HDT (посока, само UM982 с две антени)</value>
+  </data>
+  <data name="HorizontalNeedsPoints" xml:space="preserve">
+    <value>Хоризонтално: нужни са поне {0} точки, има {1}.</value>
+  </data>
+  <data name="HorizontalNoRedundancy" xml:space="preserve">
+    <value>Хоризонтално: няма излишни точки, затова няма контрол на калибрацията.</value>
+  </data>
+  <data name="HorizontalResidualWarning" xml:space="preserve">
+    <value>Точка {0}: хоризонтално отклонение {1:0.0} cm.</value>
+  </data>
+  <data name="InvalidCasterChunk" xml:space="preserve">
+    <value>Невалиден отговор от кастера (chunk).</value>
+  </data>
+  <data name="InvalidCasterResponse" xml:space="preserve">
+    <value>Невалиден отговор от кастера.</value>
+  </data>
+  <data name="InvalidPort" xml:space="preserve">
+    <value>Невалиден порт.</value>
+  </data>
+  <data name="InvalidServiceAddress" xml:space="preserve">
+    <value>Невалиден адрес на услугата.</value>
+  </data>
+  <data name="LengthMetres" xml:space="preserve">
+    <value>Дължина {0} m</value>
+  </data>
+  <data name="MessageEvery" xml:space="preserve">
+    <value>{0}: всеки {1}</value>
+  </data>
+  <data name="MessageOff" xml:space="preserve">
+    <value>{0}: изключено</value>
+  </data>
+  <data name="NeedsVertices" xml:space="preserve">
+    <value>Нужни са поне {0} върха.</value>
+  </data>
+  <data name="NoCasterData30s" xml:space="preserve">
+    <value>Няма данни от кастера 30 s.</value>
+  </data>
+  <data name="NoDescription" xml:space="preserve">
+    <value>без описание</value>
+  </data>
+  <data name="NoInternet" xml:space="preserve">
+    <value>Няма интернет.</value>
+  </data>
+  <data name="NoMountpoint" xml:space="preserve">
+    <value>Няма точка за достъп „{0}“.</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>няма</value>
+  </data>
+  <data name="NotMbTiles" xml:space="preserve">
+    <value>Файлът не е MBTiles (няма таблици tiles и metadata).</value>
+  </data>
+  <data name="NotSqlitePrefix" xml:space="preserve">
+    <value>Файлът не е SQLite/MBTiles: </value>
+  </data>
+  <data name="NotWmsOrWfs" xml:space="preserve">
+    <value>Това не е WMS или WFS услуга (получено „{0}“).</value>
+  </data>
+  <data name="NotXml" xml:space="preserve">
+    <value>Отговорът не е XML. Проверете адреса на услугата.</value>
+  </data>
+  <data name="PlanePointsCollinear" xml:space="preserve">
+    <value>Реперите за наклонената равнина са на една линия.</value>
+  </data>
+  <data name="PointIsVertexOf" xml:space="preserve">
+    <value>Точката е връх на: {0}. Изтрийте първо тях.</value>
+  </data>
+  <data name="RateHz" xml:space="preserve">
+    <value>Честота {0} Hz</value>
+  </data>
+  <data name="RmcEvery" xml:space="preserve">
+    <value>RMC на {0} s</value>
+  </data>
+  <data name="RtcmAntenna" xml:space="preserve">
+    <value>антена</value>
+  </data>
+  <data name="RtcmBase" xml:space="preserve">
+    <value>база</value>
+  </data>
+  <data name="RtcmBeidouEphemeris" xml:space="preserve">
+    <value>BeiDou еф.</value>
+  </data>
+  <data name="RtcmGalileoEphemeris" xml:space="preserve">
+    <value>Galileo еф.</value>
+  </data>
+  <data name="RtcmGlonassBiases" xml:space="preserve">
+    <value>ГЛОНАСС отм.</value>
+  </data>
+  <data name="RtcmGlonassEphemeris" xml:space="preserve">
+    <value>ГЛОНАСС еф.</value>
+  </data>
+  <data name="RtcmGlonassLegacy" xml:space="preserve">
+    <value>ГЛОНАСС (стар)</value>
+  </data>
+  <data name="RtcmGpsEphemeris" xml:space="preserve">
+    <value>GPS еф.</value>
+  </data>
+  <data name="RtcmGpsLegacy" xml:space="preserve">
+    <value>GPS (стар)</value>
+  </data>
+  <data name="SaveToReceiverMemory" xml:space="preserve">
+    <value>Запис в паметта на приемника</value>
+  </data>
+  <data name="ScaleWarning" xml:space="preserve">
+    <value>Мащабът е {0:+0;-0} ppm. Проверете точките и координатната система.</value>
+  </data>
+  <data name="ServiceAnsweredStatus" xml:space="preserve">
+    <value>Услугата отговори с {0} {1}.</value>
+  </data>
+  <data name="ServiceErrorPrefix" xml:space="preserve">
+    <value>Услугата върна грешка: </value>
+  </data>
+  <data name="ServiceHasNoLayers" xml:space="preserve">
+    <value>Услугата няма слоеве.</value>
+  </data>
+  <data name="SlopeWarning" xml:space="preserve">
+    <value>Наклонът на равнината е голям ({0:0} ppm). Проверете височините.</value>
+  </data>
+  <data name="UbloxSetupFlash" xml:space="preserve">
+    <value>Настройка {0}, GGA/RMC/GST, NMEA с висока точност (запис във Flash)</value>
+  </data>
+  <data name="UbloxSetupPermanent" xml:space="preserve">
+    <value>Настройка {0}, GGA/RMC/GST, NMEA с висока точност (RAM+BBR)</value>
+  </data>
+  <data name="UbloxSetupSession" xml:space="preserve">
+    <value>Настройка {0}, GGA/RMC/GST, NMEA с висока точност (до изключване)</value>
+  </data>
+  <data name="UnknownFeatureFormat" xml:space="preserve">
+    <value>Непознат формат на обектите (нито GeoJSON, нито GML).</value>
+  </data>
+  <data name="UserAlreadyConnected" xml:space="preserve">
+    <value>Потребителят вече е свързан от друго устройство (409).</value>
+  </data>
+  <data name="VerticalNeedsPoints" xml:space="preserve">
+    <value>Вертикално: нужни са поне {0} точки, има {1}.</value>
+  </data>
+  <data name="VerticalNoRedundancy" xml:space="preserve">
+    <value>Вертикално: няма излишни точки, затова няма контрол на калибрацията.</value>
+  </data>
+  <data name="VerticalResidualWarning" xml:space="preserve">
+    <value>Точка {0}: вертикално отклонение {1:+0.0;-0.0} cm.</value>
+  </data>
+  <data name="VerticesDoNotMatch" xml:space="preserve">
+    <value>Върховете не съвпадат с точките на обекта.</value>
+  </data>
+  <data name="WfsKnownCrsList" xml:space="preserve">
+    <value>(EPSG:4258, 4326, 3857 или 7801). Предлага: {0}.</value>
+  </data>
+  <data name="WfsNoKnownCrs" xml:space="preserve">
+    <value>Слоят „{0}“ не предлага координатна система, която приложението разбира </value>
+  </data>
+  <data name="WrongUserOrPassword" xml:space="preserve">
+    <value>Грешен потребител или парола.</value>
+  </data>
+</root>

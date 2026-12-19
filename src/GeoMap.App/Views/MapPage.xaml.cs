@@ -2,8 +2,10 @@ namespace GeoMap.App.Views
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Threading;
     using GeoMap.Core.Survey;
+    using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
     using GeoMap.Presentation.ViewModels;
     using Mapsui;
@@ -44,15 +46,15 @@ namespace GeoMap.App.Views
         private readonly List<ILayer> overlayLayers = [];
         private readonly Dictionary<string, WfsState> wfs = [];
         private readonly MapControl mapControl = new();
-        private readonly MemoryLayer pointsLayer = new() { Name = "Точки", Style = null };
-        private readonly MemoryLayer positionLayer = new() { Name = "Позиция" };
-        private readonly MemoryLayer featuresLayer = new() { Name = "Линии и полигони", Style = null };
-        private readonly MemoryLayer draftLayer = new() { Name = "Чертане", Style = null };
+        private readonly MemoryLayer pointsLayer = new() { Name = Strings.Points, Style = null };
+        private readonly MemoryLayer positionLayer = new() { Name = Strings.Position };
+        private readonly MemoryLayer featuresLayer = new() { Name = Strings.LinesAndPolygons, Style = null };
+        private readonly MemoryLayer draftLayer = new() { Name = Strings.Drawing, Style = null };
         private readonly DrawingService drawing;
         private readonly DrawingViewModel drawingViewModel;
         private readonly StakeoutService stakeout;
         private readonly MeasureViewModel measure;
-        private readonly MemoryLayer measureLayer = new() { Name = "Измерване", Style = null };
+        private readonly MemoryLayer measureLayer = new() { Name = Strings.Measuring, Style = null };
         private ILayer? baseLayer;
         private CancellationTokenSource? wfsDelay;
         private bool follow = true;
@@ -252,8 +254,8 @@ namespace GeoMap.App.Views
                 return;
             }
 
-            const string stake = "Трасирай";
-            var choice = await DisplayActionSheetAsync($"Точка {point.Name}", "Затвори", null, stake);
+            var stake = Strings.StakeOut;
+            var choice = await DisplayActionSheetAsync(string.Format(CultureInfo.CurrentCulture, Strings.PointName, point.Name), Strings.Close, null, stake);
             if (choice == stake)
             {
                 stakeout.SetTarget(point);
@@ -268,7 +270,7 @@ namespace GeoMap.App.Views
         {
             if (projects.Current is null)
             {
-                await DisplayAlertAsync("Няма проект", "Отворете или създайте проект от „Проекти“.", "OK");
+                await DisplayAlertAsync(Strings.NoProjectTitle, Strings.OpenOrCreateProject, "OK");
                 return;
             }
 

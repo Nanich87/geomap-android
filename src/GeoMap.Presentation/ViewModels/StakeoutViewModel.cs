@@ -8,6 +8,7 @@ namespace GeoMap.Presentation.ViewModels
     using CommunityToolkit.Mvvm.Input;
     using GeoMap.Core.Gnss;
     using GeoMap.Core.Stakeout;
+    using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
     using Microsoft.Maui.Graphics;
 
@@ -57,7 +58,7 @@ namespace GeoMap.Presentation.ViewModels
 
         /// <summary>The target's name and coordinates.</summary>
         [ObservableProperty]
-        public partial string TargetText { get; set; } = "Изберете точка за трасиране.";
+        public partial string TargetText { get; set; } = Strings.ChooseStakeoutPoint;
 
         /// <summary>Whether a target is set.</summary>
         [ObservableProperty]
@@ -197,17 +198,17 @@ namespace GeoMap.Presentation.ViewModels
             ManualError = string.Empty;
             if (!TryParse(ManualX, out var x) || !TryParse(ManualY, out var y) || x is null || y is null)
             {
-                ManualError = "Въведете X и Y.";
+                ManualError = Strings.EnterXY;
                 return;
             }
 
             if (!TryParse(ManualH, out var h))
             {
-                ManualError = "Невалидна височина.";
+                ManualError = Strings.InvalidHeight;
                 return;
             }
 
-            stakeout.SetTarget("ръчна", x.Value, y.Value, h, local: calibration.IsApplied && calibration.Result?.HasHorizontal == true);
+            stakeout.SetTarget(Strings.ManualTarget, x.Value, y.Value, h, local: calibration.IsApplied && calibration.Result?.HasHorizontal == true);
             SelectedPointIndex = -1;
         }
 
@@ -274,19 +275,19 @@ namespace GeoMap.Presentation.ViewModels
         {
             var local = calibration.IsApplied && calibration.Result?.HasHorizontal == true;
             SystemText = local
-                ? $"Локална система{(string.IsNullOrEmpty(calibration.SystemName) ? string.Empty : $": {calibration.SystemName}")}"
-                : "КС 2005";
+                ? string.Format(CultureInfo.CurrentCulture, Strings.LocalSystemName, (string.IsNullOrEmpty(calibration.SystemName) ? string.Empty : $": {calibration.SystemName}"))
+                : Strings.Ccs2005;
 
             if (stakeout.Target is not StakeTarget t)
             {
                 HasTarget = false;
-                TargetText = "Изберете точка за трасиране.";
+                TargetText = Strings.ChooseStakeoutPoint;
                 return;
             }
 
             HasTarget = true;
             var (x, y) = local ? calibration.ToLocal(t.GridX, t.GridY)!.Value : (t.GridX, t.GridY);
-            TargetText = $"Цел {t.Name}:  X {x.ToString("0.000", Num)}  Y {y.ToString("0.000", Num)}";
+            TargetText = string.Format(CultureInfo.CurrentCulture, Strings.TargetXY, t.Name, x.ToString("0.000", Num), y.ToString("0.000", Num));
         }
 
         /// <summary>Shows distance, direction, offsets, cut/fill and the arrow for the current state.</summary>
@@ -297,7 +298,7 @@ namespace GeoMap.Presentation.ViewModels
 
             if (state is null)
             {
-                DistanceText = stakeout.Target is null ? "—" : "няма позиция";
+                DistanceText = stakeout.Target is null ? "—" : Strings.NoPositionLower;
                 DistanceColor = Colors.Gray;
                 Line1 = Line2 = DeltaText = HeightText = DirectionText = string.Empty;
                 FixText = string.Empty;
@@ -315,23 +316,23 @@ namespace GeoMap.Presentation.ViewModels
 
             if (s.Forward is double f && s.Right is double r)
             {
-                Line1 = f >= 0 ? $"Напред {Metres(f)}" : $"Назад {Metres(-f)}";
-                Line2 = r >= 0 ? $"Надясно {Metres(r)}" : $"Наляво {Metres(-r)}";
+                Line1 = f >= 0 ? string.Format(CultureInfo.CurrentCulture, Strings.Forward, Metres(f)) : string.Format(CultureInfo.CurrentCulture, Strings.Backward, Metres(-f));
+                Line2 = r >= 0 ? string.Format(CultureInfo.CurrentCulture, Strings.Right, Metres(r)) : string.Format(CultureInfo.CurrentCulture, Strings.Left, Metres(-r));
                 ArrowAngle = s.RelativeBearing;
                 DirectionText = state.HeadingSource switch
                 {
-                    HeadingSource.DualAntenna => "посока: две антени",
-                    HeadingSource.Course => "посока: движение",
-                    HeadingSource.Compass => "посока: компас",
+                    HeadingSource.DualAntenna => Strings.HeadingTwoAntennas,
+                    HeadingSource.Course => Strings.HeadingMovement,
+                    HeadingSource.Compass => Strings.HeadingCompass,
                     _ => string.Empty,
                 };
             }
             else
             {
-                Line1 = s.DeltaX >= 0 ? $"На север {Metres(s.DeltaX)}" : $"На юг {Metres(-s.DeltaX)}";
-                Line2 = s.DeltaY >= 0 ? $"На изток {Metres(s.DeltaY)}" : $"На запад {Metres(-s.DeltaY)}";
+                Line1 = s.DeltaX >= 0 ? string.Format(CultureInfo.CurrentCulture, Strings.North, Metres(s.DeltaX)) : string.Format(CultureInfo.CurrentCulture, Strings.South, Metres(-s.DeltaX));
+                Line2 = s.DeltaY >= 0 ? string.Format(CultureInfo.CurrentCulture, Strings.East, Metres(s.DeltaY)) : string.Format(CultureInfo.CurrentCulture, Strings.West, Metres(-s.DeltaY));
                 ArrowAngle = s.Azimuth;
-                DirectionText = "стрелката е спрямо север";
+                DirectionText = Strings.ArrowNorthUp;
             }
 
             DeltaText = $"ΔX {s.DeltaX.ToString("+0.000;-0.000", Num)}  ΔY {s.DeltaY.ToString("+0.000;-0.000", Num)}" +
@@ -340,14 +341,14 @@ namespace GeoMap.Presentation.ViewModels
             HeightText = s.DeltaH switch
             {
                 null => string.Empty,
-                > 0 => $"Насип {Metres(s.DeltaH.Value)}",
-                < 0 => $"Изкоп {Metres(-s.DeltaH.Value)}",
-                _ => "Кота: на ниво",
+                > 0 => string.Format(CultureInfo.CurrentCulture, Strings.Fill, Metres(s.DeltaH.Value)),
+                < 0 => string.Format(CultureInfo.CurrentCulture, Strings.Cut, Metres(-s.DeltaH.Value)),
+                _ => Strings.HeightOnGrade,
             };
 
             FixText = snap.Quality.ToDisplayText() +
                       (snap.HorizontalAccuracy is double ha ? $" · ±{Metres(ha)}" : string.Empty) +
-                      (state.InLocalSystem ? " · локална" : string.Empty);
+                      (state.InLocalSystem ? Strings.LocalTag : string.Empty);
             FixColor = MapViewModel.ColorFor(snap.Quality);
 
             if (OnTarget && !wasOnTarget)

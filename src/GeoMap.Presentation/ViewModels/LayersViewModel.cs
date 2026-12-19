@@ -3,6 +3,7 @@ namespace GeoMap.Presentation.ViewModels
     using System;
     using System.Collections.Generic;
     using System.Collections.ObjectModel;
+    using System.Globalization;
     using System.IO;
     using System.Linq;
     using System.Net.Http;
@@ -10,6 +11,7 @@ namespace GeoMap.Presentation.ViewModels
     using CommunityToolkit.Mvvm.ComponentModel;
     using CommunityToolkit.Mvvm.Input;
     using GeoMap.Core.Ogc;
+    using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
 
     /// <summary>Base map choice and the list of WMS/WFS layers.</summary>
@@ -89,8 +91,8 @@ namespace GeoMap.Presentation.ViewModels
         /// <summary>Sizes of the tile caches and imported files (called when the page opens).</summary>
         public void RefreshCacheInfo()
         {
-            CacheText = $"На устройството: кеш {FormatMegabytes(tiles.CacheBytes())}, MBTiles {FormatMegabytes(tiles.ImportedBytes())}. " +
-                        "Подложките пазят разгледаните плочки, до " + FormatMegabytes(TileCacheService.BasemapLimitBytes) + " всяка.";
+            CacheText = string.Format(CultureInfo.CurrentCulture, Strings.StorageSummary, FormatMegabytes(tiles.CacheBytes()), FormatMegabytes(tiles.ImportedBytes())) +
+                        Strings.BaseMapCachePrefix + FormatMegabytes(TileCacheService.BasemapLimitBytes) + Strings.BaseMapCacheSuffix;
         }
 
         /// <summary>A size in megabytes with one decimal.</summary>
@@ -106,10 +108,10 @@ namespace GeoMap.Presentation.ViewModels
         private async Task ClearCacheAsync()
         {
             if (!await dialogs.DisplayAlertAsync(
-                "Изчистване на кеша",
-                "Да изтрия ли всички запазени плочки, включително изтеглените райони на WMS слоевете? Внесените MBTiles файлове остават.",
-                "Изчисти",
-                "Отказ"))
+                Strings.ClearCacheTitle,
+                Strings.ClearCacheQuestion,
+                Strings.Clear,
+                Strings.Cancel))
             {
                 return;
             }
@@ -126,11 +128,11 @@ namespace GeoMap.Presentation.ViewModels
             PickedFile? file;
             try
             {
-                file = await filePicker.PickFileAsync("Изберете .mbtiles файл");
+                file = await filePicker.PickFileAsync(Strings.ChooseMbTilesFile);
             }
             catch (Exception ex)
             {
-                await dialogs.DisplayAlertAsync("Грешка", ex.Message, "OK");
+                await dialogs.DisplayAlertAsync(Strings.Error, ex.Message, "OK");
                 return;
             }
 
@@ -141,7 +143,7 @@ namespace GeoMap.Presentation.ViewModels
 
             var path = Path.Combine(tiles.ImportDirectory, Guid.NewGuid().ToString("N") + ".mbtiles");
             IsBusy = true;
-            BusyText = "Копиране на файла…";
+            BusyText = Strings.CopyingFile;
             try
             {
                 await using (var src = await file.OpenReadAsync())
@@ -155,8 +157,8 @@ namespace GeoMap.Presentation.ViewModels
                 {
                     tiles.Delete(path);
                     await dialogs.DisplayAlertAsync(
-                        "Неподдържан формат",
-                        $"Файлът е с плочки „{m.Format}“. Поддържат се растерни MBTiles (png, jpg, webp); векторните (pbf) още не.",
+                        Strings.UnsupportedFormat,
+                        string.Format(CultureInfo.CurrentCulture, Strings.UnsupportedTileFormat, m.Format),
                         "OK");
                     return;
                 }
@@ -168,14 +170,14 @@ namespace GeoMap.Presentation.ViewModels
                     Kind = OgcServiceKind.Wms,
                     MbTilesPath = path,
                     Title = m.Name,
-                    ServiceTitle = $"{file.FileName}, {count} плочки {zoom}".Trim(),
+                    ServiceTitle = string.Format(CultureInfo.CurrentCulture, Strings.MbTilesLayerStatus, file.FileName, count, zoom).Trim(),
                     LayerName = file.FileName,
                 });
             }
             catch (Exception ex)
             {
                 tiles.Delete(path);
-                await dialogs.DisplayAlertAsync("Файлът не може да се отвори", ex.Message, "OK");
+                await dialogs.DisplayAlertAsync(Strings.CannotOpenFile, ex.Message, "OK");
             }
             finally
             {
@@ -194,8 +196,8 @@ namespace GeoMap.Presentation.ViewModels
             }
 
             var o = item.Overlay;
-            const string opacity = "Плътност…", download = "Изтегли видимия район…", stop = "Спри изтеглянето",
-                share = "Сподели като MBTiles", clear = "Изчисти кеша на слоя";
+            string opacity = Strings.OpacityMenu, download = Strings.DownloadVisibleArea, stop = Strings.StopDownload,
+                share = Strings.ShareAsMbTiles, clear = Strings.ClearLayerCache;
             var actions = new List<string> { opacity };
             if (o.IsWms)
             {
@@ -208,40 +210,30 @@ namespace GeoMap.Presentation.ViewModels
                 actions.Add(share);
             }
 
-            var choice = await dialogs.DisplayActionSheetAsync(o.Title, "Затвори", null, actions.ToArray());
-            switch (choice)
+            var choice = await dialogs.DisplayActionSheetAsync(o.Title, Strings.Close, null, actions.ToArray());
+
+            // The choices are translated texts, not constants, so they are compared one by one.
+            if (choice == opacity)
             {
-                case opacity:
-                {
-                    await OpacityAsync(item);
-                    break;
-                }
-
-                case download:
-                {
-                    await DownloadAsync(o);
-                    break;
-                }
-
-                case stop:
-                {
-                    downloads.Cancel(o.Id);
-                    break;
-                }
-
-                case share:
-                {
-                    await ShareAsync(o);
-                    break;
-                }
-
-                case clear:
-                {
-                    tiles.Cache(TileSources.CacheKey(o), o.Title).Clear();
-                    layers.SetStatus(o.Id, "Кешът е изчистен.");
-                    RefreshCacheInfo();
-                    break;
-                }
+                await OpacityAsync(item);
+            }
+            else if (choice == download)
+            {
+                await DownloadAsync(o);
+            }
+            else if (choice == stop)
+            {
+                downloads.Cancel(o.Id);
+            }
+            else if (choice == share)
+            {
+                await ShareAsync(o);
+            }
+            else if (choice == clear)
+            {
+                tiles.Cache(TileSources.CacheKey(o), o.Title).Clear();
+                layers.SetStatus(o.Id, Strings.CacheCleared);
+                RefreshCacheInfo();
             }
         }
 
@@ -251,7 +243,7 @@ namespace GeoMap.Presentation.ViewModels
         {
             if (layers.CurrentView is not { } v)
             {
-                await dialogs.DisplayAlertAsync("Няма карта", "Отворете картата и покажете района, който искате.", "OK");
+                await dialogs.DisplayAlertAsync(Strings.NoMap, Strings.OpenMapShowArea, "OK");
                 return;
             }
 
@@ -268,21 +260,21 @@ namespace GeoMap.Presentation.ViewModels
                     break;
                 }
 
-                options.Add(($"до zoom {z}: {n} плочки, ~{n * 15 / 1024.0:0} MB", z));
+                options.Add((string.Format(CultureInfo.CurrentCulture, Strings.ZoomOption, z, n, n * 15 / 1024.0), z));
             }
 
             if (options.Count == 0)
             {
                 await dialogs.DisplayAlertAsync(
-                    "Твърде голям район",
-                    $"Видимият район е повече от {TileDownloadService.MaxTiles} плочки. Приближете картата.",
+                    Strings.AreaTooLarge,
+                    string.Format(CultureInfo.CurrentCulture, Strings.AreaTooLargeMessage, TileDownloadService.MaxTiles),
                     "OK");
                 return;
             }
 
             var choice = await dialogs.DisplayActionSheetAsync(
-                $"Изтегляне на „{o.Title}“ за видимия район (от zoom {minZoom})",
-                "Отказ",
+                string.Format(CultureInfo.CurrentCulture, Strings.DownloadTitle, o.Title, minZoom),
+                Strings.Cancel,
                 null,
                 options.Select(x => x.Text).ToArray());
             var picked = options.FindIndex(x => x.Text == choice);
@@ -321,7 +313,7 @@ namespace GeoMap.Presentation.ViewModels
             }
             catch (Exception ex)
             {
-                await dialogs.DisplayAlertAsync("Грешка", ex.Message, "OK");
+                await dialogs.DisplayAlertAsync(Strings.Error, ex.Message, "OK");
             }
         }
 
@@ -425,10 +417,10 @@ namespace GeoMap.Presentation.ViewModels
         {
             var name = kind == OgcServiceKind.Wms ? "WMS" : "WFS";
             var url = await dialogs.DisplayPromptAsync(
-                $"Добави {name}",
-                "Адрес на услугата (може и целият GetCapabilities адрес):",
-                "Напред",
-                "Отказ",
+                string.Format(CultureInfo.CurrentCulture, Strings.AddService, name),
+                Strings.ServiceAddressPrompt,
+                Strings.Next,
+                Strings.Cancel,
                 "https://…",
                 initialValue: settings.Get(LastUrlKey, string.Empty),
                 keyboard: PromptKeyboard.Url);
@@ -439,7 +431,7 @@ namespace GeoMap.Presentation.ViewModels
 
             OgcCapabilities caps;
             IsBusy = true;
-            BusyText = "Четене на услугата…";
+            BusyText = Strings.ReadingService;
             try
             {
                 caps = await this.layers.Client.GetCapabilitiesAsync(url, kind);
@@ -448,8 +440,8 @@ namespace GeoMap.Presentation.ViewModels
             catch (Exception ex) when (ex is OgcException or HttpRequestException or TaskCanceledException)
             {
                 await dialogs.DisplayAlertAsync(
-                    "Услугата не може да се прочете",
-                    ex is TaskCanceledException ? "Няма отговор от услугата." : ex.Message,
+                    Strings.CannotReadService,
+                    ex is TaskCanceledException ? Strings.NoServiceAnswer : ex.Message,
                     "OK");
                 return;
             }
@@ -460,7 +452,7 @@ namespace GeoMap.Presentation.ViewModels
 
             var layers = caps.Layers.ToList();
             var titles = layers.Select((l, i) => $"{i + 1}. {l.Title}").ToArray();
-            var choice = await dialogs.DisplayActionSheetAsync(caps.Title, "Отказ", null, titles);
+            var choice = await dialogs.DisplayActionSheetAsync(caps.Title, Strings.Cancel, null, titles);
             var index = Array.IndexOf(titles, choice);
             if (index < 0)
             {
@@ -476,8 +468,8 @@ namespace GeoMap.Presentation.ViewModels
                 if (OgcCrs.WmsCrsName(layer) is not string crs)
                 {
                     await dialogs.DisplayAlertAsync(
-                        "Неподдържана проекция",
-                        $"Слоят „{layer.Title}“ не се предлага в EPSG:3857, CRS:84, EPSG:4258 или EPSG:4326. Предлага: {string.Join(", ", layer.Crs.Take(8))}.",
+                        Strings.UnsupportedProjection,
+                        string.Format(CultureInfo.CurrentCulture, Strings.WmsNoKnownCrs, layer.Title, string.Join(", ", layer.Crs.Take(8))),
                         "OK");
                     return;
                 }
@@ -503,7 +495,7 @@ namespace GeoMap.Presentation.ViewModels
                 }
                 catch (OgcException ex)
                 {
-                    await dialogs.DisplayAlertAsync("Неподдържана проекция", ex.Message, "OK");
+                    await dialogs.DisplayAlertAsync(Strings.UnsupportedProjection, ex.Message, "OK");
                     return;
                 }
 
@@ -535,8 +527,8 @@ namespace GeoMap.Presentation.ViewModels
             }
 
             var o = item.Overlay;
-            var extra = o.IsMbTiles ? " Файлът ще бъде изтрит от приложението." : o.IsWms ? " Изтеглените плочки също се изтриват." : string.Empty;
-            if (!await dialogs.DisplayAlertAsync("Премахване", $"Да премахна ли слоя „{item.Title}“?{extra}", "Премахни", "Отказ"))
+            var extra = o.IsMbTiles ? Strings.FileWillBeDeletedSuffix : o.IsWms ? Strings.TilesWillBeDeletedSuffix : string.Empty;
+            if (!await dialogs.DisplayAlertAsync(Strings.Removing, string.Format(CultureInfo.CurrentCulture, Strings.RemoveLayerQuestion, item.Title, extra), Strings.Remove, Strings.Cancel))
             {
                 return;
             }
@@ -587,7 +579,7 @@ namespace GeoMap.Presentation.ViewModels
             }
 
             string[] options = ["100 %", "75 %", "50 %", "25 %"];
-            var choice = await dialogs.DisplayActionSheetAsync($"Плътност: {item.Title}", "Отказ", null, options);
+            var choice = await dialogs.DisplayActionSheetAsync(string.Format(CultureInfo.CurrentCulture, Strings.OpacityTitle, item.Title), Strings.Cancel, null, options);
             var i = Array.IndexOf(options, choice);
             if (i >= 0)
             {

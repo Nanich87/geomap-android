@@ -3,6 +3,7 @@ namespace GeoMap.Presentation.ViewModels
     using System.Collections.Generic;
     using System.Globalization;
     using GeoMap.Core.Ntrip;
+    using GeoMap.Presentation.Resources;
 
     /// <summary>One mountpoint in the list, with its distance from the receiver when known.</summary>
     /// <param name="Entry">The sourcetable entry.</param>
@@ -25,7 +26,7 @@ namespace GeoMap.Presentation.ViewModels
 
                 if (Entry.IsNetwork || Entry.NeedsGga)
                 {
-                    parts.Add("мрежа");
+                    parts.Add(Strings.Network);
                 }
 
                 if (Entry.Format.Length > 0)

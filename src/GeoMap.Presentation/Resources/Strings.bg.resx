@@ -1,0 +1,1195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AccuracyHV" xml:space="preserve">
+    <value>Точност H/V</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Добави</value>
+  </data>
+  <data name="AddControlPoint" xml:space="preserve">
+    <value>Добави контролна точка</value>
+  </data>
+  <data name="AddControlPointsHint" xml:space="preserve">
+    <value>Добавете контролни точки: измерена точка от проекта и нейните известни координати.</value>
+  </data>
+  <data name="AddMoreVerticesHorizontal" xml:space="preserve">
+    <value>Добавете още върхове. Сумата е хоризонтална.</value>
+  </data>
+  <data name="AddMoreVerticesOrClear" xml:space="preserve">
+    <value>Добавете още върхове или изчистете.</value>
+  </data>
+  <data name="AddMoreVerticesOrSave" xml:space="preserve">
+    <value>Продължете с още върхове или запазете.</value>
+  </data>
+  <data name="AddMyPosition" xml:space="preserve">
+    <value>Добави моята позиция</value>
+  </data>
+  <data name="AddService" xml:space="preserve">
+    <value>Добави {0}</value>
+  </data>
+  <data name="Affine" xml:space="preserve">
+    <value>афинна</value>
+  </data>
+  <data name="Angle" xml:space="preserve">
+    <value>Ъгъл</value>
+  </data>
+  <data name="AngleHint" xml:space="preserve">
+    <value>Ъгълът е по часовника от първото към второто рамо. Ново докосване започва нов ъгъл.</value>
+  </data>
+  <data name="AngleResult" xml:space="preserve">
+    <value>{0} · вътрешен {1} ({2}){3}{4}</value>
+  </data>
+  <data name="AngleStep1" xml:space="preserve">
+    <value>1/3: докоснете началото на първото рамо (задна точка).</value>
+  </data>
+  <data name="AngleStep2" xml:space="preserve">
+    <value>2/3: докоснете върха на ъгъла (станция).</value>
+  </data>
+  <data name="AngleStep3" xml:space="preserve">
+    <value>3/3: докоснете края на второто рамо (предна точка).</value>
+  </data>
+  <data name="AntennaHeightRange" xml:space="preserve">
+    <value>Височината на антената трябва да е между 0 и 10 m.</value>
+  </data>
+  <data name="AntennaMetres" xml:space="preserve">
+    <value>Антена, m</value>
+  </data>
+  <data name="AnyFix" xml:space="preserve">
+    <value>Всяко решение</value>
+  </data>
+  <data name="ApplyCalibration" xml:space="preserve">
+    <value>Приложи калибрацията</value>
+  </data>
+  <data name="ApplyCalibrationHint" xml:space="preserve">
+    <value>Картата показва локални координати. Измерванията остават в КС 2005.</value>
+  </data>
+  <data name="Area" xml:space="preserve">
+    <value>Площ</value>
+  </data>
+  <data name="AreaTooLarge" xml:space="preserve">
+    <value>Твърде голям район</value>
+  </data>
+  <data name="AreaTooLargeMessage" xml:space="preserve">
+    <value>Видимият район е повече от {0} плочки. Приближете картата.</value>
+  </data>
+  <data name="AreaWithDecares" xml:space="preserve">
+    <value>{0} m² ({1} дка)</value>
+  </data>
+  <data name="ArmLengths" xml:space="preserve">
+    <value>рамена {0} / {1} m</value>
+  </data>
+  <data name="ArrowNorthUp" xml:space="preserve">
+    <value>стрелката е спрямо север</value>
+  </data>
+  <data name="AutoConnect" xml:space="preserve">
+    <value>Свързвай автоматично със свързването на приемника</value>
+  </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Автоматично</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Backward" xml:space="preserve">
+    <value>Назад {0}</value>
+  </data>
+  <data name="BaseMap" xml:space="preserve">
+    <value>Подложка</value>
+  </data>
+  <data name="BaseMapAndLayers" xml:space="preserve">
+    <value>Подложка и слоеве</value>
+  </data>
+  <data name="BaseMapCachePrefix" xml:space="preserve">
+    <value>Подложките пазят разгледаните плочки, до </value>
+  </data>
+  <data name="BaseMapCacheSuffix" xml:space="preserve">
+    <value> всяка.</value>
+  </data>
+  <data name="BaseStation" xml:space="preserve">
+    <value>База {0}: {1}, {2}, h {3} m</value>
+  </data>
+  <data name="BaselineKm" xml:space="preserve">
+    <value>{0}Базова линия {1} km</value>
+  </data>
+  <data name="BluetoothOff" xml:space="preserve">
+    <value>Bluetooth е изключен.</value>
+  </data>
+  <data name="BluetoothOffTurnOn" xml:space="preserve">
+    <value>Bluetooth е изключен. Включете го и опитайте пак.</value>
+  </data>
+  <data name="CacheCleared" xml:space="preserve">
+    <value>Кешът е изчистен.</value>
+  </data>
+  <data name="CalibratedSuffix" xml:space="preserve">
+    <value> · калибр.</value>
+  </data>
+  <data name="Calibration" xml:space="preserve">
+    <value>Калибрация</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Отказ</value>
+  </data>
+  <data name="CannotDelete" xml:space="preserve">
+    <value>Не може да се изтрие</value>
+  </data>
+  <data name="CannotOpenFile" xml:space="preserve">
+    <value>Файлът не може да се отвори</value>
+  </data>
+  <data name="CannotOpenFilePrefix" xml:space="preserve">
+    <value>Файлът не може да се отвори: </value>
+  </data>
+  <data name="CannotOpenProject" xml:space="preserve">
+    <value>Проектът не може да се отвори: {0}</value>
+  </data>
+  <data name="CannotReadService" xml:space="preserve">
+    <value>Услугата не може да се прочете</value>
+  </data>
+  <data name="Caster" xml:space="preserve">
+    <value>Кастер</value>
+  </data>
+  <data name="CasterAddressExample" xml:space="preserve">
+    <value>адрес, напр. caster.example.bg</value>
+  </data>
+  <data name="CasterReturnedNoMountpoints" xml:space="preserve">
+    <value>Кастерът не върна точки за достъп.</value>
+  </data>
+  <data name="Ccs2005" xml:space="preserve">
+    <value>КС 2005</value>
+  </data>
+  <data name="ChooseMbTilesFile" xml:space="preserve">
+    <value>Изберете .mbtiles файл</value>
+  </data>
+  <data name="ChooseMeasuredPoint" xml:space="preserve">
+    <value>Изберете измерена точка.</value>
+  </data>
+  <data name="ChooseMountpoint" xml:space="preserve">
+    <value>Изберете точка за достъп (mountpoint).</value>
+  </data>
+  <data name="ChoosePoint" xml:space="preserve">
+    <value>изберете точка</value>
+  </data>
+  <data name="ChooseReceiver" xml:space="preserve">
+    <value>Изберете приемник.</value>
+  </data>
+  <data name="ChooseStakeoutPoint" xml:space="preserve">
+    <value>Изберете точка за трасиране.</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Изчисти</value>
+  </data>
+  <data name="ClearCache" xml:space="preserve">
+    <value>Изчисти кеша</value>
+  </data>
+  <data name="ClearCacheQuestion" xml:space="preserve">
+    <value>Да изтрия ли всички запазени плочки, включително изтеглените райони на WMS слоевете? Внесените MBTiles файлове остават.</value>
+  </data>
+  <data name="ClearCacheTitle" xml:space="preserve">
+    <value>Изчистване на кеша</value>
+  </data>
+  <data name="ClearLayerCache" xml:space="preserve">
+    <value>Изчисти кеша на слоя</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Затвори</value>
+  </data>
+  <data name="CloseMeasuring" xml:space="preserve">
+    <value>Затвори измерването</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Код</value>
+  </data>
+  <data name="CodeExample" xml:space="preserve">
+    <value>напр. ОГР</value>
+  </data>
+  <data name="CodeOptional" xml:space="preserve">
+    <value>Код (по избор):</value>
+  </data>
+  <data name="CodeOptionalExample" xml:space="preserve">
+    <value>Код (по избор), напр. ОГР, СГР, ПЪТ:</value>
+  </data>
+  <data name="CompactStatus" xml:space="preserve">
+    <value>{0} · {1} сат. · {2}</value>
+  </data>
+  <data name="ComputedAreaPerimeter" xml:space="preserve">
+    <value>Изчислено (КС 2005): {0}, P {1} m</value>
+  </data>
+  <data name="ComputedLength" xml:space="preserve">
+    <value>Изчислено (КС 2005): {0} m</value>
+  </data>
+  <data name="Connect" xml:space="preserve">
+    <value>Свържи</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Свързан</value>
+  </data>
+  <data name="ConnectedTo" xml:space="preserve">
+    <value>Свързан с {0}</value>
+  </data>
+  <data name="ConnectedWaitingForData" xml:space="preserve">
+    <value>Свързан, чака данни</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Свързване…</value>
+  </data>
+  <data name="ConnectingTo" xml:space="preserve">
+    <value>Свързване с {0}…</value>
+  </data>
+  <data name="Continue" xml:space="preserve">
+    <value>Продължи</value>
+  </data>
+  <data name="ControlPoint" xml:space="preserve">
+    <value>Контролна точка</value>
+  </data>
+  <data name="ControlPoints" xml:space="preserve">
+    <value>Контролни точки</value>
+  </data>
+  <data name="Coordinates" xml:space="preserve">
+    <value>Координати</value>
+  </data>
+  <data name="CopyingFile" xml:space="preserve">
+    <value>Копиране на файла…</value>
+  </data>
+  <data name="Corrections" xml:space="preserve">
+    <value>Корекции</value>
+  </data>
+  <data name="CouldNotConnectTo" xml:space="preserve">
+    <value>Неуспешно свързване с {0}.</value>
+  </data>
+  <data name="CrcErrorsCount" xml:space="preserve">
+    <value> · CRC грешки: {0}</value>
+  </data>
+  <data name="Create" xml:space="preserve">
+    <value>Създай</value>
+  </data>
+  <data name="Cut" xml:space="preserve">
+    <value>Изкоп {0}</value>
+  </data>
+  <data name="Data" xml:space="preserve">
+    <value>Данни</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Изтрий</value>
+  </data>
+  <data name="DeleteFeatureQuestion" xml:space="preserve">
+    <value>Да изтрия ли {0} „{1}“? Точките-върхове остават.</value>
+  </data>
+  <data name="DeletePointQuestion" xml:space="preserve">
+    <value>Да изтрия ли точка {0}?</value>
+  </data>
+  <data name="DeleteProject" xml:space="preserve">
+    <value>Изтрий проекта</value>
+  </data>
+  <data name="DeleteProjectQuestion" xml:space="preserve">
+    <value>Да се изтрие ли проектът „{0}“ с {1} точки? Това не може да се върне.</value>
+  </data>
+  <data name="Deleting" xml:space="preserve">
+    <value>Изтриване</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Описание</value>
+  </data>
+  <data name="DgpsOrBetter" xml:space="preserve">
+    <value>DGPS или по-добро</value>
+  </data>
+  <data name="DiscardFeature" xml:space="preserve">
+    <value>Откажи обекта</value>
+  </data>
+  <data name="DiscardFeatureQuestion" xml:space="preserve">
+    <value>Върховете остават като точки в проекта. Да се откажа ли от този обект?</value>
+  </data>
+  <data name="DiscardFeatureTitle" xml:space="preserve">
+    <value>Отказ от обекта</value>
+  </data>
+  <data name="Disconnect" xml:space="preserve">
+    <value>Прекъсни</value>
+  </data>
+  <data name="Disconnected" xml:space="preserve">
+    <value>Изключен</value>
+  </data>
+  <data name="DownloadProgress" xml:space="preserve">
+    <value>Изтегляне {0}/{1} (zoom {2}–{3}), {4:0.0} MB</value>
+  </data>
+  <data name="DownloadStopped" xml:space="preserve">
+    <value>Изтеглянето е спряно на {0}/{1}.</value>
+  </data>
+  <data name="DownloadTitle" xml:space="preserve">
+    <value>Изтегляне на „{0}“ за видимия район (от zoom {1})</value>
+  </data>
+  <data name="DownloadVisibleArea" xml:space="preserve">
+    <value>Изтегли видимия район…</value>
+  </data>
+  <data name="DownloadedTiles" xml:space="preserve">
+    <value>Изтеглени {0} нови плочки (вече имаше {1}</value>
+  </data>
+  <data name="Drawing" xml:space="preserve">
+    <value>Чертане</value>
+  </data>
+  <data name="East" xml:space="preserve">
+    <value>На изток {0}</value>
+  </data>
+  <data name="EnterBothXY" xml:space="preserve">
+    <value>Въведете и X, и Y (или нито едно за само височина).</value>
+  </data>
+  <data name="EnterCasterAddress" xml:space="preserve">
+    <value>Въведете адрес на кастера.</value>
+  </data>
+  <data name="EnterKnownCoordinates" xml:space="preserve">
+    <value>Въведете известни X/Y, H или и двете.</value>
+  </data>
+  <data name="EnterPointName" xml:space="preserve">
+    <value>Въведете номер на точката.</value>
+  </data>
+  <data name="EnterXY" xml:space="preserve">
+    <value>Въведете X и Y.</value>
+  </data>
+  <data name="Epoch" xml:space="preserve">
+    <value>епоха</value>
+  </data>
+  <data name="Epochs" xml:space="preserve">
+    <value>епохи</value>
+  </data>
+  <data name="EpochsRange" xml:space="preserve">
+    <value>Броят епохи трябва да е между 1 и 3600.</value>
+  </data>
+  <data name="EpochsTitle" xml:space="preserve">
+    <value>Епохи</value>
+  </data>
+  <data name="Error" xml:space="preserve">
+    <value>Грешка</value>
+  </data>
+  <data name="ErrorCountSuffix" xml:space="preserve">
+    <value>, грешки {0}</value>
+  </data>
+  <data name="ErrorPrefix" xml:space="preserve">
+    <value>Грешка: </value>
+  </data>
+  <data name="EverySeconds" xml:space="preserve">
+    <value>през, s</value>
+  </data>
+  <data name="Export" xml:space="preserve">
+    <value>Експорт</value>
+  </data>
+  <data name="ExportCsv" xml:space="preserve">
+    <value>CSV: точки, всички атрибути</value>
+  </data>
+  <data name="ExportDxf" xml:space="preserve">
+    <value>DXF (AutoCAD): точки, линии, полигони</value>
+  </data>
+  <data name="ExportError" xml:space="preserve">
+    <value>Грешка при експорт</value>
+  </data>
+  <data name="ExportGeoJson" xml:space="preserve">
+    <value>GeoJSON: точки, линии, полигони</value>
+  </data>
+  <data name="ExportKml" xml:space="preserve">
+    <value>KML (Google Earth): точки, линии, полигони</value>
+  </data>
+  <data name="ExportTxt" xml:space="preserve">
+    <value>TXT: точки, номер X Y H код</value>
+  </data>
+  <data name="FeatureCount" xml:space="preserve">
+    <value>{0} обекта</value>
+  </data>
+  <data name="FeaturesLimited" xml:space="preserve">
+    <value>{0} обекта (лимит; приближете за всички)</value>
+  </data>
+  <data name="FileWillBeDeletedSuffix" xml:space="preserve">
+    <value> Файлът ще бъде изтрит от приложението.</value>
+  </data>
+  <data name="Fill" xml:space="preserve">
+    <value>Насип {0}</value>
+  </data>
+  <data name="FirstLineName" xml:space="preserve">
+    <value>Линия 1</value>
+  </data>
+  <data name="FirstPolygonName" xml:space="preserve">
+    <value>Полигон 1</value>
+  </data>
+  <data name="FlashRefused" xml:space="preserve">
+    <value>Приемникът не прие запис във Flash; настройките са запазени в паметта с батерия.</value>
+  </data>
+  <data name="FollowPosition" xml:space="preserve">
+    <value>Следвай позицията</value>
+  </data>
+  <data name="Format" xml:space="preserve">
+    <value>Формат</value>
+  </data>
+  <data name="Forward" xml:space="preserve">
+    <value>Напред {0}</value>
+  </data>
+  <data name="FullScreen" xml:space="preserve">
+    <value>Цял екран</value>
+  </data>
+  <data name="GeoMapLog" xml:space="preserve">
+    <value>Дневник на GeoMap</value>
+  </data>
+  <data name="GgaAgo" xml:space="preserve">
+    <value> · GGA преди {0:0} s</value>
+  </data>
+  <data name="GgaIntervalRange" xml:space="preserve">
+    <value>Интервалът за GGA трябва да е от 1 до 600 s.</value>
+  </data>
+  <data name="GnssChannelDescription" xml:space="preserve">
+    <value>Връзка с външния GNSS приемник</value>
+  </data>
+  <data name="GnssReceiver" xml:space="preserve">
+    <value>GNSS приемник</value>
+  </data>
+  <data name="GstSoon" xml:space="preserve">
+    <value>Точността (GST) ще се покаже до няколко секунди.</value>
+  </data>
+  <data name="HeadingCompass" xml:space="preserve">
+    <value>посока: компас</value>
+  </data>
+  <data name="HeadingMovement" xml:space="preserve">
+    <value>посока: движение</value>
+  </data>
+  <data name="HeadingTwoAntennas" xml:space="preserve">
+    <value>посока: две антени</value>
+  </data>
+  <data name="HeightAndAntenna" xml:space="preserve">
+    <value>H {0}   (антена {1}){2}</value>
+  </data>
+  <data name="HeightOnGrade" xml:space="preserve">
+    <value>Кота: на ниво</value>
+  </data>
+  <data name="HeightOptional" xml:space="preserve">
+    <value>H (по избор)</value>
+  </data>
+  <data name="Helmert" xml:space="preserve">
+    <value>Хелмерт</value>
+  </data>
+  <data name="Horizontal" xml:space="preserve">
+    <value>Хоризонтално</value>
+  </data>
+  <data name="HorizontalLower" xml:space="preserve">
+    <value>хоризонтално</value>
+  </data>
+  <data name="HorizontalPrefix" xml:space="preserve">
+    <value>Хоризонтално: </value>
+  </data>
+  <data name="InSystem" xml:space="preserve">
+    <value>в системата: {0}</value>
+  </data>
+  <data name="InclinedPlane" xml:space="preserve">
+    <value>наклонена равнина</value>
+  </data>
+  <data name="InvalidHeight" xml:space="preserve">
+    <value>Невалидна височина.</value>
+  </data>
+  <data name="InvalidNumber" xml:space="preserve">
+    <value>Невалидно число.</value>
+  </data>
+  <data name="InvalidPort" xml:space="preserve">
+    <value>Невалиден порт.</value>
+  </data>
+  <data name="KnownLocalCoordinates" xml:space="preserve">
+    <value>Известни координати в локалната система (H може да липсва)</value>
+  </data>
+  <data name="LastSegment" xml:space="preserve">
+    <value>посл. {0} m</value>
+  </data>
+  <data name="Layers" xml:space="preserve">
+    <value>Слоеве</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>Наляво {0}</value>
+  </data>
+  <data name="Length" xml:space="preserve">
+    <value>Дължина</value>
+  </data>
+  <data name="Line" xml:space="preserve">
+    <value>Линия</value>
+  </data>
+  <data name="LineDetails" xml:space="preserve">
+    <value>{0} m{1}{2}{3} върха: {4}</value>
+  </data>
+  <data name="LineLower" xml:space="preserve">
+    <value>линия</value>
+  </data>
+  <data name="LinesAndPolygons" xml:space="preserve">
+    <value>Линии и полигони</value>
+  </data>
+  <data name="LinesTab" xml:space="preserve">
+    <value>Линии ({0})</value>
+  </data>
+  <data name="List" xml:space="preserve">
+    <value>Списък</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Зареждане…</value>
+  </data>
+  <data name="Local" xml:space="preserve">
+    <value>Локална</value>
+  </data>
+  <data name="LocalHeightAntenna" xml:space="preserve">
+    <value>H лок. −{0}</value>
+  </data>
+  <data name="LocalLower" xml:space="preserve">
+    <value>локална</value>
+  </data>
+  <data name="LocalSuffix" xml:space="preserve">
+    <value> (лок.)</value>
+  </data>
+  <data name="LocalSystem" xml:space="preserve">
+    <value>Локална система</value>
+  </data>
+  <data name="LocalSystemExample" xml:space="preserve">
+    <value>напр. КС1970 K9, строителна мрежа</value>
+  </data>
+  <data name="LocalSystemName" xml:space="preserve">
+    <value>Локална система{0}</value>
+  </data>
+  <data name="LocalTag" xml:space="preserve">
+    <value> · локална</value>
+  </data>
+  <data name="LocalWithName" xml:space="preserve">
+    <value>Локална ({0})</value>
+  </data>
+  <data name="LongBaseline" xml:space="preserve">
+    <value>Базовата линия е дълга: очаквайте по-бавно и по-неточно фиксирано решение.</value>
+  </data>
+  <data name="MafCopyright" xml:space="preserve">
+    <value>© Министерство на земеделието и храните</value>
+  </data>
+  <data name="MafOrthophoto" xml:space="preserve">
+    <value>Ортофото (МЗХ)</value>
+  </data>
+  <data name="MafOrthophotoAttribution" xml:space="preserve">
+    <value>МЗХ ортофото</value>
+  </data>
+  <data name="ManualTarget" xml:space="preserve">
+    <value>ръчна</value>
+  </data>
+  <data name="MbTilesLayerStatus" xml:space="preserve">
+    <value>{0}, {1} плочки {2}</value>
+  </data>
+  <data name="Measure" xml:space="preserve">
+    <value>Измери</value>
+  </data>
+  <data name="MeasureHint" xml:space="preserve">
+    <value>Докоснете картата или точка. Точките от проекта се прилепват.</value>
+  </data>
+  <data name="MeasureOrTapPoint" xml:space="preserve">
+    <value>Измерете точка с ＋ или докоснете съществуваща. Нужни са поне {0}.</value>
+  </data>
+  <data name="MeasuredPoint" xml:space="preserve">
+    <value>Измерена точка</value>
+  </data>
+  <data name="Measuring" xml:space="preserve">
+    <value>Измерване</value>
+  </data>
+  <data name="MethodAffine" xml:space="preserve">
+    <value>Афинна (6 пар.)</value>
+  </data>
+  <data name="MethodHelmert" xml:space="preserve">
+    <value>Хелмерт (4 пар.)</value>
+  </data>
+  <data name="MethodInclinedPlane" xml:space="preserve">
+    <value>Наклонена равнина (3 пар.)</value>
+  </data>
+  <data name="MethodNone" xml:space="preserve">
+    <value>Без</value>
+  </data>
+  <data name="MethodShift" xml:space="preserve">
+    <value>Поправка (1 пар.)</value>
+  </data>
+  <data name="MethodTranslation" xml:space="preserve">
+    <value>Транслация (2 пар.)</value>
+  </data>
+  <data name="MinimumFix" xml:space="preserve">
+    <value>Минимално решение</value>
+  </data>
+  <data name="MoreLayerActions" xml:space="preserve">
+    <value>Още: плътност, офлайн</value>
+  </data>
+  <data name="Mountpoint" xml:space="preserve">
+    <value>Точка за достъп (mountpoint)</value>
+  </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Надолу</value>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Нагоре</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Име</value>
+  </data>
+  <data name="NameColon" xml:space="preserve">
+    <value>Име:</value>
+  </data>
+  <data name="NameIsEmpty" xml:space="preserve">
+    <value>Името е празно.</value>
+  </data>
+  <data name="NeedsThreeVertices" xml:space="preserve">
+    <value>Нужни са поне 3 върха ({0} от 3).</value>
+  </data>
+  <data name="Network" xml:space="preserve">
+    <value>мрежа</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>Нов</value>
+  </data>
+  <data name="NewFeature" xml:space="preserve">
+    <value>Нов обект</value>
+  </data>
+  <data name="NewLineOrPolygon" xml:space="preserve">
+    <value>Нова линия или полигон</value>
+  </data>
+  <data name="NewName" xml:space="preserve">
+    <value>Ново име:</value>
+  </data>
+  <data name="NewProject" xml:space="preserve">
+    <value>Нов проект</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Напред</value>
+  </data>
+  <data name="NextPoint" xml:space="preserve">
+    <value>Следваща точка</value>
+  </data>
+  <data name="NmeaStream" xml:space="preserve">
+    <value>NMEA поток</value>
+  </data>
+  <data name="NoAnswerPrefix" xml:space="preserve">
+    <value>? няма отговор: </value>
+  </data>
+  <data name="NoAttributes" xml:space="preserve">
+    <value>(без атрибути)</value>
+  </data>
+  <data name="NoBaseMap" xml:space="preserve">
+    <value>Без подложка</value>
+  </data>
+  <data name="NoBluetoothOnDevice" xml:space="preserve">
+    <value>Устройството няма Bluetooth.</value>
+  </data>
+  <data name="NoBluetoothPermission" xml:space="preserve">
+    <value>Няма разрешение за Bluetooth.</value>
+  </data>
+  <data name="NoConnectedReceiver" xml:space="preserve">
+    <value>Няма свързан приемник.</value>
+  </data>
+  <data name="NoControlPoints" xml:space="preserve">
+    <value>Няма контролни точки.</value>
+  </data>
+  <data name="NoData" xml:space="preserve">
+    <value>Няма данни</value>
+  </data>
+  <data name="NoDataForSeconds" xml:space="preserve">
+    <value>Няма данни от {0:0} s</value>
+  </data>
+  <data name="NoDeviceWithAddress" xml:space="preserve">
+    <value>Няма устройство с адрес {0}.</value>
+  </data>
+  <data name="NoGst" xml:space="preserve">
+    <value>{0}Няма GST: точността не се знае. Бутон „Настрой“ го включва.</value>
+  </data>
+  <data name="NoInputStream" xml:space="preserve">
+    <value>Няма входен поток.</value>
+  </data>
+  <data name="NoLayersHint" xml:space="preserve">
+    <value>Няма добавени слоеве. Добавете WMS (изображение, напр. ортофото или кадастър), WFS (обекти с атрибути, които се докосват и трасират) или MBTiles файл (офлайн карта, напр. направена в QGIS). Горният слой в списъка е най-отгоре на картата.</value>
+  </data>
+  <data name="NoLinesHint" xml:space="preserve">
+    <value>Няма линии. Започнете от бутона за чертане на картата.</value>
+  </data>
+  <data name="NoMap" xml:space="preserve">
+    <value>Няма карта</value>
+  </data>
+  <data name="NoOpenProject" xml:space="preserve">
+    <value>Няма отворен проект.</value>
+  </data>
+  <data name="NoOpenProjectShort" xml:space="preserve">
+    <value>Няма отворен проект</value>
+  </data>
+  <data name="NoOutputStream" xml:space="preserve">
+    <value>Няма изходен поток.</value>
+  </data>
+  <data name="NoPairedDevices" xml:space="preserve">
+    <value>Няма сдвоени устройства. Сдвоете приемника от настройките на Android.</value>
+  </data>
+  <data name="NoPointsHint" xml:space="preserve">
+    <value>Няма точки. Запишете с ＋ на картата.</value>
+  </data>
+  <data name="NoPolygonsHint" xml:space="preserve">
+    <value>Няма полигони. Започнете от бутона за чертане на картата.</value>
+  </data>
+  <data name="NoPositionLower" xml:space="preserve">
+    <value>няма позиция</value>
+  </data>
+  <data name="NoPositionTitle" xml:space="preserve">
+    <value>Няма позиция</value>
+  </data>
+  <data name="NoProjectTitle" xml:space="preserve">
+    <value>Няма проект</value>
+  </data>
+  <data name="NoProjectsHint" xml:space="preserve">
+    <value>Няма проекти. Създайте нов, за да записвате точки.</value>
+  </data>
+  <data name="NoReceiver" xml:space="preserve">
+    <value>Няма приемник</value>
+  </data>
+  <data name="NoReceiverData" xml:space="preserve">
+    <value>Няма данни от приемника.</value>
+  </data>
+  <data name="NoServiceAnswer" xml:space="preserve">
+    <value>Няма отговор от услугата.</value>
+  </data>
+  <data name="NoTarget" xml:space="preserve">
+    <value>Без цел</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>няма</value>
+  </data>
+  <data name="North" xml:space="preserve">
+    <value>На север {0}</value>
+  </data>
+  <data name="NotEnoughVertices" xml:space="preserve">
+    <value>Няма достатъчно върхове.</value>
+  </data>
+  <data name="NotNeededSuffix" xml:space="preserve">
+    <value> (не е нужно)</value>
+  </data>
+  <data name="NotUsedSuffix" xml:space="preserve">
+    <value> (не участва)</value>
+  </data>
+  <data name="NotificationSatellites" xml:space="preserve">
+    <value> · {0} сат.</value>
+  </data>
+  <data name="Ntrip1Compatible" xml:space="preserve">
+    <value>NTRIP 1.0 (по-съвместим)</value>
+  </data>
+  <data name="NtripCorrections" xml:space="preserve">
+    <value>NTRIP корекции</value>
+  </data>
+  <data name="NtripHint" xml:space="preserve">
+    <value>Корекциите идват през мобилните данни (около 1–3 KB/s) и се пращат на приемника по Bluetooth. Приемникът трябва да приема RTCM3 на порта към Bluetooth модула.</value>
+  </data>
+  <data name="Number" xml:space="preserve">
+    <value>Номер</value>
+  </data>
+  <data name="OfflineSummary" xml:space="preserve">
+    <value>). Офлайн: {0} плочки, {1:0.0} MB</value>
+  </data>
+  <data name="OnePoint" xml:space="preserve">
+    <value>1 точка</value>
+  </data>
+  <data name="OpacityMenu" xml:space="preserve">
+    <value>Плътност…</value>
+  </data>
+  <data name="OpacityTitle" xml:space="preserve">
+    <value>Плътност: {0}</value>
+  </data>
+  <data name="OpenMapShowArea" xml:space="preserve">
+    <value>Отворете картата и покажете района, който искате.</value>
+  </data>
+  <data name="OpenMarker" xml:space="preserve">
+    <value>● отворен</value>
+  </data>
+  <data name="OpenOrCreateProject" xml:space="preserve">
+    <value>Отворете или създайте проект от „Проекти“.</value>
+  </data>
+  <data name="OpenProjectStatus" xml:space="preserve">
+    <value>Отворен: {0} ({1})</value>
+  </data>
+  <data name="OrthophotoBulgariaOnly" xml:space="preserve">
+    <value>Ортофото (МЗХ, само България)</value>
+  </data>
+  <data name="PairedDevicesHint" xml:space="preserve">
+    <value>Натиснете „Обнови“. Приемникът трябва да е сдвоен от настройките на Android.</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>парола</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="PerimeterAndVertices" xml:space="preserve">
+    <value>P {0} m · {1} върха</value>
+  </data>
+  <data name="PointCount" xml:space="preserve">
+    <value>{0} точки</value>
+  </data>
+  <data name="PointExists" xml:space="preserve">
+    <value>Точка „{0}“ вече съществува.</value>
+  </data>
+  <data name="PointName" xml:space="preserve">
+    <value>Точка {0}</value>
+  </data>
+  <data name="Points" xml:space="preserve">
+    <value>Точки</value>
+  </data>
+  <data name="PointsCountShort" xml:space="preserve">
+    <value>, {0} т.</value>
+  </data>
+  <data name="PointsTab" xml:space="preserve">
+    <value>Точки ({0})</value>
+  </data>
+  <data name="Polygon" xml:space="preserve">
+    <value>Полигон</value>
+  </data>
+  <data name="PolygonDetails" xml:space="preserve">
+    <value>{0} · P {1} m{2}{3}{4} върха: {5}</value>
+  </data>
+  <data name="PolygonLower" xml:space="preserve">
+    <value>полигон</value>
+  </data>
+  <data name="PolygonsTab" xml:space="preserve">
+    <value>Полигони ({0})</value>
+  </data>
+  <data name="Port" xml:space="preserve">
+    <value>порт</value>
+  </data>
+  <data name="Position" xml:space="preserve">
+    <value>Позиция</value>
+  </data>
+  <data name="PositionLower" xml:space="preserve">
+    <value>позиция</value>
+  </data>
+  <data name="PositionRate" xml:space="preserve">
+    <value>Честота на позициите</value>
+  </data>
+  <data name="ProjectData" xml:space="preserve">
+    <value>Данни на проекта</value>
+  </data>
+  <data name="ProjectHasNoPoints" xml:space="preserve">
+    <value>Проектът няма точки.</value>
+  </data>
+  <data name="ProjectPoint" xml:space="preserve">
+    <value>точка от проекта</value>
+  </data>
+  <data name="ProjectStatus" xml:space="preserve">
+    <value>{0} · {1} т.</value>
+  </data>
+  <data name="Rate1Hz" xml:space="preserve">
+    <value>1 Hz (за запис на точки)</value>
+  </data>
+  <data name="Rate5Hz" xml:space="preserve">
+    <value>5 Hz (за трасиране)</value>
+  </data>
+  <data name="ReadingService" xml:space="preserve">
+    <value>Четене на услугата…</value>
+  </data>
+  <data name="Received" xml:space="preserve">
+    <value>Получени {0}</value>
+  </data>
+  <data name="ReceiverConfigured" xml:space="preserve">
+    <value>Приемникът е настроен</value>
+  </data>
+  <data name="ReceiverConnectionLost" xml:space="preserve">
+    <value>Връзката с приемника прекъсна.</value>
+  </data>
+  <data name="ReceiverDidNotAnswer" xml:space="preserve">
+    <value>Приемникът не отговори. Проверете типа и дали Bluetooth модулът предава команди към приемника.</value>
+  </data>
+  <data name="ReceiverFallbackName" xml:space="preserve">
+    <value>приемник</value>
+  </data>
+  <data name="ReceiverHasNoPosition" xml:space="preserve">
+    <value>Приемникът още няма позиция.</value>
+  </data>
+  <data name="ReceiverLine" xml:space="preserve">
+    <value>Приемник: {0}{1}{2}</value>
+  </data>
+  <data name="ReceiverNotConnectedCorrections" xml:space="preserve">
+    <value>Приемникът не е свързан: корекциите не стигат до него.</value>
+  </data>
+  <data name="ReceiverType" xml:space="preserve">
+    <value>Тип на приемника „{0}“</value>
+  </data>
+  <data name="ReceivingCorrections" xml:space="preserve">
+    <value>Получава корекции</value>
+  </data>
+  <data name="Reconnecting" xml:space="preserve">
+    <value>Повторно свързване…</value>
+  </data>
+  <data name="ReconnectsCount" xml:space="preserve">
+    <value> · повторни: {0}</value>
+  </data>
+  <data name="RecordAPoint" xml:space="preserve">
+    <value>Запис на точка</value>
+  </data>
+  <data name="RecordPoint" xml:space="preserve">
+    <value>Запиши точка</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>Обнови</value>
+  </data>
+  <data name="RefusedPrefix" xml:space="preserve">
+    <value>✗ отказано: </value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Премахни</value>
+  </data>
+  <data name="RemoveControlPoint" xml:space="preserve">
+    <value>Премахни контролната точка</value>
+  </data>
+  <data name="RemoveFromCalibration" xml:space="preserve">
+    <value>Да се премахне ли {0} от калибрацията?</value>
+  </data>
+  <data name="RemoveLastVertex" xml:space="preserve">
+    <value>Махни последния връх</value>
+  </data>
+  <data name="RemoveLayerQuestion" xml:space="preserve">
+    <value>Да премахна ли слоя „{0}“?{1}</value>
+  </data>
+  <data name="Removing" xml:space="preserve">
+    <value>Премахване</value>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>Преименувай</value>
+  </data>
+  <data name="Repeat" xml:space="preserve">
+    <value>Повтори</value>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>Надясно {0}</value>
+  </data>
+  <data name="RtkFixedOnly" xml:space="preserve">
+    <value>Само RTK Fixed</value>
+  </data>
+  <data name="RtkFloatOrFixed" xml:space="preserve">
+    <value>RTK Float или Fixed</value>
+  </data>
+  <data name="Satellites" xml:space="preserve">
+    <value>Сателити</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Запази</value>
+  </data>
+  <data name="SaveAnyway" xml:space="preserve">
+    <value>Запази все пак</value>
+  </data>
+  <data name="SaveError" xml:space="preserve">
+    <value>Грешка при запис</value>
+  </data>
+  <data name="SaveErrorMessage" xml:space="preserve">
+    <value>Грешка при запис: {0}</value>
+  </data>
+  <data name="SaveLine" xml:space="preserve">
+    <value>Запази линията</value>
+  </data>
+  <data name="SavePolygon" xml:space="preserve">
+    <value>Запази полигона</value>
+  </data>
+  <data name="SaveTheFeature" xml:space="preserve">
+    <value>Запази обекта</value>
+  </data>
+  <data name="SaveToReceiver" xml:space="preserve">
+    <value>Запиши</value>
+  </data>
+  <data name="SaveToReceiverQuestion" xml:space="preserve">
+    <value>Да запиша ли настройките в паметта на приемника, за да останат след изключване?</value>
+  </data>
+  <data name="Saving" xml:space="preserve">
+    <value>Запазване</value>
+  </data>
+  <data name="ScaleAndRotation" xml:space="preserve">
+    <value>  мащаб {0} ppm, ротация {1}″</value>
+  </data>
+  <data name="SegmentHeights" xml:space="preserve">
+    <value>ΔH {0} m · наклон {1} %{2}наклонено {3} m</value>
+  </data>
+  <data name="SelfIntersectingPolygon" xml:space="preserve">
+    <value>Пресичащ се полигон</value>
+  </data>
+  <data name="SelfIntersectingWarning" xml:space="preserve">
+    <value>Страните на полигона се пресичат и площта няма да е вярна. Проверете реда на върховете.</value>
+  </data>
+  <data name="SendGga" xml:space="preserve">
+    <value>Изпращай позицията (GGA). Нужно за мрежови (VRS) точки.</value>
+  </data>
+  <data name="ServiceAddressPrompt" xml:space="preserve">
+    <value>Адрес на услугата (може и целият GetCapabilities адрес):</value>
+  </data>
+  <data name="SetUp" xml:space="preserve">
+    <value>Настрой</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Настройки</value>
+  </data>
+  <data name="SetupIncomplete" xml:space="preserve">
+    <value>Настройката не е пълна</value>
+  </data>
+  <data name="SetupPrefix" xml:space="preserve">
+    <value>Настройка </value>
+  </data>
+  <data name="ShareAsMbTiles" xml:space="preserve">
+    <value>Сподели като MBTiles</value>
+  </data>
+  <data name="ShareGeoPackage" xml:space="preserve">
+    <value>Сподели GeoPackage файла</value>
+  </data>
+  <data name="ShareLog" xml:space="preserve">
+    <value>Сподели дневника</value>
+  </data>
+  <data name="Shift" xml:space="preserve">
+    <value>поправка</value>
+  </data>
+  <data name="ShiftMetres" xml:space="preserve">
+    <value>  поправка {0} m</value>
+  </data>
+  <data name="ShowAllPoints" xml:space="preserve">
+    <value>Покажи всички точки</value>
+  </data>
+  <data name="SidesCross" xml:space="preserve">
+    <value>Страните се пресичат</value>
+  </data>
+  <data name="SidesCrossAreaWrong" xml:space="preserve">
+    <value>{0}Страните се пресичат: площта не е вярна.</value>
+  </data>
+  <data name="SiteName" xml:space="preserve">
+    <value>Име на обекта:</value>
+  </data>
+  <data name="SiteNameExample" xml:space="preserve">
+    <value>напр. УПИ III-125, кв. 14</value>
+  </data>
+  <data name="SkippedLowAccuracy" xml:space="preserve">
+    <value>Пропусната: ниска точност</value>
+  </data>
+  <data name="SkippedNoPosition" xml:space="preserve">
+    <value>Пропусната: няма позиция</value>
+  </data>
+  <data name="SkippedReason" xml:space="preserve">
+    <value>Пропусната: {0}</value>
+  </data>
+  <data name="SlopeXY" xml:space="preserve">
+    <value>, наклон X {0} Y {1} ppm</value>
+  </data>
+  <data name="SomeSettingsRefused" xml:space="preserve">
+    <value>Част от настройките не са приети.</value>
+  </data>
+  <data name="South" xml:space="preserve">
+    <value>На юг {0}</value>
+  </data>
+  <data name="StakeOut" xml:space="preserve">
+    <value>Трасирай</value>
+  </data>
+  <data name="StakeOutNearestVertex" xml:space="preserve">
+    <value>Трасирай най-близкия връх</value>
+  </data>
+  <data name="StakeOutThePoint" xml:space="preserve">
+    <value>Трасирай точката</value>
+  </data>
+  <data name="StakeoutByCoordinates" xml:space="preserve">
+    <value>Трасиране по координати</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Спри</value>
+  </data>
+  <data name="StopDownload" xml:space="preserve">
+    <value>Спри изтеглянето</value>
+  </data>
+  <data name="StorageSummary" xml:space="preserve">
+    <value>На устройството: кеш {0}, MBTiles {1}. </value>
+  </data>
+  <data name="TabMap" xml:space="preserve">
+    <value>Карта</value>
+  </data>
+  <data name="TabProjects" xml:space="preserve">
+    <value>Проекти</value>
+  </data>
+  <data name="TabReceiver" xml:space="preserve">
+    <value>Приемник</value>
+  </data>
+  <data name="TabStakeout" xml:space="preserve">
+    <value>Трасиране</value>
+  </data>
+  <data name="TargetXY" xml:space="preserve">
+    <value>Цел {0}:  X {1}  Y {2}</value>
+  </data>
+  <data name="TilesWillBeDeletedSuffix" xml:space="preserve">
+    <value> Изтеглените плочки също се изтриват.</value>
+  </data>
+  <data name="ToleranceHint" xml:space="preserve">
+    <value>Допуск, m (вибрация при достигане)</value>
+  </data>
+  <data name="Topographic" xml:space="preserve">
+    <value>Топографска (OpenTopoMap)</value>
+  </data>
+  <data name="TotalArea" xml:space="preserve">
+    <value>Обща площ {0}{1}</value>
+  </data>
+  <data name="TotalLength" xml:space="preserve">
+    <value>Обща дължина {0} m{1}</value>
+  </data>
+  <data name="Translation" xml:space="preserve">
+    <value>транслация</value>
+  </data>
+  <data name="TranslationXY" xml:space="preserve">
+    <value>  транслация X {0}  Y {1}</value>
+  </data>
+  <data name="UnsupportedFormat" xml:space="preserve">
+    <value>Неподдържан формат</value>
+  </data>
+  <data name="UnsupportedProjection" xml:space="preserve">
+    <value>Неподдържана проекция</value>
+  </data>
+  <data name="UnsupportedTileFormat" xml:space="preserve">
+    <value>Файлът е с плочки „{0}“. Поддържат се растерни MBTiles (png, jpg, webp); векторните (pbf) още не.</value>
+  </data>
+  <data name="UntilPowerOff" xml:space="preserve">
+    <value>Само до изключване</value>
+  </data>
+  <data name="User" xml:space="preserve">
+    <value>потребител</value>
+  </data>
+  <data name="Version" xml:space="preserve">
+    <value>версия</value>
+  </data>
+  <data name="Vertex" xml:space="preserve">
+    <value>връх</value>
+  </data>
+  <data name="VertexMissing" xml:space="preserve">
+    <value>Някой от върховете липсва.</value>
+  </data>
+  <data name="Vertical" xml:space="preserve">
+    <value>Вертикално</value>
+  </data>
+  <data name="VerticalLower" xml:space="preserve">
+    <value>вертикално</value>
+  </data>
+  <data name="VerticalPrefix" xml:space="preserve">
+    <value>Вертикално: </value>
+  </data>
+  <data name="Vertices" xml:space="preserve">
+    <value>върха</value>
+  </data>
+  <data name="VerticesMissing" xml:space="preserve">
+    <value>липсват върхове</value>
+  </data>
+  <data name="WaitingForEpoch" xml:space="preserve">
+    <value>Изчакване на епоха…</value>
+  </data>
+  <data name="West" xml:space="preserve">
+    <value>На запад {0}</value>
+  </data>
+  <data name="WmsNoKnownCrs" xml:space="preserve">
+    <value>Слоят „{0}“ не се предлага в EPSG:3857, CRS:84, EPSG:4258 или EPSG:4326. Предлага: {1}.</value>
+  </data>
+  <data name="XLocal" xml:space="preserve">
+    <value>X лок., m</value>
+  </data>
+  <data name="XNorth" xml:space="preserve">
+    <value>X (север), m</value>
+  </data>
+  <data name="YEast" xml:space="preserve">
+    <value>Y (изток), m</value>
+  </data>
+  <data name="YLocal" xml:space="preserve">
+    <value>Y лок., m</value>
+  </data>
+  <data name="ZeroLengthArm" xml:space="preserve">
+    <value>Рамо с нулева дължина</value>
+  </data>
+  <data name="ZoomInToLoadFeatures" xml:space="preserve">
+    <value>Приближете картата, за да се заредят обектите.</value>
+  </data>
+  <data name="ZoomOption" xml:space="preserve">
+    <value>до zoom {0}: {1} плочки, ~{2:0} MB</value>
+  </data>
+</root>

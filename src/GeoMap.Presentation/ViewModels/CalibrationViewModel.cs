@@ -10,6 +10,7 @@ namespace GeoMap.Presentation.ViewModels
     using CommunityToolkit.Mvvm.ComponentModel;
     using CommunityToolkit.Mvvm.Input;
     using GeoMap.Core.Calibration;
+    using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
 
     /// <summary>The site calibration page: control points, methods and the result.</summary>
@@ -88,10 +89,10 @@ namespace GeoMap.Presentation.ViewModels
         public partial string AddError { get; set; } = string.Empty;
 
         /// <summary>The horizontal methods for the picker, in the order of <see cref="HorizontalMethod"/>.</summary>
-        public string[] HorizontalOptions { get; } = ["Автоматично", "Без", "Транслация (2 пар.)", "Хелмерт (4 пар.)", "Афинна (6 пар.)"];
+        public string[] HorizontalOptions { get; } = [Strings.Automatic, Strings.MethodNone, Strings.MethodTranslation, Strings.MethodHelmert, Strings.MethodAffine];
 
         /// <summary>The vertical methods for the picker, in the order of <see cref="VerticalMethod"/>.</summary>
-        public string[] VerticalOptions { get; } = ["Автоматично", "Без", "Поправка (1 пар.)", "Наклонена равнина (3 пар.)"];
+        public string[] VerticalOptions { get; } = [Strings.Automatic, Strings.MethodNone, Strings.MethodShift, Strings.MethodInclinedPlane];
 
         /// <summary>The control point rows.</summary>
         public ObservableCollection<ControlPointItem> Items { get; } = [];
@@ -106,17 +107,17 @@ namespace GeoMap.Presentation.ViewModels
         {
             if (r is null)
             {
-                return "Добавете контролни точки: измерена точка от проекта и нейните известни координати.";
+                return Strings.AddControlPointsHint;
             }
 
             var sb = new StringBuilder();
-            sb.Append("Хоризонтално: ").Append(r.Horizontal switch
+            sb.Append(Strings.HorizontalPrefix).Append(r.Horizontal switch
             {
-                HorizontalMethod.Translation => "транслация",
-                HorizontalMethod.Helmert => "Хелмерт",
-                HorizontalMethod.Affine => "афинна",
-                _ => "няма",
-            }).Append($", {r.HorizontalPoints} т.");
+                HorizontalMethod.Translation => Strings.Translation,
+                HorizontalMethod.Helmert => Strings.Helmert,
+                HorizontalMethod.Affine => Strings.Affine,
+                _ => Strings.None,
+            }).Append(string.Format(CultureInfo.CurrentCulture, Strings.PointsCountShort, r.HorizontalPoints));
             if (r.HorizontalSigma is double hs)
             {
                 sb.Append($", σ {(hs * 100).ToString("0.0", Num)} cm");
@@ -130,18 +131,18 @@ namespace GeoMap.Presentation.ViewModels
                 var (tx, ty) = r.Translation;
                 if (r.Horizontal != HorizontalMethod.Translation)
                 {
-                    sb.AppendLine($"  мащаб {r.ScalePpm.ToString("+0.0;-0.0;0.0", Num)} ppm, ротация {rotationSeconds.ToString("+0.00;-0.00;0.00", Num)}″");
+                    sb.AppendLine(string.Format(CultureInfo.CurrentCulture, Strings.ScaleAndRotation, r.ScalePpm.ToString("+0.0;-0.0;0.0", Num), rotationSeconds.ToString("+0.00;-0.00;0.00", Num)));
                 }
 
-                sb.AppendLine($"  транслация X {tx.ToString("0.000", Num)}  Y {ty.ToString("0.000", Num)}");
+                sb.AppendLine(string.Format(CultureInfo.CurrentCulture, Strings.TranslationXY, tx.ToString("0.000", Num), ty.ToString("0.000", Num)));
             }
 
-            sb.Append("Вертикално: ").Append(r.Vertical switch
+            sb.Append(Strings.VerticalPrefix).Append(r.Vertical switch
             {
-                VerticalMethod.Shift => "поправка",
-                VerticalMethod.InclinedPlane => "наклонена равнина",
-                _ => "няма",
-            }).Append($", {r.VerticalPoints} т.");
+                VerticalMethod.Shift => Strings.Shift,
+                VerticalMethod.InclinedPlane => Strings.InclinedPlane,
+                _ => Strings.None,
+            }).Append(string.Format(CultureInfo.CurrentCulture, Strings.PointsCountShort, r.VerticalPoints));
             if (r.VerticalSigma is double vs)
             {
                 sb.Append($", σ {(vs * 100).ToString("0.0", Num)} cm");
@@ -150,10 +151,10 @@ namespace GeoMap.Presentation.ViewModels
             if (r.HasVertical)
             {
                 sb.AppendLine();
-                sb.Append($"  поправка {r.HeightShift.ToString("+0.000;-0.000", Num)} m");
+                sb.Append(string.Format(CultureInfo.CurrentCulture, Strings.ShiftMetres, r.HeightShift.ToString("+0.000;-0.000", Num)));
                 if (r.Vertical == VerticalMethod.InclinedPlane)
                 {
-                    sb.Append($", наклон X {r.SlopePpm.X.ToString("+0.0;-0.0", Num)} Y {r.SlopePpm.Y.ToString("+0.0;-0.0", Num)} ppm");
+                    sb.Append(string.Format(CultureInfo.CurrentCulture, Strings.SlopeXY, r.SlopePpm.X.ToString("+0.0;-0.0", Num), r.SlopePpm.Y.ToString("+0.0;-0.0", Num)));
                 }
             }
 
@@ -225,7 +226,7 @@ namespace GeoMap.Presentation.ViewModels
             AddError = string.Empty;
             if (SelectedPointIndex < 0 || SelectedPointIndex >= AvailablePoints.Count)
             {
-                AddError = "Изберете измерена точка.";
+                AddError = Strings.ChooseMeasuredPoint;
                 return;
             }
 
@@ -238,19 +239,19 @@ namespace GeoMap.Presentation.ViewModels
 
             if (!TryParseOptional(KnownX, out var x) || !TryParseOptional(KnownY, out var y) || !TryParseOptional(KnownH, out var h))
             {
-                AddError = "Невалидно число.";
+                AddError = Strings.InvalidNumber;
                 return;
             }
 
             if ((x is null) != (y is null))
             {
-                AddError = "Въведете и X, и Y (или нито едно за само височина).";
+                AddError = Strings.EnterBothXY;
                 return;
             }
 
             if (x is null && h is null)
             {
-                AddError = "Въведете известни X/Y, H или и двете.";
+                AddError = Strings.EnterKnownCoordinates;
                 return;
             }
 
@@ -269,7 +270,7 @@ namespace GeoMap.Presentation.ViewModels
                 return;
             }
 
-            if (await dialogs.DisplayAlertAsync("Контролна точка", $"Да се премахне ли {item.Name} от калибрацията?", "Премахни", "Отказ"))
+            if (await dialogs.DisplayAlertAsync(Strings.ControlPoint, string.Format(CultureInfo.CurrentCulture, Strings.RemoveFromCalibration, item.Name), Strings.Remove, Strings.Cancel))
             {
                 calibration.Delete(item.Point.Id);
             }

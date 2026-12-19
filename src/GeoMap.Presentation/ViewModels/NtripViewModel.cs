@@ -10,6 +10,7 @@ namespace GeoMap.Presentation.ViewModels
     using CommunityToolkit.Mvvm.ComponentModel;
     using CommunityToolkit.Mvvm.Input;
     using GeoMap.Core.Ntrip;
+    using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
     using Microsoft.Maui.Graphics;
 
@@ -126,7 +127,7 @@ namespace GeoMap.Presentation.ViewModels
         public partial bool HasMountpoints { get; set; }
 
         /// <summary>The protocol versions for the picker, in the order of <see cref="NtripVersion"/>.</summary>
-        public IReadOnlyList<string> Versions { get; } = ["NTRIP 1.0 (по-съвместим)", "NTRIP 2.0"];
+        public IReadOnlyList<string> Versions { get; } = [Strings.Ntrip1Compatible, "NTRIP 2.0"];
 
         /// <summary>The caster's mountpoints, nearest first.</summary>
         public ObservableCollection<MountpointItem> Mountpoints { get; } = [];
@@ -173,19 +174,19 @@ namespace GeoMap.Presentation.ViewModels
             ErrorText = string.Empty;
             if (string.IsNullOrWhiteSpace(Host))
             {
-                ErrorText = "Въведете адрес на кастера.";
+                ErrorText = Strings.EnterCasterAddress;
                 return false;
             }
 
             if (!int.TryParse(Port.Trim(), NumberStyles.None, Num, out var p) || p is < 1 or > 65535)
             {
-                ErrorText = "Невалиден порт.";
+                ErrorText = Strings.InvalidPort;
                 return false;
             }
 
             if (!int.TryParse(GgaInterval.Trim(), NumberStyles.None, Num, out var gi) || gi is < 1 or > 600)
             {
-                ErrorText = "Интервалът за GGA трябва да е от 1 до 600 s.";
+                ErrorText = Strings.GgaIntervalRange;
                 return false;
             }
 
@@ -260,7 +261,7 @@ namespace GeoMap.Presentation.ViewModels
                 HasMountpoints = Mountpoints.Count > 0;
                 if (!HasMountpoints)
                 {
-                    ErrorText = "Кастерът не върна точки за достъп.";
+                    ErrorText = Strings.CasterReturnedNoMountpoints;
                 }
 
                 await ntrip.SaveSettingsAsync(s);
@@ -306,7 +307,7 @@ namespace GeoMap.Presentation.ViewModels
 
             if (string.IsNullOrWhiteSpace(s.Mountpoint))
             {
-                ErrorText = "Изберете точка за достъп (mountpoint).";
+                ErrorText = Strings.ChooseMountpoint;
                 return;
             }
 
@@ -332,13 +333,13 @@ namespace GeoMap.Presentation.ViewModels
 
             (StateText, StateColor) = state switch
             {
-                NtripState.Connecting => ("Свързване…", Color.FromArgb("#F9A825")),
-                NtripState.Connected => ("Свързан, чака данни", Color.FromArgb("#F9A825")),
-                NtripState.Receiving when st.SecondsSinceData > 5 => ($"Няма данни от {st.SecondsSinceData:0} s", Color.FromArgb("#F9A825")),
-                NtripState.Receiving => ("Получава корекции", Color.FromArgb("#2E7D32")),
-                NtripState.Retrying => ("Повторно свързване…", Color.FromArgb("#F9A825")),
-                NtripState.Failed => ("Грешка", Color.FromArgb("#C62828")),
-                _ => ("Изключен", Colors.Gray),
+                NtripState.Connecting => (Strings.Connecting, Color.FromArgb("#F9A825")),
+                NtripState.Connected => (Strings.ConnectedWaitingForData, Color.FromArgb("#F9A825")),
+                NtripState.Receiving when st.SecondsSinceData > 5 => (string.Format(CultureInfo.CurrentCulture, Strings.NoDataForSeconds, st.SecondsSinceData), Color.FromArgb("#F9A825")),
+                NtripState.Receiving => (Strings.ReceivingCorrections, Color.FromArgb("#2E7D32")),
+                NtripState.Retrying => (Strings.Reconnecting, Color.FromArgb("#F9A825")),
+                NtripState.Failed => (Strings.Error, Color.FromArgb("#C62828")),
+                _ => (Strings.Disconnected, Colors.Gray),
             };
 
             if (state is NtripState.Failed or NtripState.Retrying && st.Error is string err)
@@ -353,16 +354,16 @@ namespace GeoMap.Presentation.ViewModels
             if (!IsRunning && st.Bytes > 0)
             {
                 var total = st.Bytes / 1024.0;
-                StatsText = $"Получени {(total < 1024 ? $"{total.ToString("0.0", Num)} KB" : $"{(total / 1024).ToString("0.00", Num)} MB")}";
+                StatsText = string.Format(CultureInfo.CurrentCulture, Strings.Received, (total < 1024 ? $"{total.ToString("0.0", Num)} KB" : $"{(total / 1024).ToString("0.00", Num)} MB"));
             }
             else if (IsRunning)
             {
                 var kb = st.Bytes / 1024.0;
                 StatsText = $"{(kb < 1024 ? $"{kb.ToString("0.0", Num)} KB" : $"{(kb / 1024).ToString("0.00", Num)} MB")}" +
                             $" · {(st.BytesPerSecond * 8 / 1000).ToString("0.0", Num)} kbit/s" +
-                            (st.LastGgaSentAt is DateTimeOffset g ? $" · GGA преди {(DateTimeOffset.UtcNow - g).TotalSeconds:0} s" : string.Empty) +
-                            (st.Reconnects > 0 ? $" · повторни: {st.Reconnects}" : string.Empty) +
-                            (st.CrcErrors > 0 ? $" · CRC грешки: {st.CrcErrors}" : string.Empty);
+                            (st.LastGgaSentAt is DateTimeOffset g ? string.Format(CultureInfo.CurrentCulture, Strings.GgaAgo, (DateTimeOffset.UtcNow - g).TotalSeconds) : string.Empty) +
+                            (st.Reconnects > 0 ? string.Format(CultureInfo.CurrentCulture, Strings.ReconnectsCount, st.Reconnects) : string.Empty) +
+                            (st.CrcErrors > 0 ? string.Format(CultureInfo.CurrentCulture, Strings.CrcErrorsCount, st.CrcErrors) : string.Empty);
             }
             else
             {
@@ -382,11 +383,11 @@ namespace GeoMap.Presentation.ViewModels
             if (st.Station is RtcmStation station)
             {
                 var (lat, lon, h) = station.Geodetic;
-                StationText = $"База {station.StationId}: {lat.ToString("0.00000", Num)}, {lon.ToString("0.00000", Num)}, h {h.ToString("0.0", Num)} m" +
-                              (st.BaselineKm is double b ? $"{Environment.NewLine}Базова линия {(b < 10 ? b.ToString("0.00", Num) : b.ToString("0.0", Num))} km" : string.Empty);
+                StationText = string.Format(CultureInfo.CurrentCulture, Strings.BaseStation, station.StationId, lat.ToString("0.00000", Num), lon.ToString("0.00000", Num), h.ToString("0.0", Num)) +
+                              (st.BaselineKm is double b ? string.Format(CultureInfo.CurrentCulture, Strings.BaselineKm, Environment.NewLine, (b < 10 ? b.ToString("0.00", Num) : b.ToString("0.0", Num))) : string.Empty);
 
                 // Single-base RTK degrades past ~30-40 km.
-                WarningText = st.BaselineKm > 35 ? "Базовата линия е дълга: очаквайте по-бавно и по-неточно фиксирано решение." : string.Empty;
+                WarningText = st.BaselineKm > 35 ? Strings.LongBaseline : string.Empty;
             }
             else
             {
@@ -396,7 +397,7 @@ namespace GeoMap.Presentation.ViewModels
 
             if (IsRunning && gnss.State != ConnectionState.Connected)
             {
-                WarningText = "Приемникът не е свързан: корекциите не стигат до него.";
+                WarningText = Strings.ReceiverNotConnectedCorrections;
             }
         }
     }

@@ -10,6 +10,7 @@ namespace GeoMap.Presentation.ViewModels
     using CommunityToolkit.Mvvm.Input;
     using GeoMap.Core.Gnss;
     using GeoMap.Core.Survey;
+    using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
 
     /// <summary>The project's points, lines and polygons as lists: details, stakeout, rename, delete.</summary>
@@ -86,9 +87,9 @@ namespace GeoMap.Presentation.ViewModels
             var points = projects.Points;
             var lines = projects.Features.Where(f => f.Kind == FeatureKind.Line).ToList();
             var polygons = projects.Features.Where(f => f.Kind == FeatureKind.Polygon).ToList();
-            PointsTab = $"Точки ({points.Count})";
-            LinesTab = $"Линии ({lines.Count})";
-            PolygonsTab = $"Полигони ({polygons.Count})";
+            PointsTab = string.Format(CultureInfo.CurrentCulture, Strings.PointsTab, points.Count);
+            LinesTab = string.Format(CultureInfo.CurrentCulture, Strings.LinesTab, lines.Count);
+            PolygonsTab = string.Format(CultureInfo.CurrentCulture, Strings.PolygonsTab, polygons.Count);
 
             Items.Clear();
             switch (Filter)
@@ -100,7 +101,7 @@ namespace GeoMap.Presentation.ViewModels
                         Items.Add(new DataItem(Icons.CircleDot, p.Name, PointDetails(p), p, null));
                     }
 
-                    EmptyText = "Няма точки. Запишете с ＋ на картата.";
+                    EmptyText = Strings.NoPointsHint;
                     SummaryText = string.Empty;
                     break;
                 }
@@ -115,8 +116,8 @@ namespace GeoMap.Presentation.ViewModels
                         Items.Add(new DataItem(Icons.BezierCurve, f.Name, details, null, f));
                     }
 
-                    EmptyText = "Няма линии. Започнете от бутона за чертане на картата.";
-                    SummaryText = lines.Count > 0 ? $"Обща дължина {total.ToString("0.00", Num)} m{(Local ? " (лок.)" : string.Empty)}" : string.Empty;
+                    EmptyText = Strings.NoLinesHint;
+                    SummaryText = lines.Count > 0 ? string.Format(CultureInfo.CurrentCulture, Strings.TotalLength, total.ToString("0.00", Num), (Local ? Strings.LocalSuffix : string.Empty)) : string.Empty;
                     break;
                 }
 
@@ -130,8 +131,8 @@ namespace GeoMap.Presentation.ViewModels
                         Items.Add(new DataItem(Icons.DrawPolygon, f.Name, details, null, f));
                     }
 
-                    EmptyText = "Няма полигони. Започнете от бутона за чертане на картата.";
-                    SummaryText = polygons.Count > 0 ? $"Обща площ {DrawingViewModel.Area(total)}{(Local ? " (лок.)" : string.Empty)}" : string.Empty;
+                    EmptyText = Strings.NoPolygonsHint;
+                    SummaryText = polygons.Count > 0 ? string.Format(CultureInfo.CurrentCulture, Strings.TotalArea, DrawingViewModel.Area(total), (Local ? Strings.LocalSuffix : string.Empty)) : string.Empty;
                     break;
                 }
             }
@@ -209,7 +210,7 @@ namespace GeoMap.Presentation.ViewModels
         {
             if (projects.Vertices(f) is not IReadOnlyList<SurveyPoint> v)
             {
-                return ("липсват върхове", 0, null);
+                return (Strings.VerticesMissing, 0, null);
             }
 
             var plane = v.Select(Plane).ToList();
@@ -221,10 +222,10 @@ namespace GeoMap.Presentation.ViewModels
             if (polygon)
             {
                 var area = FeatureGeometry.Area(plane);
-                return ($"{DrawingViewModel.Area(area)} · P {length.ToString("0.00", Num)} m{code}{Environment.NewLine}{n} върха: {vertices}", length, area);
+                return (string.Format(CultureInfo.CurrentCulture, Strings.PolygonDetails, DrawingViewModel.Area(area), length.ToString("0.00", Num), code, Environment.NewLine, n, vertices), length, area);
             }
 
-            return ($"{length.ToString("0.00", Num)} m{code}{Environment.NewLine}{n} върха: {vertices}", length, null);
+            return (string.Format(CultureInfo.CurrentCulture, Strings.LineDetails, length.ToString("0.00", Num), code, Environment.NewLine, n, vertices), length, null);
         }
 
         /// <summary>Stakes out the row's point and opens the stakeout page.</summary>
@@ -251,13 +252,13 @@ namespace GeoMap.Presentation.ViewModels
                 return;
             }
 
-            var name = await dialogs.DisplayPromptAsync("Име", "Ново име:", "Напред", "Отказ", initialValue: f.Name, maxLength: 80);
+            var name = await dialogs.DisplayPromptAsync(Strings.Name, Strings.NewName, Strings.Next, Strings.Cancel, initialValue: f.Name, maxLength: 80);
             if (string.IsNullOrWhiteSpace(name))
             {
                 return;
             }
 
-            var code = await dialogs.DisplayPromptAsync("Код", "Код (по избор):", "Запази", "Отказ", initialValue: f.Code ?? string.Empty, maxLength: 40);
+            var code = await dialogs.DisplayPromptAsync(Strings.Code, Strings.CodeOptional, Strings.Save, Strings.Cancel, initialValue: f.Code ?? string.Empty, maxLength: 40);
             if (code is null)
             {
                 return;
@@ -280,15 +281,15 @@ namespace GeoMap.Presentation.ViewModels
             {
                 if (item.Point is SurveyPoint p)
                 {
-                    if (await dialogs.DisplayAlertAsync("Изтриване", $"Да изтрия ли точка {p.Name}?", "Изтрий", "Отказ"))
+                    if (await dialogs.DisplayAlertAsync(Strings.Deleting, string.Format(CultureInfo.CurrentCulture, Strings.DeletePointQuestion, p.Name), Strings.Delete, Strings.Cancel))
                     {
                         projects.DeletePoint(p.Id);
                     }
                 }
                 else if (item.Feature is SurveyFeature f)
                 {
-                    var what = f.Kind == FeatureKind.Polygon ? "полигон" : "линия";
-                    if (await dialogs.DisplayAlertAsync("Изтриване", $"Да изтрия ли {what} „{f.Name}“? Точките-върхове остават.", "Изтрий", "Отказ"))
+                    var what = f.Kind == FeatureKind.Polygon ? Strings.PolygonLower : Strings.LineLower;
+                    if (await dialogs.DisplayAlertAsync(Strings.Deleting, string.Format(CultureInfo.CurrentCulture, Strings.DeleteFeatureQuestion, what, f.Name), Strings.Delete, Strings.Cancel))
                     {
                         projects.DeleteFeature(f);
                     }
@@ -296,7 +297,7 @@ namespace GeoMap.Presentation.ViewModels
             }
             catch (InvalidOperationException ex)
             {
-                await dialogs.DisplayAlertAsync("Не може да се изтрие", ex.Message, "OK");
+                await dialogs.DisplayAlertAsync(Strings.CannotDelete, ex.Message, "OK");
             }
         }
     }

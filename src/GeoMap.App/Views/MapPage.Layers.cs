@@ -3,6 +3,7 @@ namespace GeoMap.App.Views
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
     using Mapsui.Layers;
     using Microsoft.Maui.Controls;
@@ -53,7 +54,7 @@ namespace GeoMap.App.Views
                     }
                     catch (Exception ex)
                     {
-                        layers.SetStatus(o.Id, "Файлът не може да се отвори: " + ex.Message);
+                        layers.SetStatus(o.Id, Strings.CannotOpenFilePrefix + ex.Message);
                         continue;
                     }
                 }

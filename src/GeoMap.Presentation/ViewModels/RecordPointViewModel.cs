@@ -6,6 +6,7 @@ namespace GeoMap.Presentation.ViewModels
     using CommunityToolkit.Mvvm.Input;
     using GeoMap.Core.Gnss;
     using GeoMap.Core.Survey;
+    using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
 
     /// <summary>Measuring one point: settings, live averaging progress, result, save.</summary>
@@ -101,7 +102,7 @@ namespace GeoMap.Presentation.ViewModels
         public partial string ErrorText { get; set; } = string.Empty;
 
         /// <summary>The minimum fix choices for the picker, in the order of <see cref="MinimumFix"/>.</summary>
-        public string[] MinimumFixOptions { get; } = ["Всяко решение", "DGPS или по-добро", "RTK Float или Fixed", "Само RTK Fixed"];
+        public string[] MinimumFixOptions { get; } = [Strings.AnyFix, Strings.DgpsOrBetter, Strings.RtkFloatOrFixed, Strings.RtkFixedOnly];
 
         /// <summary>Whether neither measuring nor showing a result.</summary>
         public bool IsIdle => !IsMeasuring && !HasResult;
@@ -120,9 +121,9 @@ namespace GeoMap.Presentation.ViewModels
         {
             return r switch
             {
-                EpochResult.RejectedNoPosition => "Пропусната: няма позиция",
-                EpochResult.RejectedFix => $"Пропусната: {s.Quality.ToDisplayText()}",
-                EpochResult.RejectedAccuracy => "Пропусната: ниска точност",
+                EpochResult.RejectedNoPosition => Strings.SkippedNoPosition,
+                EpochResult.RejectedFix => string.Format(CultureInfo.CurrentCulture, Strings.SkippedReason, s.Quality.ToDisplayText()),
+                EpochResult.RejectedAccuracy => Strings.SkippedLowAccuracy,
                 _ => string.Empty,
             };
         }
@@ -151,37 +152,37 @@ namespace GeoMap.Presentation.ViewModels
             ErrorText = string.Empty;
             if (projects.Current is null)
             {
-                ErrorText = "Няма отворен проект.";
+                ErrorText = Strings.NoOpenProject;
                 return;
             }
 
             if (gnss.State != ConnectionState.Connected)
             {
-                ErrorText = "Няма свързан приемник.";
+                ErrorText = Strings.NoConnectedReceiver;
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(Name))
             {
-                ErrorText = "Въведете номер на точката.";
+                ErrorText = Strings.EnterPointName;
                 return;
             }
 
             if (projects.Current.PointNameExists(Name.Trim()))
             {
-                ErrorText = $"Точка „{Name.Trim()}“ вече съществува.";
+                ErrorText = string.Format(CultureInfo.CurrentCulture, Strings.PointExists, Name.Trim());
                 return;
             }
 
             if (!TryParse(AntennaHeight, out var antenna) || antenna is < 0 or > 10)
             {
-                ErrorText = "Височината на антената трябва да е между 0 и 10 m.";
+                ErrorText = Strings.AntennaHeightRange;
                 return;
             }
 
             if (!int.TryParse(Epochs, NumberStyles.Integer, Num, out var n) || n is < 1 or > 3600)
             {
-                ErrorText = "Броят епохи трябва да е между 1 и 3600.";
+                ErrorText = Strings.EpochsRange;
                 return;
             }
 
@@ -196,7 +197,7 @@ namespace GeoMap.Presentation.ViewModels
                 AntennaHeight = antenna,
             });
             Progress = 0;
-            ProgressText = "Изчакване на епоха…";
+            ProgressText = Strings.WaitingForEpoch;
             IsMeasuring = true;
             gnss.SnapshotUpdated += OnSnapshot;
         }
@@ -250,7 +251,7 @@ namespace GeoMap.Presentation.ViewModels
             }
             catch (Exception ex)
             {
-                ErrorText = $"Грешка при запис: {ex.Message}";
+                ErrorText = string.Format(CultureInfo.CurrentCulture, Strings.SaveErrorMessage, ex.Message);
             }
         }
 
@@ -279,7 +280,7 @@ namespace GeoMap.Presentation.ViewModels
                 var total = averager.Options.Epochs;
                 Progress = (double)averager.Accepted / total;
 
-                var text = $"{averager.Accepted} / {total} {(total == 1 ? "епоха" : "епохи")}";
+                var text = $"{averager.Accepted} / {total} {(total == 1 ? Strings.Epoch : Strings.Epochs)}";
                 if (averager.CurrentStdDev is { } sd)
                 {
                     text += $" · σ X {Cm(sd.X)} Y {Cm(sd.Y)}" + (sd.H is double h ? $" H {Cm(h)}" : string.Empty);
@@ -308,8 +309,8 @@ namespace GeoMap.Presentation.ViewModels
             var r = result;
             ResultText =
                 $"X {r.X.ToString("0.000", Num)}   Y {r.Y.ToString("0.000", Num)}{Environment.NewLine}" +
-                $"H {(r.H is double h ? h.ToString("0.000", Num) : "—")}   (антена {r.AntennaHeight.ToString("0.000", Num)}){Environment.NewLine}" +
-                $"{r.Quality.ToDisplayText()} · {r.Epochs} {(r.Epochs == 1 ? "епоха" : "епохи")}" +
+                string.Format(CultureInfo.CurrentCulture, Strings.HeightAndAntenna, (r.H is double h ? h.ToString("0.000", Num) : "—"), r.AntennaHeight.ToString("0.000", Num), Environment.NewLine) +
+                $"{r.Quality.ToDisplayText()} · {r.Epochs} {(r.Epochs == 1 ? Strings.Epoch : Strings.Epochs)}" +
                 (r.StdDevX is double sx && r.StdDevY is double sy ? $" · σ {Cm(Math.Sqrt((sx * sx) + (sy * sy)))} / {(r.StdDevH is double sh ? Cm(sh) : "—")}" : string.Empty);
             HasResult = true;
         }

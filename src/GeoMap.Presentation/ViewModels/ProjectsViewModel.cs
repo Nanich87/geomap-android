@@ -2,12 +2,14 @@ namespace GeoMap.Presentation.ViewModels
 {
     using System;
     using System.Collections.ObjectModel;
+    using System.Globalization;
     using System.IO;
     using System.Linq;
     using System.Threading.Tasks;
     using CommunityToolkit.Mvvm.ComponentModel;
     using CommunityToolkit.Mvvm.Input;
     using GeoMap.Core.Export;
+    using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
 
     /// <summary>The projects page: list, new, open, share, delete, export, data and calibration.</summary>
@@ -15,11 +17,11 @@ namespace GeoMap.Presentation.ViewModels
     {
         private static readonly (string Label, ExportFormat Format)[] Formats =
         [
-            ("CSV: точки, всички атрибути", ExportFormat.Csv),
-            ("TXT: точки, номер X Y H код", ExportFormat.Pxyhc),
-            ("DXF (AutoCAD): точки, линии, полигони", ExportFormat.Dxf),
-            ("GeoJSON: точки, линии, полигони", ExportFormat.GeoJson),
-            ("KML (Google Earth): точки, линии, полигони", ExportFormat.Kml),
+            (Strings.ExportCsv, ExportFormat.Csv),
+            (Strings.ExportTxt, ExportFormat.Pxyhc),
+            (Strings.ExportDxf, ExportFormat.Dxf),
+            (Strings.ExportGeoJson, ExportFormat.GeoJson),
+            (Strings.ExportKml, ExportFormat.Kml),
         ];
 
         private readonly ProjectService projects;
@@ -50,7 +52,7 @@ namespace GeoMap.Presentation.ViewModels
 
         /// <summary>The open project's name and file, or that none is open.</summary>
         [ObservableProperty]
-        public partial string CurrentText { get; set; } = "Няма отворен проект.";
+        public partial string CurrentText { get; set; } = Strings.NoOpenProject;
 
         /// <summary>Whether a project is open.</summary>
         [ObservableProperty]
@@ -64,7 +66,7 @@ namespace GeoMap.Presentation.ViewModels
         /// <returns>The text.</returns>
         public static string Points(int n)
         {
-            return n == 1 ? "1 точка" : $"{n} точки";
+            return n == 1 ? Strings.OnePoint : string.Format(CultureInfo.CurrentCulture, Strings.PointCount, n);
         }
 
         /// <summary>Lists the projects again.</summary>
@@ -80,8 +82,8 @@ namespace GeoMap.Presentation.ViewModels
 
             HasCurrent = projects.Current is not null;
             CurrentText = projects.Current is Data.GeoPackageProject c
-                ? $"Отворен: {c.Name} ({Points(projects.Points.Count)})"
-                : "Няма отворен проект.";
+                ? string.Format(CultureInfo.CurrentCulture, Strings.OpenProjectStatus, c.Name, Points(projects.Points.Count))
+                : Strings.NoOpenProject;
         }
 
         /// <summary>A file name from a project name.</summary>
@@ -119,11 +121,11 @@ namespace GeoMap.Presentation.ViewModels
             var points = projects.Points;
             if (points.Count == 0)
             {
-                await dialogs.DisplayAlertAsync("Експорт", "Проектът няма точки.", "OK");
+                await dialogs.DisplayAlertAsync(Strings.Export, Strings.ProjectHasNoPoints, "OK");
                 return;
             }
 
-            var choice = await dialogs.DisplayActionSheetAsync("Формат", "Отказ", null, Formats.Select(f => f.Label).ToArray());
+            var choice = await dialogs.DisplayActionSheetAsync(Strings.Format, Strings.Cancel, null, Formats.Select(f => f.Label).ToArray());
             var format = Formats.FirstOrDefault(f => f.Label == choice);
             if (format.Label is null)
             {
@@ -137,15 +139,15 @@ namespace GeoMap.Presentation.ViewModels
             if (calibration.IsApplied && calibration.Result is Core.Calibration.CalibrationResult r)
             {
                 var named = !string.IsNullOrWhiteSpace(calibration.SystemName);
-                var system = named ? calibration.SystemName : "локална";
-                const string grid = "КС 2005";
+                var system = named ? calibration.SystemName : Strings.LocalLower;
+                var grid = Strings.Ccs2005;
                 var which = await dialogs.DisplayActionSheetAsync(
-                    "Координати",
-                    "Отказ",
+                    Strings.Coordinates,
+                    Strings.Cancel,
                     null,
-                    named ? $"Локална ({system})" : "Локална",
+                    named ? string.Format(CultureInfo.CurrentCulture, Strings.LocalWithName, system) : Strings.Local,
                     grid);
-                if (which is null or "Отказ")
+                if (which is null || which == Strings.Cancel)
                 {
                     return;
                 }
@@ -181,7 +183,7 @@ namespace GeoMap.Presentation.ViewModels
             }
             catch (Exception ex)
             {
-                await dialogs.DisplayAlertAsync("Грешка при експорт", ex.Message, "OK");
+                await dialogs.DisplayAlertAsync(Strings.ExportError, ex.Message, "OK");
             }
         }
 
@@ -190,11 +192,11 @@ namespace GeoMap.Presentation.ViewModels
         private async Task NewAsync()
         {
             var name = await dialogs.DisplayPromptAsync(
-                "Нов проект",
-                "Име на обекта:",
-                "Създай",
-                "Отказ",
-                placeholder: "напр. УПИ III-125, кв. 14");
+                Strings.NewProject,
+                Strings.SiteName,
+                Strings.Create,
+                Strings.Cancel,
+                placeholder: Strings.SiteNameExample);
             if (string.IsNullOrWhiteSpace(name))
             {
                 return;
@@ -208,7 +210,7 @@ namespace GeoMap.Presentation.ViewModels
             }
             catch (Exception ex)
             {
-                await dialogs.DisplayAlertAsync("Грешка", ex.Message, "OK");
+                await dialogs.DisplayAlertAsync(Strings.Error, ex.Message, "OK");
             }
         }
 
@@ -229,7 +231,7 @@ namespace GeoMap.Presentation.ViewModels
             }
             catch (Exception ex)
             {
-                await dialogs.DisplayAlertAsync("Грешка", $"Проектът не може да се отвори: {ex.Message}", "OK");
+                await dialogs.DisplayAlertAsync(Strings.Error, string.Format(CultureInfo.CurrentCulture, Strings.CannotOpenProject, ex.Message), "OK");
             }
         }
 
@@ -257,10 +259,10 @@ namespace GeoMap.Presentation.ViewModels
             }
 
             var ok = await dialogs.DisplayAlertAsync(
-                "Изтриване",
-                $"Да се изтрие ли проектът „{item.Name}“ с {item.Info.PointCount} точки? Това не може да се върне.",
-                "Изтрий",
-                "Отказ");
+                Strings.Deleting,
+                string.Format(CultureInfo.CurrentCulture, Strings.DeleteProjectQuestion, item.Name, item.Info.PointCount),
+                Strings.Delete,
+                Strings.Cancel);
             if (!ok)
             {
                 return;

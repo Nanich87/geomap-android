@@ -8,6 +8,7 @@ namespace GeoMap.Core.Ntrip
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
+    using GeoMap.Core.Resources;
 
     /// <summary>
     /// NTRIP client (rev 1 and rev 2) over plain TCP. Not thread-safe: one <see cref="RunAsync"/> at a time.
@@ -130,7 +131,7 @@ namespace GeoMap.Core.Ntrip
                     {
                         SetState(NtripState.Connecting);
                         receivedAny = await SessionAsync(settings, onData, getGga, ct).ConfigureAwait(false);
-                        LastError = "Кастерът затвори връзката.";
+                        LastError = CoreStrings.CasterClosed;
                     }
                     catch (NtripException ex) when (ex.IsFatal)
                     {
@@ -168,7 +169,7 @@ namespace GeoMap.Core.Ntrip
         {
             if (string.IsNullOrWhiteSpace(settings.Host))
             {
-                throw new NtripException("Въведете адрес на кастера.", fatal: true);
+                throw new NtripException(CoreStrings.EnterCasterAddress, fatal: true);
             }
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -182,12 +183,12 @@ namespace GeoMap.Core.Ntrip
                 var response = await ReadResponseHeaderAsync(reader, timeout.Token).ConfigureAwait(false);
                 if (response.Status == 401)
                 {
-                    throw new NtripException("Кастерът иска потребител и парола и за списъка.", fatal: true);
+                    throw new NtripException(CoreStrings.CasterNeedsLoginForList, fatal: true);
                 }
 
                 if (!response.IsSourcetable && response.Status != 200)
                 {
-                    throw new NtripException($"Кастерът отговори: {response.StatusLine}", fatal: true);
+                    throw new NtripException(string.Format(CultureInfo.CurrentCulture, CoreStrings.CasterAnswered, response.StatusLine), fatal: true);
                 }
 
                 var body = response.Chunked ? new ChunkedReader(reader) : (IBodyReader)reader;
@@ -218,7 +219,7 @@ namespace GeoMap.Core.Ntrip
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
-                throw new NtripException("Кастерът не отговори навреме.", fatal: true);
+                throw new NtripException(CoreStrings.CasterTimeout, fatal: true);
             }
             catch (Exception ex) when (ex is not NtripException and not OperationCanceledException)
             {
@@ -275,7 +276,7 @@ namespace GeoMap.Core.Ntrip
         internal static async Task<ResponseHeader> ReadResponseHeaderAsync(BufferedReader reader, CancellationToken ct)
         {
             var status = await reader.ReadLineAsync(ct).ConfigureAwait(false)
-                         ?? throw new NtripException("Кастерът затвори връзката без отговор.", fatal: false);
+                         ?? throw new NtripException(CoreStrings.CasterClosedWithoutAnswer, fatal: false);
 
             // "ICY 200 OK" (rev 1): no headers follow, data starts right after the line (an empty line is tolerated).
             if (status.StartsWith("ICY ", StringComparison.Ordinal))
@@ -389,7 +390,7 @@ namespace GeoMap.Core.Ntrip
         {
             if (r.IsSourcetable)
             {
-                throw new NtripException($"Кастерът няма точка за достъп „{mountpoint}“ (върна списъка).", fatal: true);
+                throw new NtripException(string.Format(CultureInfo.CurrentCulture, CoreStrings.CasterHasNoMountpointList, mountpoint), fatal: true);
             }
 
             switch (r.Status)
@@ -401,27 +402,27 @@ namespace GeoMap.Core.Ntrip
 
                 case 401:
                 {
-                    throw new NtripException("Грешен потребител или парола.", fatal: true);
+                    throw new NtripException(CoreStrings.WrongUserOrPassword, fatal: true);
                 }
 
                 case 403:
                 {
-                    throw new NtripException("Достъпът е отказан (403). Проверете абонамента.", fatal: true);
+                    throw new NtripException(CoreStrings.AccessDenied, fatal: true);
                 }
 
                 case 404:
                 {
-                    throw new NtripException($"Няма точка за достъп „{mountpoint}“.", fatal: true);
+                    throw new NtripException(string.Format(CultureInfo.CurrentCulture, CoreStrings.NoMountpoint, mountpoint), fatal: true);
                 }
 
                 case 409:
                 {
-                    throw new NtripException("Потребителят вече е свързан от друго устройство (409).", fatal: false);
+                    throw new NtripException(CoreStrings.UserAlreadyConnected, fatal: false);
                 }
 
                 default:
                 {
-                    throw new NtripException($"Кастерът отговори: {r.StatusLine}", fatal: r.Status is >= 400 and < 500);
+                    throw new NtripException(string.Format(CultureInfo.CurrentCulture, CoreStrings.CasterAnswered, r.StatusLine), fatal: r.Status is >= 400 and < 500);
                 }
             }
         }
@@ -432,17 +433,17 @@ namespace GeoMap.Core.Ntrip
         {
             if (string.IsNullOrWhiteSpace(s.Host))
             {
-                throw new NtripException("Въведете адрес на кастера.", fatal: true);
+                throw new NtripException(CoreStrings.EnterCasterAddress, fatal: true);
             }
 
             if (s.Port is <= 0 or > 65535)
             {
-                throw new NtripException("Невалиден порт.", fatal: true);
+                throw new NtripException(CoreStrings.InvalidPort, fatal: true);
             }
 
             if (string.IsNullOrWhiteSpace(s.Mountpoint))
             {
-                throw new NtripException("Изберете точка за достъп (mountpoint).", fatal: true);
+                throw new NtripException(CoreStrings.ChooseMountpoint, fatal: true);
             }
         }
 
@@ -453,11 +454,11 @@ namespace GeoMap.Core.Ntrip
         {
             return ex switch
             {
-                SocketException { SocketErrorCode: SocketError.HostNotFound or SocketError.NoData } => "Адресът на кастера не е намерен.",
-                SocketException { SocketErrorCode: SocketError.ConnectionRefused } => "Кастерът отказа връзката (проверете порта).",
-                SocketException { SocketErrorCode: SocketError.TimedOut } => "Кастерът не отговаря.",
-                SocketException { SocketErrorCode: SocketError.NetworkUnreachable or SocketError.HostUnreachable } => "Няма интернет.",
-                IOException or SocketException => "Връзката с кастера прекъсна.",
+                SocketException { SocketErrorCode: SocketError.HostNotFound or SocketError.NoData } => CoreStrings.CasterNotFound,
+                SocketException { SocketErrorCode: SocketError.ConnectionRefused } => CoreStrings.CasterRefused,
+                SocketException { SocketErrorCode: SocketError.TimedOut } => CoreStrings.CasterNotResponding,
+                SocketException { SocketErrorCode: SocketError.NetworkUnreachable or SocketError.HostUnreachable } => CoreStrings.NoInternet,
+                IOException or SocketException => CoreStrings.CasterConnectionLost,
                 _ => ex.Message,
             };
         }
@@ -555,7 +556,7 @@ namespace GeoMap.Core.Ntrip
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
-                throw new NtripException("Няма данни от кастера 30 s.", fatal: false);
+                throw new NtripException(CoreStrings.NoCasterData30s, fatal: false);
             }
             finally
             {
@@ -651,7 +652,7 @@ namespace GeoMap.Core.Ntrip
 
                     if (sb.Length > 8192)
                     {
-                        throw new NtripException("Невалиден отговор от кастера.", fatal: false);
+                        throw new NtripException(CoreStrings.InvalidCasterResponse, fatal: false);
                     }
 
                     sb.Append((char)b);
@@ -749,7 +750,7 @@ namespace GeoMap.Core.Ntrip
                     var size = line.Split(';')[0].Trim();
                     if (!long.TryParse(size, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out remaining))
                     {
-                        throw new NtripException("Невалиден отговор от кастера (chunk).", fatal: false);
+                        throw new NtripException(CoreStrings.InvalidCasterChunk, fatal: false);
                     }
 
                     if (remaining == 0)

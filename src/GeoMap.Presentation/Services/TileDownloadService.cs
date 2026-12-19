@@ -2,11 +2,13 @@ namespace GeoMap.Presentation.Services
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using BruTile;
     using GeoMap.Core.Tiles;
+    using GeoMap.Presentation.Resources;
 
     /// <summary>
     /// Downloads the tiles of an area into a WMS layer's cache, so the layer works offline. Only for WMS layers: the OSM,
@@ -116,14 +118,14 @@ namespace GeoMap.Presentation.Services
                         ReportProgress(overlay.Id, progress, tiles.Count, minZoom, maxZoom);
                     });
                 var (count, size) = store.Stats();
-                var summary = $"Изтеглени {progress.Done - progress.Skipped - progress.Failed} нови плочки (вече имаше {progress.Skipped}" +
-                              (progress.Failed > 0 ? $", грешки {progress.Failed}" : string.Empty) +
-                              $"). Офлайн: {count} плочки, {size / 1024.0 / 1024:0.0} MB";
+                var summary = string.Format(CultureInfo.CurrentCulture, Strings.DownloadedTiles, progress.Done - progress.Skipped - progress.Failed, progress.Skipped) +
+                              (progress.Failed > 0 ? string.Format(CultureInfo.CurrentCulture, Strings.ErrorCountSuffix, progress.Failed) : string.Empty) +
+                              string.Format(CultureInfo.CurrentCulture, Strings.OfflineSummary, count, size / 1024.0 / 1024);
                 uiThread.Post(() => layers.SetStatus(overlay.Id, summary));
             }
             catch (OperationCanceledException)
             {
-                uiThread.Post(() => layers.SetStatus(overlay.Id, $"Изтеглянето е спряно на {progress.Done}/{tiles.Count}."));
+                uiThread.Post(() => layers.SetStatus(overlay.Id, string.Format(CultureInfo.CurrentCulture, Strings.DownloadStopped, progress.Done, tiles.Count)));
             }
         }
 
@@ -148,8 +150,8 @@ namespace GeoMap.Presentation.Services
                 return;
             }
 
-            var text = $"Изтегляне {progress.Done}/{total} (zoom {minZoom}–{maxZoom}), {progress.Bytes / 1024.0 / 1024:0.0} MB" +
-                       (progress.Failed > 0 ? $", грешки {progress.Failed}" : string.Empty);
+            var text = string.Format(CultureInfo.CurrentCulture, Strings.DownloadProgress, progress.Done, total, minZoom, maxZoom, progress.Bytes / 1024.0 / 1024) +
+                       (progress.Failed > 0 ? string.Format(CultureInfo.CurrentCulture, Strings.ErrorCountSuffix, progress.Failed) : string.Empty);
             uiThread.Post(() => layers.SetStatus(overlayId, text));
         }
 

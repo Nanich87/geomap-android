@@ -6,6 +6,7 @@ namespace GeoMap.Presentation.Services
     using System.Linq;
     using GeoMap.Core.Calibration;
     using GeoMap.Core.Survey;
+    using GeoMap.Presentation.Resources;
 
     /// <summary>
     /// Site calibration of the current project: control points, options, the computed result and whether it is applied.
@@ -74,7 +75,7 @@ namespace GeoMap.Presentation.Services
         /// <returns>The saved control point.</returns>
         public ControlPoint AddFromSurveyPoint(SurveyPoint p, double? knownX, double? knownY, double? knownH)
         {
-            var project = projects.Current ?? throw new InvalidOperationException("Няма отворен проект.");
+            var project = projects.Current ?? throw new InvalidOperationException(Strings.NoOpenProject);
             var cp = project.SaveControlPoint(new ControlPoint
             {
                 Name = p.Name,
@@ -98,7 +99,7 @@ namespace GeoMap.Presentation.Services
         /// <param name="p">The control point.</param>
         public void Update(ControlPoint p)
         {
-            var project = projects.Current ?? throw new InvalidOperationException("Няма отворен проект.");
+            var project = projects.Current ?? throw new InvalidOperationException(Strings.NoOpenProject);
             var saved = project.SaveControlPoint(p);
             var i = points.FindIndex(x => x.Id == p.Id);
             if (i >= 0)

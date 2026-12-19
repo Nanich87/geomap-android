@@ -1,6 +1,7 @@
 namespace GeoMap.Core.Ntrip
 {
     using System;
+    using GeoMap.Core.Resources;
 
     /// <summary>RTCM 3 framing (preamble, length, CRC-24Q) and the station messages 1005/1006.</summary>
     public static class Rtcm3
@@ -51,20 +52,20 @@ namespace GeoMap.Core.Ntrip
         {
             return type switch
             {
-                1005 or 1006 => "база",
-                1007 or 1008 or 1033 => "антена",
-                1019 => "GPS еф.",
-                1020 => "ГЛОНАСС еф.",
-                1042 => "BeiDou еф.",
-                1045 or 1046 => "Galileo еф.",
-                1230 => "ГЛОНАСС отм.",
+                1005 or 1006 => CoreStrings.RtcmBase,
+                1007 or 1008 or 1033 => CoreStrings.RtcmAntenna,
+                1019 => CoreStrings.RtcmGpsEphemeris,
+                1020 => CoreStrings.RtcmGlonassEphemeris,
+                1042 => CoreStrings.RtcmBeidouEphemeris,
+                1045 or 1046 => CoreStrings.RtcmGalileoEphemeris,
+                1230 => CoreStrings.RtcmGlonassBiases,
                 >= 1071 and <= 1077 => "GPS",
-                >= 1081 and <= 1087 => "ГЛОНАСС",
+                >= 1081 and <= 1087 => CoreStrings.Glonass,
                 >= 1091 and <= 1097 => "Galileo",
                 >= 1111 and <= 1117 => "QZSS",
                 >= 1121 and <= 1127 => "BeiDou",
-                >= 1001 and <= 1004 => "GPS (стар)",
-                >= 1009 and <= 1012 => "ГЛОНАСС (стар)",
+                >= 1001 and <= 1004 => CoreStrings.RtcmGpsLegacy,
+                >= 1009 and <= 1012 => CoreStrings.RtcmGlonassLegacy,
                 _ => string.Empty,
             };
         }

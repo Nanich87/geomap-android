@@ -4,12 +4,14 @@ namespace GeoMap.Presentation.ViewModels
     using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.Collections.ObjectModel;
+    using System.Globalization;
     using System.IO;
     using System.Linq;
     using System.Threading.Tasks;
     using CommunityToolkit.Mvvm.ComponentModel;
     using CommunityToolkit.Mvvm.Input;
     using GeoMap.Core.Gnss;
+    using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
 
     /// <summary>Choosing the receiver among paired devices, connecting, and the raw NMEA log.</summary>
@@ -130,19 +132,19 @@ namespace GeoMap.Presentation.ViewModels
         {
             if (!bluetooth.IsAvailable)
             {
-                StatusText = "Устройството няма Bluetooth.";
+                StatusText = Strings.NoBluetoothOnDevice;
                 return;
             }
 
             if (!await bluetooth.EnsurePermissionAsync())
             {
-                StatusText = "Няма разрешение за Bluetooth.";
+                StatusText = Strings.NoBluetoothPermission;
                 return;
             }
 
             if (!bluetooth.IsEnabled)
             {
-                StatusText = "Bluetooth е изключен. Включете го и опитайте пак.";
+                StatusText = Strings.BluetoothOffTurnOn;
                 return;
             }
 
@@ -161,7 +163,7 @@ namespace GeoMap.Presentation.ViewModels
 
             if (Devices.Count == 0)
             {
-                StatusText = "Няма сдвоени устройства. Сдвоете приемника от настройките на Android.";
+                StatusText = Strings.NoPairedDevices;
             }
             else
             {
@@ -222,7 +224,7 @@ namespace GeoMap.Presentation.ViewModels
             var guess = ReceiverSetup.GuessModel(gnss.DeviceName)
                         ?? (Enum.TryParse<ReceiverModel>(settings.Get(SetupModelKey, string.Empty), out var last) ? last : (ReceiverModel?)null);
             var labels = models.Select(m => m.Model == guess ? m.Text + "  ✓" : m.Text).ToArray();
-            var pickedModel = await dialogs.DisplayActionSheetAsync($"Тип на приемника „{gnss.DeviceName}“", "Отказ", null, labels);
+            var pickedModel = await dialogs.DisplayActionSheetAsync(string.Format(CultureInfo.CurrentCulture, Strings.ReceiverType, gnss.DeviceName), Strings.Cancel, null, labels);
             var mi = Array.IndexOf(labels, pickedModel);
             if (mi < 0)
             {
@@ -234,11 +236,11 @@ namespace GeoMap.Presentation.ViewModels
             var rates = ReceiverSetup.Rates(model);
             var rateLabels = rates.Select(r => r switch
             {
-                1 => "1 Hz (за запис на точки)",
-                5 => "5 Hz (за трасиране)",
+                1 => Strings.Rate1Hz,
+                5 => Strings.Rate5Hz,
                 _ => $"{r:0} Hz",
             }).ToArray();
-            var pickedRate = await dialogs.DisplayActionSheetAsync("Честота на позициите", "Отказ", null, rateLabels);
+            var pickedRate = await dialogs.DisplayActionSheetAsync(Strings.PositionRate, Strings.Cancel, null, rateLabels);
             var ri = Array.IndexOf(rateLabels, pickedRate);
             if (ri < 0)
             {
@@ -246,50 +248,50 @@ namespace GeoMap.Presentation.ViewModels
             }
 
             var save = await dialogs.DisplayAlertAsync(
-                "Запазване",
-                "Да запиша ли настройките в паметта на приемника, за да останат след изключване?",
-                "Запиши",
-                "Само до изключване");
+                Strings.Saving,
+                Strings.SaveToReceiverQuestion,
+                Strings.SaveToReceiver,
+                Strings.UntilPowerOff);
 
             settings.Set(SetupModelKey, model.ToString());
             IsBusy = true;
             var status = StatusText;
             try
             {
-                var progress = new Progress<string>(text => StatusText = "Настройка " + text);
+                var progress = new Progress<string>(text => StatusText = Strings.SetupPrefix + text);
                 var results = await new ReceiverConfigurator(receiver).RunAsync(ReceiverSetup.Build(model, rates[ri], save), progress);
 
                 var failed = results.Where(r => r.Outcome != SetupOutcome.Ok && !r.Step.Optional).ToList();
                 var lines = results.Select(r => (r.Outcome switch
                 {
                     SetupOutcome.Ok => "✓ ",
-                    SetupOutcome.Refused => "✗ отказано: ",
-                    _ => "? няма отговор: ",
-                }) + r.Step.Description + (r.Step.Optional && r.Outcome != SetupOutcome.Ok ? " (не е нужно)" : string.Empty)).ToList();
+                    SetupOutcome.Refused => Strings.RefusedPrefix,
+                    _ => Strings.NoAnswerPrefix,
+                }) + r.Step.Description + (r.Step.Optional && r.Outcome != SetupOutcome.Ok ? Strings.NotNeededSuffix : string.Empty)).ToList();
                 if (results.Any(r => r.UsedFallback))
                 {
-                    lines.Add("Приемникът не прие запис във Flash; настройките са запазени в паметта с батерия.");
+                    lines.Add(Strings.FlashRefused);
                 }
 
                 if (failed.Count > 0)
                 {
                     lines.Add(failed.All(r => r.Outcome == SetupOutcome.NoAnswer)
-                        ? "Приемникът не отговори. Проверете типа и дали Bluetooth модулът предава команди към приемника."
-                        : "Част от настройките не са приети.");
+                        ? Strings.ReceiverDidNotAnswer
+                        : Strings.SomeSettingsRefused);
                 }
                 else
                 {
-                    lines.Add("Точността (GST) ще се покаже до няколко секунди.");
+                    lines.Add(Strings.GstSoon);
                 }
 
                 await dialogs.DisplayAlertAsync(
-                    failed.Count == 0 ? "Приемникът е настроен" : "Настройката не е пълна",
+                    failed.Count == 0 ? Strings.ReceiverConfigured : Strings.SetupIncomplete,
                     string.Join(Environment.NewLine, lines),
                     "OK");
             }
             catch (Exception ex)
             {
-                await dialogs.DisplayAlertAsync("Грешка", ex.Message, "OK");
+                await dialogs.DisplayAlertAsync(Strings.Error, ex.Message, "OK");
             }
             finally
             {
@@ -307,9 +309,9 @@ namespace GeoMap.Presentation.ViewModels
             var path = Path.Combine(environment.CacheDirectory, "geomap-log.txt");
             var header = $"GeoMap {environment.AppVersion}{Environment.NewLine}"
                 + $"{environment.DeviceDescription}{Environment.NewLine}"
-                + $"Приемник: {gnss.DeviceName ?? "няма"}{Environment.NewLine}{Environment.NewLine}";
+                + string.Format(CultureInfo.CurrentCulture, Strings.ReceiverLine, gnss.DeviceName ?? Strings.None, Environment.NewLine, Environment.NewLine);
             logFile.Export(path, header);
-            await sharing.ShareFileAsync(path, "Дневник на GeoMap", "text/plain");
+            await sharing.ShareFileAsync(path, Strings.GeoMapLog, "text/plain");
         }
 
         /// <summary>Clears the NMEA log.</summary>
@@ -327,10 +329,10 @@ namespace GeoMap.Presentation.ViewModels
             IsConnected = gnss.State == ConnectionState.Connected;
             StatusText = gnss.State switch
             {
-                ConnectionState.Connected => $"Свързан с {gnss.DeviceName}",
-                ConnectionState.Connecting => $"Свързване с {gnss.DeviceName}…",
+                ConnectionState.Connected => string.Format(CultureInfo.CurrentCulture, Strings.ConnectedTo, gnss.DeviceName),
+                ConnectionState.Connecting => string.Format(CultureInfo.CurrentCulture, Strings.ConnectingTo, gnss.DeviceName),
                 _ when gnss.LastError is string error => error,
-                _ => "Изберете приемник.",
+                _ => Strings.ChooseReceiver,
             };
         }
 
@@ -364,12 +366,12 @@ namespace GeoMap.Presentation.ViewModels
             lock (typeCounts)
             {
                 SentenceStats = typeCounts.Count == 0
-                    ? "Няма данни от приемника."
+                    ? Strings.NoReceiverData
                     : string.Join(
                         " · ",
                         typeCounts.OrderBy(kv => SentenceOrder(kv.Key)).ThenBy(kv => kv.Key)
                               .Select(kv => $"{kv.Key} {kv.Value / seconds:0.#}/s")) +
-                      (typeCounts.ContainsKey("GST") ? string.Empty : $"{Environment.NewLine}Няма GST: точността не се знае. Бутон „Настрой“ го включва.");
+                      (typeCounts.ContainsKey("GST") ? string.Empty : string.Format(CultureInfo.CurrentCulture, Strings.NoGst, Environment.NewLine));
                 typeCounts.Clear();
                 countStart = DateTime.UtcNow;
             }

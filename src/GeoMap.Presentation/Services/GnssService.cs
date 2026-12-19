@@ -4,6 +4,7 @@ namespace GeoMap.Presentation.Services
     using System.Threading;
     using System.Threading.Tasks;
     using GeoMap.Core.Gnss;
+    using GeoMap.Presentation.Resources;
     using Microsoft.Extensions.Logging;
 
     /// <summary>
@@ -125,7 +126,7 @@ namespace GeoMap.Presentation.Services
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
                 logger.LogWarning(ex, "Receiver stream failed");
-                LastError = "Връзката с приемника прекъсна.";
+                LastError = Strings.ReceiverConnectionLost;
             }
             catch (Exception) when (ct.IsCancellationRequested)
             {

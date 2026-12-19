@@ -108,6 +108,17 @@ dotnet format whitespace GeoMap.slnx                                 # отст�
   аргумент се изнася в локална променлива (SA1118).
 - Списъци и инициализатори на няколко реда завършват със запетая след последния елемент (SA1413).
 
+## Текстове и езици
+
+- Текстовете за потребителя не се пишат в кода, а в ресурси: английски в `Strings.resx`, български в `Strings.bg.resx`
+  (`src/GeoMap.Presentation/Resources`, за страниците и ViewModels) и `CoreStrings.resx` / `CoreStrings.bg.resx`
+  (`src/GeoMap.Core/Resources`, за съобщенията на Core и Data). Класовете `Strings` и `CoreStrings` се генерират при
+  компилиране.
+- В кода: `Strings.NoOpenProject`; с параметри: `string.Format(CultureInfo.CurrentCulture, Strings.PointExists, name)`.
+  В XAML: `Text="{x:Static res:Strings.Refresh}"`.
+- Езикът следва езика на телефона; за всеки друг език освен български се показва английски.
+- Нов текст се добавя и в двата файла, с еднакви `{0}`, `{1}` в двата превода.
+
 ## Собствени правила (GeoMap.Analyzers)
 
 | Код | Правило |

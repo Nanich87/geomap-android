@@ -6,6 +6,7 @@ namespace GeoMap.Core.Ogc
     using System.Linq;
     using System.Text.Json;
     using System.Xml.Linq;
+    using GeoMap.Core.Resources;
 
     /// <summary>Reads GetFeature responses: GeoJSON, GML 2 and GML 3 (2.0 wfs:member, 1.x gml:featureMember(s)).</summary>
     public static class OgcFeatureReader
@@ -28,7 +29,7 @@ namespace GeoMap.Core.Ogc
                 return ReadGml(t);
             }
 
-            throw new OgcException("Непознат формат на обектите (нито GeoJSON, нито GML).");
+            throw new OgcException(CoreStrings.UnknownFeatureFormat);
         }
 
         /// <summary>Reads a GeoJSON FeatureCollection, or a single Feature.</summary>

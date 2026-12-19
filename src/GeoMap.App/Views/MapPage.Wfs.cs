@@ -2,10 +2,12 @@ namespace GeoMap.App.Views
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
     using GeoMap.Core.Survey;
+    using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
     using GeoMap.Presentation.ViewModels;
     using Mapsui;
@@ -47,10 +49,10 @@ namespace GeoMap.App.Views
 
             if (area > 0)
             {
-                return $"Изчислено (КС 2005): {DrawingViewModel.Area(area)}, P {perimeter.ToString("0.00", num)} m";
+                return string.Format(CultureInfo.CurrentCulture, Strings.ComputedAreaPerimeter, DrawingViewModel.Area(area), perimeter.ToString("0.00", num));
             }
 
-            return length > 0 ? $"Изчислено (КС 2005): {length.ToString("0.00", num)} m" : null;
+            return length > 0 ? string.Format(CultureInfo.CurrentCulture, Strings.ComputedLength, length.ToString("0.00", num)) : null;
         }
 
         /// <summary>A lon/lat part of a feature in CCS2005 plane coordinates, for lengths and areas.</summary>
@@ -112,7 +114,7 @@ namespace GeoMap.App.Views
             {
                 if (v.Resolution > WfsMaxResolution)
                 {
-                    layers.SetStatus(id, "Приближете картата, за да се заредят обектите.");
+                    layers.SetStatus(id, Strings.ZoomInToLoadFeatures);
                     continue;
                 }
 
@@ -136,7 +138,7 @@ namespace GeoMap.App.Views
             var o = state.Overlay;
             var (minLon, minLat) = SphericalMercator.ToLonLat(extent.MinX, extent.MinY);
             var (maxLon, maxLat) = SphericalMercator.ToLonLat(extent.MaxX, extent.MaxY);
-            layers.SetStatus(o.Id, "Зареждане…");
+            layers.SetStatus(o.Id, Strings.Loading);
             try
             {
                 var features = await layers.Client.GetFeaturesAsync(
@@ -156,8 +158,8 @@ namespace GeoMap.App.Views
                 state.Layer.DataHasChanged();
                 state.Loaded = features.Count >= WfsMaxFeatures ? null : extent; // at the limit: reload on every move
                 var status = features.Count >= WfsMaxFeatures
-                    ? $"{features.Count} обекта (лимит; приближете за всички)"
-                    : $"{features.Count} обекта";
+                    ? string.Format(CultureInfo.CurrentCulture, Strings.FeaturesLimited, features.Count)
+                    : string.Format(CultureInfo.CurrentCulture, Strings.FeatureCount, features.Count);
                 layers.SetStatus(o.Id, status);
             }
             catch (OperationCanceledException)
@@ -165,7 +167,7 @@ namespace GeoMap.App.Views
             }
             catch (Exception ex)
             {
-                layers.SetStatus(o.Id, "Грешка: " + ex.Message);
+                layers.SetStatus(o.Id, Strings.ErrorPrefix + ex.Message);
             }
         }
 
@@ -212,7 +214,7 @@ namespace GeoMap.App.Views
                 .Take(25).Select(a => $"{a.Key}: {a.Value}").ToList();
             if (lines.Count == 0)
             {
-                lines.Add("(без атрибути)");
+                lines.Add(Strings.NoAttributes);
             }
 
             if (Measure(feature) is string measured)
@@ -226,9 +228,9 @@ namespace GeoMap.App.Views
             var nearest = geometry.Coordinates.MinBy(c => ((c.X - world.X) * (c.X - world.X)) + ((c.Y - world.Y) * (c.Y - world.Y)))!;
             var (lon, lat) = SphericalMercator.ToLonLat(nearest.X, nearest.Y);
             var (gx, gy) = Core.Coordinates.Ccs2005.FromGeographic(lat, lon);
-            var stake = geometry is NetTopologySuite.Geometries.Point ? "Трасирай точката" : "Трасирай най-близкия връх";
+            var stake = geometry is NetTopologySuite.Geometries.Point ? Strings.StakeOutThePoint : Strings.StakeOutNearestVertex;
 
-            if (await DisplayAlertAsync(title, string.Join(Environment.NewLine, lines), stake, "Затвори"))
+            if (await DisplayAlertAsync(title, string.Join(Environment.NewLine, lines), stake, Strings.Close))
             {
                 var name = feature.Attributes.FirstOrDefault(a => a.Key.Contains("name", StringComparison.OrdinalIgnoreCase) && a.Value.Length > 0).Value
                            ?? feature.Id ?? overlay.Title;

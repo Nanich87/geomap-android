@@ -5,6 +5,7 @@ namespace GeoMap.Presentation.Services
     using System.Globalization;
     using System.Linq;
     using GeoMap.Core.Survey;
+    using GeoMap.Presentation.Resources;
 
     /// <summary>
     /// The line or polygon being surveyed. Every point recorded while it is active becomes its next vertex; existing
@@ -70,7 +71,7 @@ namespace GeoMap.Presentation.Services
         {
             if (projects.Current is null)
             {
-                throw new InvalidOperationException("Отворете или създайте проект от „Проекти“.");
+                throw new InvalidOperationException(Strings.OpenOrCreateProject);
             }
 
             Kind = kind;
@@ -124,7 +125,7 @@ namespace GeoMap.Presentation.Services
         {
             if (Kind is not FeatureKind kind || !CanFinish)
             {
-                throw new InvalidOperationException("Няма достатъчно върхове.");
+                throw new InvalidOperationException(Strings.NotEnoughVertices);
             }
 
             var saved = projects.AddFeature(new SurveyFeature

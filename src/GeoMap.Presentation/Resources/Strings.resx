@@ -1,0 +1,1195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AccuracyHV" xml:space="preserve">
+    <value>Accuracy H/V</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="AddControlPoint" xml:space="preserve">
+    <value>Add a control point</value>
+  </data>
+  <data name="AddControlPointsHint" xml:space="preserve">
+    <value>Add control points: a measured point of the project and its known coordinates.</value>
+  </data>
+  <data name="AddMoreVerticesHorizontal" xml:space="preserve">
+    <value>Add more vertices. The sum is horizontal.</value>
+  </data>
+  <data name="AddMoreVerticesOrClear" xml:space="preserve">
+    <value>Add more vertices or clear.</value>
+  </data>
+  <data name="AddMoreVerticesOrSave" xml:space="preserve">
+    <value>Add more vertices or save.</value>
+  </data>
+  <data name="AddMyPosition" xml:space="preserve">
+    <value>Add my position</value>
+  </data>
+  <data name="AddService" xml:space="preserve">
+    <value>Add {0}</value>
+  </data>
+  <data name="Affine" xml:space="preserve">
+    <value>affine</value>
+  </data>
+  <data name="Angle" xml:space="preserve">
+    <value>Angle</value>
+  </data>
+  <data name="AngleHint" xml:space="preserve">
+    <value>The angle is clockwise from the first arm to the second. A new tap starts a new angle.</value>
+  </data>
+  <data name="AngleResult" xml:space="preserve">
+    <value>{0} · interior {1} ({2}){3}{4}</value>
+  </data>
+  <data name="AngleStep1" xml:space="preserve">
+    <value>1/3: tap the start of the first arm (backsight).</value>
+  </data>
+  <data name="AngleStep2" xml:space="preserve">
+    <value>2/3: tap the vertex of the angle (station).</value>
+  </data>
+  <data name="AngleStep3" xml:space="preserve">
+    <value>3/3: tap the end of the second arm (foresight).</value>
+  </data>
+  <data name="AntennaHeightRange" xml:space="preserve">
+    <value>The antenna height must be between 0 and 10 m.</value>
+  </data>
+  <data name="AntennaMetres" xml:space="preserve">
+    <value>Antenna, m</value>
+  </data>
+  <data name="AnyFix" xml:space="preserve">
+    <value>Any fix</value>
+  </data>
+  <data name="ApplyCalibration" xml:space="preserve">
+    <value>Apply the calibration</value>
+  </data>
+  <data name="ApplyCalibrationHint" xml:space="preserve">
+    <value>The map shows local coordinates. The measurements stay in CCS2005.</value>
+  </data>
+  <data name="Area" xml:space="preserve">
+    <value>Area</value>
+  </data>
+  <data name="AreaTooLarge" xml:space="preserve">
+    <value>Area too large</value>
+  </data>
+  <data name="AreaTooLargeMessage" xml:space="preserve">
+    <value>The visible area is more than {0} tiles. Zoom in.</value>
+  </data>
+  <data name="AreaWithDecares" xml:space="preserve">
+    <value>{0} m² ({1} daa)</value>
+  </data>
+  <data name="ArmLengths" xml:space="preserve">
+    <value>arms {0} / {1} m</value>
+  </data>
+  <data name="ArrowNorthUp" xml:space="preserve">
+    <value>the arrow is relative to north</value>
+  </data>
+  <data name="AutoConnect" xml:space="preserve">
+    <value>Connect automatically when the receiver connects</value>
+  </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automatic</value>
+  </data>
+  <data name="Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Backward" xml:space="preserve">
+    <value>Back {0}</value>
+  </data>
+  <data name="BaseMap" xml:space="preserve">
+    <value>Base map</value>
+  </data>
+  <data name="BaseMapAndLayers" xml:space="preserve">
+    <value>Base map and layers</value>
+  </data>
+  <data name="BaseMapCachePrefix" xml:space="preserve">
+    <value>Base maps keep the tiles you viewed, up to </value>
+  </data>
+  <data name="BaseMapCacheSuffix" xml:space="preserve">
+    <value> each.</value>
+  </data>
+  <data name="BaseStation" xml:space="preserve">
+    <value>Base {0}: {1}, {2}, h {3} m</value>
+  </data>
+  <data name="BaselineKm" xml:space="preserve">
+    <value>{0}Baseline {1} km</value>
+  </data>
+  <data name="BluetoothOff" xml:space="preserve">
+    <value>Bluetooth is off.</value>
+  </data>
+  <data name="BluetoothOffTurnOn" xml:space="preserve">
+    <value>Bluetooth is off. Turn it on and try again.</value>
+  </data>
+  <data name="CacheCleared" xml:space="preserve">
+    <value>The cache is cleared.</value>
+  </data>
+  <data name="CalibratedSuffix" xml:space="preserve">
+    <value> · calibr.</value>
+  </data>
+  <data name="Calibration" xml:space="preserve">
+    <value>Calibration</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="CannotDelete" xml:space="preserve">
+    <value>Cannot delete</value>
+  </data>
+  <data name="CannotOpenFile" xml:space="preserve">
+    <value>The file cannot be opened</value>
+  </data>
+  <data name="CannotOpenFilePrefix" xml:space="preserve">
+    <value>The file cannot be opened: </value>
+  </data>
+  <data name="CannotOpenProject" xml:space="preserve">
+    <value>The project cannot be opened: {0}</value>
+  </data>
+  <data name="CannotReadService" xml:space="preserve">
+    <value>The service cannot be read</value>
+  </data>
+  <data name="Caster" xml:space="preserve">
+    <value>Caster</value>
+  </data>
+  <data name="CasterAddressExample" xml:space="preserve">
+    <value>address, e.g. caster.example.com</value>
+  </data>
+  <data name="CasterReturnedNoMountpoints" xml:space="preserve">
+    <value>The caster returned no mountpoints.</value>
+  </data>
+  <data name="Ccs2005" xml:space="preserve">
+    <value>CCS2005</value>
+  </data>
+  <data name="ChooseMbTilesFile" xml:space="preserve">
+    <value>Choose an .mbtiles file</value>
+  </data>
+  <data name="ChooseMeasuredPoint" xml:space="preserve">
+    <value>Choose a measured point.</value>
+  </data>
+  <data name="ChooseMountpoint" xml:space="preserve">
+    <value>Choose a mountpoint.</value>
+  </data>
+  <data name="ChoosePoint" xml:space="preserve">
+    <value>choose a point</value>
+  </data>
+  <data name="ChooseReceiver" xml:space="preserve">
+    <value>Choose a receiver.</value>
+  </data>
+  <data name="ChooseStakeoutPoint" xml:space="preserve">
+    <value>Choose a point to stake out.</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="ClearCache" xml:space="preserve">
+    <value>Clear the cache</value>
+  </data>
+  <data name="ClearCacheQuestion" xml:space="preserve">
+    <value>Delete all stored tiles, including the downloaded areas of the WMS layers? Imported MBTiles files stay.</value>
+  </data>
+  <data name="ClearCacheTitle" xml:space="preserve">
+    <value>Clear the cache</value>
+  </data>
+  <data name="ClearLayerCache" xml:space="preserve">
+    <value>Clear the layer's cache</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="CloseMeasuring" xml:space="preserve">
+    <value>Close measuring</value>
+  </data>
+  <data name="Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="CodeExample" xml:space="preserve">
+    <value>e.g. FENCE</value>
+  </data>
+  <data name="CodeOptional" xml:space="preserve">
+    <value>Code (optional):</value>
+  </data>
+  <data name="CodeOptionalExample" xml:space="preserve">
+    <value>Code (optional), e.g. FENCE, BLDG, ROAD:</value>
+  </data>
+  <data name="CompactStatus" xml:space="preserve">
+    <value>{0} · {1} sat. · {2}</value>
+  </data>
+  <data name="ComputedAreaPerimeter" xml:space="preserve">
+    <value>Computed (CCS2005): {0}, P {1} m</value>
+  </data>
+  <data name="ComputedLength" xml:space="preserve">
+    <value>Computed (CCS2005): {0} m</value>
+  </data>
+  <data name="Connect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="ConnectedTo" xml:space="preserve">
+    <value>Connected to {0}</value>
+  </data>
+  <data name="ConnectedWaitingForData" xml:space="preserve">
+    <value>Connected, waiting for data</value>
+  </data>
+  <data name="Connecting" xml:space="preserve">
+    <value>Connecting…</value>
+  </data>
+  <data name="ConnectingTo" xml:space="preserve">
+    <value>Connecting to {0}…</value>
+  </data>
+  <data name="Continue" xml:space="preserve">
+    <value>Continue</value>
+  </data>
+  <data name="ControlPoint" xml:space="preserve">
+    <value>Control point</value>
+  </data>
+  <data name="ControlPoints" xml:space="preserve">
+    <value>Control points</value>
+  </data>
+  <data name="Coordinates" xml:space="preserve">
+    <value>Coordinates</value>
+  </data>
+  <data name="CopyingFile" xml:space="preserve">
+    <value>Copying the file…</value>
+  </data>
+  <data name="Corrections" xml:space="preserve">
+    <value>Corrections</value>
+  </data>
+  <data name="CouldNotConnectTo" xml:space="preserve">
+    <value>Could not connect to {0}.</value>
+  </data>
+  <data name="CrcErrorsCount" xml:space="preserve">
+    <value> · CRC errors: {0}</value>
+  </data>
+  <data name="Create" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Cut" xml:space="preserve">
+    <value>Cut {0}</value>
+  </data>
+  <data name="Data" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="DeleteFeatureQuestion" xml:space="preserve">
+    <value>Delete {0} “{1}”? Its vertex points stay.</value>
+  </data>
+  <data name="DeletePointQuestion" xml:space="preserve">
+    <value>Delete point {0}?</value>
+  </data>
+  <data name="DeleteProject" xml:space="preserve">
+    <value>Delete the project</value>
+  </data>
+  <data name="DeleteProjectQuestion" xml:space="preserve">
+    <value>Delete the project “{0}” with {1} points? This cannot be undone.</value>
+  </data>
+  <data name="Deleting" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="DgpsOrBetter" xml:space="preserve">
+    <value>DGPS or better</value>
+  </data>
+  <data name="DiscardFeature" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="DiscardFeatureQuestion" xml:space="preserve">
+    <value>The vertices stay as points in the project. Discard this feature?</value>
+  </data>
+  <data name="DiscardFeatureTitle" xml:space="preserve">
+    <value>Discard the feature</value>
+  </data>
+  <data name="Disconnect" xml:space="preserve">
+    <value>Disconnect</value>
+  </data>
+  <data name="Disconnected" xml:space="preserve">
+    <value>Disconnected</value>
+  </data>
+  <data name="DownloadProgress" xml:space="preserve">
+    <value>Downloading {0}/{1} (zoom {2}–{3}), {4:0.0} MB</value>
+  </data>
+  <data name="DownloadStopped" xml:space="preserve">
+    <value>The download stopped at {0}/{1}.</value>
+  </data>
+  <data name="DownloadTitle" xml:space="preserve">
+    <value>Download “{0}” for the visible area (from zoom {1})</value>
+  </data>
+  <data name="DownloadVisibleArea" xml:space="preserve">
+    <value>Download the visible area…</value>
+  </data>
+  <data name="DownloadedTiles" xml:space="preserve">
+    <value>Downloaded {0} new tiles (already had {1}</value>
+  </data>
+  <data name="Drawing" xml:space="preserve">
+    <value>Drawing</value>
+  </data>
+  <data name="East" xml:space="preserve">
+    <value>East {0}</value>
+  </data>
+  <data name="EnterBothXY" xml:space="preserve">
+    <value>Enter both X and Y (or neither for height only).</value>
+  </data>
+  <data name="EnterCasterAddress" xml:space="preserve">
+    <value>Enter the caster's address.</value>
+  </data>
+  <data name="EnterKnownCoordinates" xml:space="preserve">
+    <value>Enter known X/Y, H or both.</value>
+  </data>
+  <data name="EnterPointName" xml:space="preserve">
+    <value>Enter the point's name.</value>
+  </data>
+  <data name="EnterXY" xml:space="preserve">
+    <value>Enter X and Y.</value>
+  </data>
+  <data name="Epoch" xml:space="preserve">
+    <value>epoch</value>
+  </data>
+  <data name="Epochs" xml:space="preserve">
+    <value>epochs</value>
+  </data>
+  <data name="EpochsRange" xml:space="preserve">
+    <value>The number of epochs must be between 1 and 3600.</value>
+  </data>
+  <data name="EpochsTitle" xml:space="preserve">
+    <value>Epochs</value>
+  </data>
+  <data name="Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="ErrorCountSuffix" xml:space="preserve">
+    <value>, errors {0}</value>
+  </data>
+  <data name="ErrorPrefix" xml:space="preserve">
+    <value>Error: </value>
+  </data>
+  <data name="EverySeconds" xml:space="preserve">
+    <value>every, s</value>
+  </data>
+  <data name="Export" xml:space="preserve">
+    <value>Export</value>
+  </data>
+  <data name="ExportCsv" xml:space="preserve">
+    <value>CSV: points, all attributes</value>
+  </data>
+  <data name="ExportDxf" xml:space="preserve">
+    <value>DXF (AutoCAD): points, lines, polygons</value>
+  </data>
+  <data name="ExportError" xml:space="preserve">
+    <value>Export failed</value>
+  </data>
+  <data name="ExportGeoJson" xml:space="preserve">
+    <value>GeoJSON: points, lines, polygons</value>
+  </data>
+  <data name="ExportKml" xml:space="preserve">
+    <value>KML (Google Earth): points, lines, polygons</value>
+  </data>
+  <data name="ExportTxt" xml:space="preserve">
+    <value>TXT: points, name X Y H code</value>
+  </data>
+  <data name="FeatureCount" xml:space="preserve">
+    <value>{0} features</value>
+  </data>
+  <data name="FeaturesLimited" xml:space="preserve">
+    <value>{0} features (limit; zoom in for all)</value>
+  </data>
+  <data name="FileWillBeDeletedSuffix" xml:space="preserve">
+    <value> The file will be deleted from the app.</value>
+  </data>
+  <data name="Fill" xml:space="preserve">
+    <value>Fill {0}</value>
+  </data>
+  <data name="FirstLineName" xml:space="preserve">
+    <value>Line 1</value>
+  </data>
+  <data name="FirstPolygonName" xml:space="preserve">
+    <value>Polygon 1</value>
+  </data>
+  <data name="FlashRefused" xml:space="preserve">
+    <value>The receiver did not accept saving to Flash; the settings are kept in its battery-backed memory.</value>
+  </data>
+  <data name="FollowPosition" xml:space="preserve">
+    <value>Follow the position</value>
+  </data>
+  <data name="Format" xml:space="preserve">
+    <value>Format</value>
+  </data>
+  <data name="Forward" xml:space="preserve">
+    <value>Forward {0}</value>
+  </data>
+  <data name="FullScreen" xml:space="preserve">
+    <value>Full screen</value>
+  </data>
+  <data name="GeoMapLog" xml:space="preserve">
+    <value>GeoMap log</value>
+  </data>
+  <data name="GgaAgo" xml:space="preserve">
+    <value> · GGA {0:0} s ago</value>
+  </data>
+  <data name="GgaIntervalRange" xml:space="preserve">
+    <value>The GGA interval must be from 1 to 600 s.</value>
+  </data>
+  <data name="GnssChannelDescription" xml:space="preserve">
+    <value>Connection to the external GNSS receiver</value>
+  </data>
+  <data name="GnssReceiver" xml:space="preserve">
+    <value>GNSS receiver</value>
+  </data>
+  <data name="GstSoon" xml:space="preserve">
+    <value>The accuracy (GST) will show within a few seconds.</value>
+  </data>
+  <data name="HeadingCompass" xml:space="preserve">
+    <value>heading: compass</value>
+  </data>
+  <data name="HeadingMovement" xml:space="preserve">
+    <value>heading: movement</value>
+  </data>
+  <data name="HeadingTwoAntennas" xml:space="preserve">
+    <value>heading: two antennas</value>
+  </data>
+  <data name="HeightAndAntenna" xml:space="preserve">
+    <value>H {0}   (antenna {1}){2}</value>
+  </data>
+  <data name="HeightOnGrade" xml:space="preserve">
+    <value>Height: on grade</value>
+  </data>
+  <data name="HeightOptional" xml:space="preserve">
+    <value>H (optional)</value>
+  </data>
+  <data name="Helmert" xml:space="preserve">
+    <value>Helmert</value>
+  </data>
+  <data name="Horizontal" xml:space="preserve">
+    <value>Horizontal</value>
+  </data>
+  <data name="HorizontalLower" xml:space="preserve">
+    <value>horizontal</value>
+  </data>
+  <data name="HorizontalPrefix" xml:space="preserve">
+    <value>Horizontal: </value>
+  </data>
+  <data name="InSystem" xml:space="preserve">
+    <value>in the system: {0}</value>
+  </data>
+  <data name="InclinedPlane" xml:space="preserve">
+    <value>inclined plane</value>
+  </data>
+  <data name="InvalidHeight" xml:space="preserve">
+    <value>Invalid height.</value>
+  </data>
+  <data name="InvalidNumber" xml:space="preserve">
+    <value>Invalid number.</value>
+  </data>
+  <data name="InvalidPort" xml:space="preserve">
+    <value>Invalid port.</value>
+  </data>
+  <data name="KnownLocalCoordinates" xml:space="preserve">
+    <value>Known coordinates in the local system (H may be missing)</value>
+  </data>
+  <data name="LastSegment" xml:space="preserve">
+    <value>last {0} m</value>
+  </data>
+  <data name="Layers" xml:space="preserve">
+    <value>Layers</value>
+  </data>
+  <data name="Left" xml:space="preserve">
+    <value>Left {0}</value>
+  </data>
+  <data name="Length" xml:space="preserve">
+    <value>Length</value>
+  </data>
+  <data name="Line" xml:space="preserve">
+    <value>Line</value>
+  </data>
+  <data name="LineDetails" xml:space="preserve">
+    <value>{0} m{1}{2}{3} vertices: {4}</value>
+  </data>
+  <data name="LineLower" xml:space="preserve">
+    <value>line</value>
+  </data>
+  <data name="LinesAndPolygons" xml:space="preserve">
+    <value>Lines and polygons</value>
+  </data>
+  <data name="LinesTab" xml:space="preserve">
+    <value>Lines ({0})</value>
+  </data>
+  <data name="List" xml:space="preserve">
+    <value>List</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="Local" xml:space="preserve">
+    <value>Local</value>
+  </data>
+  <data name="LocalHeightAntenna" xml:space="preserve">
+    <value>H local −{0}</value>
+  </data>
+  <data name="LocalLower" xml:space="preserve">
+    <value>local</value>
+  </data>
+  <data name="LocalSuffix" xml:space="preserve">
+    <value> (local)</value>
+  </data>
+  <data name="LocalSystem" xml:space="preserve">
+    <value>Local system</value>
+  </data>
+  <data name="LocalSystemExample" xml:space="preserve">
+    <value>e.g. KS1970 K9, construction grid</value>
+  </data>
+  <data name="LocalSystemName" xml:space="preserve">
+    <value>Local system{0}</value>
+  </data>
+  <data name="LocalTag" xml:space="preserve">
+    <value> · local</value>
+  </data>
+  <data name="LocalWithName" xml:space="preserve">
+    <value>Local ({0})</value>
+  </data>
+  <data name="LongBaseline" xml:space="preserve">
+    <value>The baseline is long: expect a slower and less accurate fixed solution.</value>
+  </data>
+  <data name="MafCopyright" xml:space="preserve">
+    <value>© Ministry of Agriculture and Food</value>
+  </data>
+  <data name="MafOrthophoto" xml:space="preserve">
+    <value>Orthophoto (MAF)</value>
+  </data>
+  <data name="MafOrthophotoAttribution" xml:space="preserve">
+    <value>MAF orthophoto</value>
+  </data>
+  <data name="ManualTarget" xml:space="preserve">
+    <value>manual</value>
+  </data>
+  <data name="MbTilesLayerStatus" xml:space="preserve">
+    <value>{0}, {1} tiles {2}</value>
+  </data>
+  <data name="Measure" xml:space="preserve">
+    <value>Measure</value>
+  </data>
+  <data name="MeasureHint" xml:space="preserve">
+    <value>Tap the map or a point. Project points snap.</value>
+  </data>
+  <data name="MeasureOrTapPoint" xml:space="preserve">
+    <value>Measure a point with ＋ or tap an existing one. At least {0} are needed.</value>
+  </data>
+  <data name="MeasuredPoint" xml:space="preserve">
+    <value>Measured point</value>
+  </data>
+  <data name="Measuring" xml:space="preserve">
+    <value>Measuring</value>
+  </data>
+  <data name="MethodAffine" xml:space="preserve">
+    <value>Affine (6 par.)</value>
+  </data>
+  <data name="MethodHelmert" xml:space="preserve">
+    <value>Helmert (4 par.)</value>
+  </data>
+  <data name="MethodInclinedPlane" xml:space="preserve">
+    <value>Inclined plane (3 par.)</value>
+  </data>
+  <data name="MethodNone" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="MethodShift" xml:space="preserve">
+    <value>Shift (1 par.)</value>
+  </data>
+  <data name="MethodTranslation" xml:space="preserve">
+    <value>Translation (2 par.)</value>
+  </data>
+  <data name="MinimumFix" xml:space="preserve">
+    <value>Minimum fix</value>
+  </data>
+  <data name="MoreLayerActions" xml:space="preserve">
+    <value>More: opacity, offline</value>
+  </data>
+  <data name="Mountpoint" xml:space="preserve">
+    <value>Mountpoint</value>
+  </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Down</value>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Up</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="NameColon" xml:space="preserve">
+    <value>Name:</value>
+  </data>
+  <data name="NameIsEmpty" xml:space="preserve">
+    <value>The name is empty.</value>
+  </data>
+  <data name="NeedsThreeVertices" xml:space="preserve">
+    <value>At least 3 vertices are needed ({0} of 3).</value>
+  </data>
+  <data name="Network" xml:space="preserve">
+    <value>network</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="NewFeature" xml:space="preserve">
+    <value>New feature</value>
+  </data>
+  <data name="NewLineOrPolygon" xml:space="preserve">
+    <value>New line or polygon</value>
+  </data>
+  <data name="NewName" xml:space="preserve">
+    <value>New name:</value>
+  </data>
+  <data name="NewProject" xml:space="preserve">
+    <value>New project</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="NextPoint" xml:space="preserve">
+    <value>Next point</value>
+  </data>
+  <data name="NmeaStream" xml:space="preserve">
+    <value>NMEA stream</value>
+  </data>
+  <data name="NoAnswerPrefix" xml:space="preserve">
+    <value>? no answer: </value>
+  </data>
+  <data name="NoAttributes" xml:space="preserve">
+    <value>(no attributes)</value>
+  </data>
+  <data name="NoBaseMap" xml:space="preserve">
+    <value>No base map</value>
+  </data>
+  <data name="NoBluetoothOnDevice" xml:space="preserve">
+    <value>This device has no Bluetooth.</value>
+  </data>
+  <data name="NoBluetoothPermission" xml:space="preserve">
+    <value>No permission for Bluetooth.</value>
+  </data>
+  <data name="NoConnectedReceiver" xml:space="preserve">
+    <value>No receiver is connected.</value>
+  </data>
+  <data name="NoControlPoints" xml:space="preserve">
+    <value>No control points.</value>
+  </data>
+  <data name="NoData" xml:space="preserve">
+    <value>No data</value>
+  </data>
+  <data name="NoDataForSeconds" xml:space="preserve">
+    <value>No data for {0:0} s</value>
+  </data>
+  <data name="NoDeviceWithAddress" xml:space="preserve">
+    <value>No device with address {0}.</value>
+  </data>
+  <data name="NoGst" xml:space="preserve">
+    <value>{0}No GST: the accuracy is unknown. The “Set up” button turns it on.</value>
+  </data>
+  <data name="NoInputStream" xml:space="preserve">
+    <value>No input stream.</value>
+  </data>
+  <data name="NoLayersHint" xml:space="preserve">
+    <value>No layers added. Add a WMS (an image, e.g. an orthophoto or the cadastre), a WFS (features with attributes that you can tap and stake out) or an MBTiles file (an offline map, e.g. made in QGIS). The top layer of the list is on top of the map.</value>
+  </data>
+  <data name="NoLinesHint" xml:space="preserve">
+    <value>No lines. Start with the drawing button on the map.</value>
+  </data>
+  <data name="NoMap" xml:space="preserve">
+    <value>No map</value>
+  </data>
+  <data name="NoOpenProject" xml:space="preserve">
+    <value>No project is open.</value>
+  </data>
+  <data name="NoOpenProjectShort" xml:space="preserve">
+    <value>No open project</value>
+  </data>
+  <data name="NoOutputStream" xml:space="preserve">
+    <value>No output stream.</value>
+  </data>
+  <data name="NoPairedDevices" xml:space="preserve">
+    <value>No paired devices. Pair the receiver in the Android settings.</value>
+  </data>
+  <data name="NoPointsHint" xml:space="preserve">
+    <value>No points. Record one with ＋ on the map.</value>
+  </data>
+  <data name="NoPolygonsHint" xml:space="preserve">
+    <value>No polygons. Start with the drawing button on the map.</value>
+  </data>
+  <data name="NoPositionLower" xml:space="preserve">
+    <value>no position</value>
+  </data>
+  <data name="NoPositionTitle" xml:space="preserve">
+    <value>No position</value>
+  </data>
+  <data name="NoProjectTitle" xml:space="preserve">
+    <value>No project</value>
+  </data>
+  <data name="NoProjectsHint" xml:space="preserve">
+    <value>No projects. Create one to record points.</value>
+  </data>
+  <data name="NoReceiver" xml:space="preserve">
+    <value>No receiver</value>
+  </data>
+  <data name="NoReceiverData" xml:space="preserve">
+    <value>No data from the receiver.</value>
+  </data>
+  <data name="NoServiceAnswer" xml:space="preserve">
+    <value>No answer from the service.</value>
+  </data>
+  <data name="NoTarget" xml:space="preserve">
+    <value>No target</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="North" xml:space="preserve">
+    <value>North {0}</value>
+  </data>
+  <data name="NotEnoughVertices" xml:space="preserve">
+    <value>Not enough vertices.</value>
+  </data>
+  <data name="NotNeededSuffix" xml:space="preserve">
+    <value> (not needed)</value>
+  </data>
+  <data name="NotUsedSuffix" xml:space="preserve">
+    <value> (not used)</value>
+  </data>
+  <data name="NotificationSatellites" xml:space="preserve">
+    <value> · {0} sat.</value>
+  </data>
+  <data name="Ntrip1Compatible" xml:space="preserve">
+    <value>NTRIP 1.0 (more compatible)</value>
+  </data>
+  <data name="NtripCorrections" xml:space="preserve">
+    <value>NTRIP corrections</value>
+  </data>
+  <data name="NtripHint" xml:space="preserve">
+    <value>The corrections come over mobile data (about 1–3 KB/s) and go to the receiver over Bluetooth. The receiver must accept RTCM3 on the port to the Bluetooth module.</value>
+  </data>
+  <data name="Number" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="OfflineSummary" xml:space="preserve">
+    <value>). Offline: {0} tiles, {1:0.0} MB</value>
+  </data>
+  <data name="OnePoint" xml:space="preserve">
+    <value>1 point</value>
+  </data>
+  <data name="OpacityMenu" xml:space="preserve">
+    <value>Opacity…</value>
+  </data>
+  <data name="OpacityTitle" xml:space="preserve">
+    <value>Opacity: {0}</value>
+  </data>
+  <data name="OpenMapShowArea" xml:space="preserve">
+    <value>Open the map and show the area you want.</value>
+  </data>
+  <data name="OpenMarker" xml:space="preserve">
+    <value>● open</value>
+  </data>
+  <data name="OpenOrCreateProject" xml:space="preserve">
+    <value>Open or create a project in “Projects”.</value>
+  </data>
+  <data name="OpenProjectStatus" xml:space="preserve">
+    <value>Open: {0} ({1})</value>
+  </data>
+  <data name="OrthophotoBulgariaOnly" xml:space="preserve">
+    <value>Orthophoto (MAF, Bulgaria only)</value>
+  </data>
+  <data name="PairedDevicesHint" xml:space="preserve">
+    <value>Press “Refresh”. The receiver must be paired in the Android settings.</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>password</value>
+  </data>
+  <data name="Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="PerimeterAndVertices" xml:space="preserve">
+    <value>P {0} m · {1} vertices</value>
+  </data>
+  <data name="PointCount" xml:space="preserve">
+    <value>{0} points</value>
+  </data>
+  <data name="PointExists" xml:space="preserve">
+    <value>Point “{0}” already exists.</value>
+  </data>
+  <data name="PointName" xml:space="preserve">
+    <value>Point {0}</value>
+  </data>
+  <data name="Points" xml:space="preserve">
+    <value>Points</value>
+  </data>
+  <data name="PointsCountShort" xml:space="preserve">
+    <value>, {0} pts</value>
+  </data>
+  <data name="PointsTab" xml:space="preserve">
+    <value>Points ({0})</value>
+  </data>
+  <data name="Polygon" xml:space="preserve">
+    <value>Polygon</value>
+  </data>
+  <data name="PolygonDetails" xml:space="preserve">
+    <value>{0} · P {1} m{2}{3}{4} vertices: {5}</value>
+  </data>
+  <data name="PolygonLower" xml:space="preserve">
+    <value>polygon</value>
+  </data>
+  <data name="PolygonsTab" xml:space="preserve">
+    <value>Polygons ({0})</value>
+  </data>
+  <data name="Port" xml:space="preserve">
+    <value>port</value>
+  </data>
+  <data name="Position" xml:space="preserve">
+    <value>Position</value>
+  </data>
+  <data name="PositionLower" xml:space="preserve">
+    <value>position</value>
+  </data>
+  <data name="PositionRate" xml:space="preserve">
+    <value>Position rate</value>
+  </data>
+  <data name="ProjectData" xml:space="preserve">
+    <value>Project data</value>
+  </data>
+  <data name="ProjectHasNoPoints" xml:space="preserve">
+    <value>The project has no points.</value>
+  </data>
+  <data name="ProjectPoint" xml:space="preserve">
+    <value>project point</value>
+  </data>
+  <data name="ProjectStatus" xml:space="preserve">
+    <value>{0} · {1} pts</value>
+  </data>
+  <data name="Rate1Hz" xml:space="preserve">
+    <value>1 Hz (for recording points)</value>
+  </data>
+  <data name="Rate5Hz" xml:space="preserve">
+    <value>5 Hz (for stakeout)</value>
+  </data>
+  <data name="ReadingService" xml:space="preserve">
+    <value>Reading the service…</value>
+  </data>
+  <data name="Received" xml:space="preserve">
+    <value>Received {0}</value>
+  </data>
+  <data name="ReceiverConfigured" xml:space="preserve">
+    <value>The receiver is set up</value>
+  </data>
+  <data name="ReceiverConnectionLost" xml:space="preserve">
+    <value>The connection to the receiver was lost.</value>
+  </data>
+  <data name="ReceiverDidNotAnswer" xml:space="preserve">
+    <value>The receiver did not answer. Check the type and whether the Bluetooth module passes commands to the receiver.</value>
+  </data>
+  <data name="ReceiverFallbackName" xml:space="preserve">
+    <value>receiver</value>
+  </data>
+  <data name="ReceiverHasNoPosition" xml:space="preserve">
+    <value>The receiver has no position yet.</value>
+  </data>
+  <data name="ReceiverLine" xml:space="preserve">
+    <value>Receiver: {0}{1}{2}</value>
+  </data>
+  <data name="ReceiverNotConnectedCorrections" xml:space="preserve">
+    <value>The receiver is not connected: the corrections do not reach it.</value>
+  </data>
+  <data name="ReceiverType" xml:space="preserve">
+    <value>Type of the receiver “{0}”</value>
+  </data>
+  <data name="ReceivingCorrections" xml:space="preserve">
+    <value>Receiving corrections</value>
+  </data>
+  <data name="Reconnecting" xml:space="preserve">
+    <value>Reconnecting…</value>
+  </data>
+  <data name="ReconnectsCount" xml:space="preserve">
+    <value> · reconnects: {0}</value>
+  </data>
+  <data name="RecordAPoint" xml:space="preserve">
+    <value>Record a point</value>
+  </data>
+  <data name="RecordPoint" xml:space="preserve">
+    <value>Record a point</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="RefusedPrefix" xml:space="preserve">
+    <value>✗ refused: </value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="RemoveControlPoint" xml:space="preserve">
+    <value>Remove the control point</value>
+  </data>
+  <data name="RemoveFromCalibration" xml:space="preserve">
+    <value>Remove {0} from the calibration?</value>
+  </data>
+  <data name="RemoveLastVertex" xml:space="preserve">
+    <value>Remove the last vertex</value>
+  </data>
+  <data name="RemoveLayerQuestion" xml:space="preserve">
+    <value>Remove the layer “{0}”?{1}</value>
+  </data>
+  <data name="Removing" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Repeat" xml:space="preserve">
+    <value>Repeat</value>
+  </data>
+  <data name="Right" xml:space="preserve">
+    <value>Right {0}</value>
+  </data>
+  <data name="RtkFixedOnly" xml:space="preserve">
+    <value>RTK Fixed only</value>
+  </data>
+  <data name="RtkFloatOrFixed" xml:space="preserve">
+    <value>RTK Float or Fixed</value>
+  </data>
+  <data name="Satellites" xml:space="preserve">
+    <value>Satellites</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SaveAnyway" xml:space="preserve">
+    <value>Save anyway</value>
+  </data>
+  <data name="SaveError" xml:space="preserve">
+    <value>Could not save</value>
+  </data>
+  <data name="SaveErrorMessage" xml:space="preserve">
+    <value>Could not save: {0}</value>
+  </data>
+  <data name="SaveLine" xml:space="preserve">
+    <value>Save the line</value>
+  </data>
+  <data name="SavePolygon" xml:space="preserve">
+    <value>Save the polygon</value>
+  </data>
+  <data name="SaveTheFeature" xml:space="preserve">
+    <value>Save the feature</value>
+  </data>
+  <data name="SaveToReceiver" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="SaveToReceiverQuestion" xml:space="preserve">
+    <value>Save the settings to the receiver's memory so they stay after power-off?</value>
+  </data>
+  <data name="Saving" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="ScaleAndRotation" xml:space="preserve">
+    <value>  scale {0} ppm, rotation {1}″</value>
+  </data>
+  <data name="SegmentHeights" xml:space="preserve">
+    <value>ΔH {0} m · slope {1} %{2}slope distance {3} m</value>
+  </data>
+  <data name="SelfIntersectingPolygon" xml:space="preserve">
+    <value>Self-intersecting polygon</value>
+  </data>
+  <data name="SelfIntersectingWarning" xml:space="preserve">
+    <value>The polygon's sides cross, so its area will be wrong. Check the order of the vertices.</value>
+  </data>
+  <data name="SendGga" xml:space="preserve">
+    <value>Send the position (GGA). Needed for network (VRS) mountpoints.</value>
+  </data>
+  <data name="ServiceAddressPrompt" xml:space="preserve">
+    <value>Service address (the whole GetCapabilities address works too):</value>
+  </data>
+  <data name="SetUp" xml:space="preserve">
+    <value>Set up</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="SetupIncomplete" xml:space="preserve">
+    <value>The setup is incomplete</value>
+  </data>
+  <data name="SetupPrefix" xml:space="preserve">
+    <value>Setup </value>
+  </data>
+  <data name="ShareAsMbTiles" xml:space="preserve">
+    <value>Share as MBTiles</value>
+  </data>
+  <data name="ShareGeoPackage" xml:space="preserve">
+    <value>Share the GeoPackage file</value>
+  </data>
+  <data name="ShareLog" xml:space="preserve">
+    <value>Share the log</value>
+  </data>
+  <data name="Shift" xml:space="preserve">
+    <value>shift</value>
+  </data>
+  <data name="ShiftMetres" xml:space="preserve">
+    <value>  shift {0} m</value>
+  </data>
+  <data name="ShowAllPoints" xml:space="preserve">
+    <value>Show all points</value>
+  </data>
+  <data name="SidesCross" xml:space="preserve">
+    <value>The sides cross</value>
+  </data>
+  <data name="SidesCrossAreaWrong" xml:space="preserve">
+    <value>{0}The sides cross: the area is wrong.</value>
+  </data>
+  <data name="SiteName" xml:space="preserve">
+    <value>Site name:</value>
+  </data>
+  <data name="SiteNameExample" xml:space="preserve">
+    <value>e.g. Plot 125, block 14</value>
+  </data>
+  <data name="SkippedLowAccuracy" xml:space="preserve">
+    <value>Skipped: low accuracy</value>
+  </data>
+  <data name="SkippedNoPosition" xml:space="preserve">
+    <value>Skipped: no position</value>
+  </data>
+  <data name="SkippedReason" xml:space="preserve">
+    <value>Skipped: {0}</value>
+  </data>
+  <data name="SlopeXY" xml:space="preserve">
+    <value>, slope X {0} Y {1} ppm</value>
+  </data>
+  <data name="SomeSettingsRefused" xml:space="preserve">
+    <value>Some settings were not accepted.</value>
+  </data>
+  <data name="South" xml:space="preserve">
+    <value>South {0}</value>
+  </data>
+  <data name="StakeOut" xml:space="preserve">
+    <value>Stake out</value>
+  </data>
+  <data name="StakeOutNearestVertex" xml:space="preserve">
+    <value>Stake out the nearest vertex</value>
+  </data>
+  <data name="StakeOutThePoint" xml:space="preserve">
+    <value>Stake out the point</value>
+  </data>
+  <data name="StakeoutByCoordinates" xml:space="preserve">
+    <value>Stake out by coordinates</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="StopDownload" xml:space="preserve">
+    <value>Stop the download</value>
+  </data>
+  <data name="StorageSummary" xml:space="preserve">
+    <value>On the device: cache {0}, MBTiles {1}. </value>
+  </data>
+  <data name="TabMap" xml:space="preserve">
+    <value>Map</value>
+  </data>
+  <data name="TabProjects" xml:space="preserve">
+    <value>Projects</value>
+  </data>
+  <data name="TabReceiver" xml:space="preserve">
+    <value>Receiver</value>
+  </data>
+  <data name="TabStakeout" xml:space="preserve">
+    <value>Stakeout</value>
+  </data>
+  <data name="TargetXY" xml:space="preserve">
+    <value>Target {0}:  X {1}  Y {2}</value>
+  </data>
+  <data name="TilesWillBeDeletedSuffix" xml:space="preserve">
+    <value> The downloaded tiles are deleted too.</value>
+  </data>
+  <data name="ToleranceHint" xml:space="preserve">
+    <value>Tolerance, m (vibrates when reached)</value>
+  </data>
+  <data name="Topographic" xml:space="preserve">
+    <value>Topographic (OpenTopoMap)</value>
+  </data>
+  <data name="TotalArea" xml:space="preserve">
+    <value>Total area {0}{1}</value>
+  </data>
+  <data name="TotalLength" xml:space="preserve">
+    <value>Total length {0} m{1}</value>
+  </data>
+  <data name="Translation" xml:space="preserve">
+    <value>translation</value>
+  </data>
+  <data name="TranslationXY" xml:space="preserve">
+    <value>  translation X {0}  Y {1}</value>
+  </data>
+  <data name="UnsupportedFormat" xml:space="preserve">
+    <value>Unsupported format</value>
+  </data>
+  <data name="UnsupportedProjection" xml:space="preserve">
+    <value>Unsupported projection</value>
+  </data>
+  <data name="UnsupportedTileFormat" xml:space="preserve">
+    <value>The file has “{0}” tiles. Raster MBTiles (png, jpg, webp) are supported; vector ones (pbf) not yet.</value>
+  </data>
+  <data name="UntilPowerOff" xml:space="preserve">
+    <value>Until power-off only</value>
+  </data>
+  <data name="User" xml:space="preserve">
+    <value>user</value>
+  </data>
+  <data name="Version" xml:space="preserve">
+    <value>version</value>
+  </data>
+  <data name="Vertex" xml:space="preserve">
+    <value>vertex</value>
+  </data>
+  <data name="VertexMissing" xml:space="preserve">
+    <value>One of the vertices is missing.</value>
+  </data>
+  <data name="Vertical" xml:space="preserve">
+    <value>Vertical</value>
+  </data>
+  <data name="VerticalLower" xml:space="preserve">
+    <value>vertical</value>
+  </data>
+  <data name="VerticalPrefix" xml:space="preserve">
+    <value>Vertical: </value>
+  </data>
+  <data name="Vertices" xml:space="preserve">
+    <value>vertices</value>
+  </data>
+  <data name="VerticesMissing" xml:space="preserve">
+    <value>vertices missing</value>
+  </data>
+  <data name="WaitingForEpoch" xml:space="preserve">
+    <value>Waiting for an epoch…</value>
+  </data>
+  <data name="West" xml:space="preserve">
+    <value>West {0}</value>
+  </data>
+  <data name="WmsNoKnownCrs" xml:space="preserve">
+    <value>The layer “{0}” is not offered in EPSG:3857, CRS:84, EPSG:4258 or EPSG:4326. It offers: {1}.</value>
+  </data>
+  <data name="XLocal" xml:space="preserve">
+    <value>X local, m</value>
+  </data>
+  <data name="XNorth" xml:space="preserve">
+    <value>X (north), m</value>
+  </data>
+  <data name="YEast" xml:space="preserve">
+    <value>Y (east), m</value>
+  </data>
+  <data name="YLocal" xml:space="preserve">
+    <value>Y local, m</value>
+  </data>
+  <data name="ZeroLengthArm" xml:space="preserve">
+    <value>Zero-length arm</value>
+  </data>
+  <data name="ZoomInToLoadFeatures" xml:space="preserve">
+    <value>Zoom in to load the features.</value>
+  </data>
+  <data name="ZoomOption" xml:space="preserve">
+    <value>to zoom {0}: {1} tiles, ~{2:0} MB</value>
+  </data>
+</root>

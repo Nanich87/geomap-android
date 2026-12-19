@@ -4,6 +4,7 @@ namespace GeoMap.Presentation.ViewModels
     using System.Globalization;
     using CommunityToolkit.Mvvm.ComponentModel;
     using GeoMap.Core.Calibration;
+    using GeoMap.Presentation.Resources;
     using Microsoft.Maui.Graphics;
 
     /// <summary>One control point row with its residuals.</summary>
@@ -37,7 +38,7 @@ namespace GeoMap.Presentation.ViewModels
                 ResidualColor = bad ? Color.FromArgb("#C62828") : Color.FromArgb("#2E7D32");
                 if (!residual.HorizontalUsed && !residual.VerticalUsed)
                 {
-                    ResidualText += " (не участва)";
+                    ResidualText += Strings.NotUsedSuffix;
                 }
             }
 

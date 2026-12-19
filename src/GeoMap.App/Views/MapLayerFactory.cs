@@ -8,6 +8,7 @@ namespace GeoMap.App.Views
     using BruTile.Predefined;
     using BruTile.Web;
     using GeoMap.Core.Ogc;
+    using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
     using Mapsui;
     using Mapsui.Layers;
@@ -49,18 +50,18 @@ namespace GeoMap.App.Views
                     persistentCache: cache.PersistentCache("osm", "OpenStreetMap", TimeSpan.FromDays(7)),
                     attribution: new Attribution("© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"),
                     configureHttpRequestMessage: TileSources.AddUserAgent))
-                { Name = "Подложка" },
+                { Name = Strings.BaseMap },
 
                 // The latest orthophoto of the Ministry of Agriculture and Food (Bulgaria only), served by the OSM
                 // Foundation for OSM mappers: the OSM tile rules apply (a real User-Agent, caching, no bulk downloads).
                 Basemap.Imagery => new TileLayer(new HttpTileSource(
-                    new GlobalSphericalMercator(0, 20, "МЗХ ортофото"),
+                    new GlobalSphericalMercator(0, 20, Strings.MafOrthophotoAttribution),
                     "https://bg-imagery.openstreetmap.org/layer/maf-orthophoto-latest/{z}/{x}/{y}.png",
-                    name: "Ортофото (МЗХ)",
-                    persistentCache: cache.PersistentCache("maf", "МЗХ ортофото", TimeSpan.FromDays(30)),
-                    attribution: new Attribution("© Министерство на земеделието и храните", "https://www.mzh.government.bg/"),
+                    name: Strings.MafOrthophoto,
+                    persistentCache: cache.PersistentCache("maf", Strings.MafOrthophotoAttribution, TimeSpan.FromDays(30)),
+                    attribution: new Attribution(Strings.MafCopyright, "https://www.mzh.government.bg/"),
                     configureHttpRequestMessage: TileSources.AddUserAgent))
-                { Name = "Подложка" },
+                { Name = Strings.BaseMap },
                 Basemap.Topo => new TileLayer(new HttpTileSource(
                     new GlobalSphericalMercator(0, 17, "OpenTopoMap"),
                     "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
@@ -69,7 +70,7 @@ namespace GeoMap.App.Views
                     persistentCache: cache.PersistentCache("topo", "OpenTopoMap", TimeSpan.FromDays(30)),
                     attribution: new Attribution("© OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)", "https://opentopomap.org"),
                     configureHttpRequestMessage: TileSources.AddUserAgent))
-                { Name = "Подложка" },
+                { Name = Strings.BaseMap },
                 _ => null,
             };
         }

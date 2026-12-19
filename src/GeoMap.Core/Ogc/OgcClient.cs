@@ -2,11 +2,13 @@ namespace GeoMap.Core.Ogc
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
     using System.Net;
     using System.Net.Http;
     using System.Threading;
     using System.Threading.Tasks;
+    using GeoMap.Core.Resources;
 
     /// <summary>Talks to WMS and WFS services over HTTP.</summary>
     /// <param name="http">The HTTP client to send the requests with.</param>
@@ -39,12 +41,12 @@ namespace GeoMap.Core.Ogc
             var caps = OgcCapabilitiesParser.Parse(xml);
             if (caps.Kind != kind)
             {
-                throw new OgcException(kind == OgcServiceKind.Wms ? "Адресът е на WFS услуга, не на WMS." : "Адресът е на WMS услуга, не на WFS.");
+                throw new OgcException(kind == OgcServiceKind.Wms ? CoreStrings.AddressIsWfs : CoreStrings.AddressIsWms);
             }
 
             if (caps.Layers.Count == 0)
             {
-                throw new OgcException("Услугата няма слоеве.");
+                throw new OgcException(CoreStrings.ServiceHasNoLayers);
             }
 
             return caps;
@@ -92,8 +94,8 @@ namespace GeoMap.Core.Ogc
         private static OgcException Describe(HttpRequestException ex)
         {
             return new(ex.StatusCode is HttpStatusCode code
-            ? $"Услугата отговори с {(int)code} {code}."
-            : "Няма връзка с услугата: " + ex.Message);
+            ? string.Format(CultureInfo.CurrentCulture, CoreStrings.ServiceAnsweredStatus, (int)code, code)
+            : CoreStrings.CannotReachServicePrefix + ex.Message);
         }
 
         /// <summary>The capabilities XML, with network errors turned into <see cref="OgcException"/>.</summary>

@@ -1,27 +1,28 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:res="clr-namespace:GeoMap.Presentation.Resources;assembly=GeoMap.Presentation"
              xmlns:vm="clr-namespace:GeoMap.Presentation.ViewModels;assembly=GeoMap.Presentation"
              xmlns:app="clr-namespace:GeoMap.Presentation;assembly=GeoMap.Presentation"
              x:Class="GeoMap.App.Views.ProjectsPage"
              x:DataType="vm:ProjectsViewModel"
-             Title="Проекти">
+             Title="{x:Static res:Strings.TabProjects}">
 
     <Grid RowDefinitions="Auto,Auto,*" Padding="12" RowSpacing="8">
 
         <Label Text="{Binding CurrentText}" FontSize="15" />
 
         <Grid Grid.Row="1" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
-            <Button Grid.Row="0" Grid.Column="0" Text="Данни" Command="{Binding DataCommand}" IsVisible="{Binding HasCurrent}" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.List}, Color=White, Size=16}" ContentLayout="Left,8" />
-            <Button Grid.Row="0" Grid.Column="1" Text="Експорт" Command="{Binding ExportCommand}" IsVisible="{Binding HasCurrent}" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.FileExport}, Color=White, Size=16}" ContentLayout="Left,8" />
-            <Button Grid.Row="1" Grid.Column="0" Text="Нов" Command="{Binding NewCommand}" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.FolderPlus}, Color=White, Size=16}" ContentLayout="Left,8" />
-            <Button Grid.Row="1" Grid.Column="1" Text="Калибрация" Command="{Binding CalibrationCommand}" IsVisible="{Binding HasCurrent}" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.RulerCombined}, Color=Black, Size=16}" ContentLayout="Left,8"
+            <Button Grid.Row="0" Grid.Column="0" Text="{x:Static res:Strings.Data}" Command="{Binding DataCommand}" IsVisible="{Binding HasCurrent}" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.List}, Color=White, Size=16}" ContentLayout="Left,8" />
+            <Button Grid.Row="0" Grid.Column="1" Text="{x:Static res:Strings.Export}" Command="{Binding ExportCommand}" IsVisible="{Binding HasCurrent}" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.FileExport}, Color=White, Size=16}" ContentLayout="Left,8" />
+            <Button Grid.Row="1" Grid.Column="0" Text="{x:Static res:Strings.New}" Command="{Binding NewCommand}" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.FolderPlus}, Color=White, Size=16}" ContentLayout="Left,8" />
+            <Button Grid.Row="1" Grid.Column="1" Text="{x:Static res:Strings.Calibration}" Command="{Binding CalibrationCommand}" IsVisible="{Binding HasCurrent}" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.RulerCombined}, Color=Black, Size=16}" ContentLayout="Left,8"
                     BackgroundColor="{StaticResource Accent}" TextColor="Black" />
         </Grid>
 
         <CollectionView Grid.Row="2" ItemsSource="{Binding Projects}" SelectionMode="None">
             <CollectionView.EmptyView>
-                <Label Text="Няма проекти. Създайте нов, за да записвате точки." Margin="0,12" TextColor="Gray" />
+                <Label Text="{x:Static res:Strings.NoProjectsHint}" Margin="0,12" TextColor="Gray" />
             </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="vm:ProjectItem">
@@ -40,11 +41,11 @@
                             <Label Grid.Row="2" Text="{Binding Marker}" FontSize="12" TextColor="{StaticResource Primary}" />
                             <HorizontalStackLayout Grid.Column="1" Grid.RowSpan="3" Spacing="6" VerticalOptions="Center">
                                 <Button Text="{x:Static app:Icons.Share}" Style="{StaticResource IconButton}"
-                                        SemanticProperties.Description="Сподели GeoPackage файла"
+                                        SemanticProperties.Description="{x:Static res:Strings.ShareGeoPackage}"
                                         Command="{Binding ShareCommand, Source={RelativeSource AncestorType={x:Type vm:ProjectsViewModel}}, x:DataType=vm:ProjectsViewModel}"
                                         CommandParameter="{Binding .}" />
                                 <Button Text="{x:Static app:Icons.Trash}" Style="{StaticResource IconButton}" TextColor="#C62828"
-                                        SemanticProperties.Description="Изтрий проекта"
+                                        SemanticProperties.Description="{x:Static res:Strings.DeleteProject}"
                                         Command="{Binding DeleteCommand, Source={RelativeSource AncestorType={x:Type vm:ProjectsViewModel}}, x:DataType=vm:ProjectsViewModel}"
                                         CommandParameter="{Binding .}" />
                             </HorizontalStackLayout>

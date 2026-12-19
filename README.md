@@ -39,6 +39,9 @@ docs/
 компютър и да се ползва с друг UI (например Windows или Avalonia за Linux). `GeoMap.Presentation` стига до платформата само
 през малки интерфейси (`IDialogService`, `ISettings`, `IUiThread` и т.н.), а `GeoMap.App` ги реализира с MAUI.
 
+Приложението е на български и английски според езика на телефона (английски за всички останали езици). Текстовете са в
+`src/GeoMap.Presentation/Resources/Strings*.resx` и `src/GeoMap.Core/Resources/CoreStrings*.resx`.
+
 ## Какво работи
 
 - Списък със сдвоените Bluetooth устройства и свързване по SPP. Ако защитеният сокет откаже (HC-05 и подобни модули), се пробва незащитеният.

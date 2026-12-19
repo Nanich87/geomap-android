@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AccessDenied" xml:space="preserve">
+    <value>Access denied (403). Check the subscription.</value>
+  </data>
+  <data name="AddressIsWfs" xml:space="preserve">
+    <value>The address is a WFS service, not WMS.</value>
+  </data>
+  <data name="AddressIsWms" xml:space="preserve">
+    <value>The address is a WMS service, not WFS.</value>
+  </data>
+  <data name="AffinePointsCollinear" xml:space="preserve">
+    <value>The points for the affine transformation lie on one line.</value>
+  </data>
+  <data name="AreaAndPerimeter" xml:space="preserve">
+    <value>Area {0} m², perimeter {1} m</value>
+  </data>
+  <data name="CannotReachServicePrefix" xml:space="preserve">
+    <value>Cannot reach the service: </value>
+  </data>
+  <data name="CasterAnswered" xml:space="preserve">
+    <value>The caster answered: {0}</value>
+  </data>
+  <data name="CasterClosed" xml:space="preserve">
+    <value>The caster closed the connection.</value>
+  </data>
+  <data name="CasterClosedWithoutAnswer" xml:space="preserve">
+    <value>The caster closed the connection without an answer.</value>
+  </data>
+  <data name="CasterConnectionLost" xml:space="preserve">
+    <value>The connection to the caster was lost.</value>
+  </data>
+  <data name="CasterHasNoMountpointList" xml:space="preserve">
+    <value>The caster has no mountpoint “{0}” (it returned the list).</value>
+  </data>
+  <data name="CasterNeedsLoginForList" xml:space="preserve">
+    <value>The caster wants a user name and password for the list too.</value>
+  </data>
+  <data name="CasterNotFound" xml:space="preserve">
+    <value>The caster's address was not found.</value>
+  </data>
+  <data name="CasterNotResponding" xml:space="preserve">
+    <value>The caster is not responding.</value>
+  </data>
+  <data name="CasterRefused" xml:space="preserve">
+    <value>The caster refused the connection (check the port).</value>
+  </data>
+  <data name="CasterTimeout" xml:space="preserve">
+    <value>The caster did not answer in time.</value>
+  </data>
+  <data name="ChooseMountpoint" xml:space="preserve">
+    <value>Choose a mountpoint.</value>
+  </data>
+  <data name="ControlPointsCoincide" xml:space="preserve">
+    <value>The control points coincide: they must be some distance apart.</value>
+  </data>
+  <data name="EnterCasterAddress" xml:space="preserve">
+    <value>Enter the caster's address.</value>
+  </data>
+  <data name="Epoch" xml:space="preserve">
+    <value>epoch</value>
+  </data>
+  <data name="EpochCount" xml:space="preserve">
+    <value>{0} epochs</value>
+  </data>
+  <data name="FixAutonomous" xml:space="preserve">
+    <value>Autonomous</value>
+  </data>
+  <data name="FixEstimated" xml:space="preserve">
+    <value>Estimated (DR)</value>
+  </data>
+  <data name="FixManual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="FixNone" xml:space="preserve">
+    <value>No fix</value>
+  </data>
+  <data name="FixSimulation" xml:space="preserve">
+    <value>Simulation</value>
+  </data>
+  <data name="GgaEvery" xml:space="preserve">
+    <value>GGA every {0} s</value>
+  </data>
+  <data name="Glonass" xml:space="preserve">
+    <value>GLONASS</value>
+  </data>
+  <data name="GsaEverySecond" xml:space="preserve">
+    <value>GSA every 1 s</value>
+  </data>
+  <data name="GstEvery" xml:space="preserve">
+    <value>GST every {0} s</value>
+  </data>
+  <data name="GsvEverySecond" xml:space="preserve">
+    <value>GSV every 1 s</value>
+  </data>
+  <data name="HdtStep" xml:space="preserve">
+    <value>HDT (heading, UM982 with two antennas only)</value>
+  </data>
+  <data name="HorizontalNeedsPoints" xml:space="preserve">
+    <value>Horizontal: at least {0} points are needed, there are {1}.</value>
+  </data>
+  <data name="HorizontalNoRedundancy" xml:space="preserve">
+    <value>Horizontal: no redundant points, so the calibration cannot be checked.</value>
+  </data>
+  <data name="HorizontalResidualWarning" xml:space="preserve">
+    <value>Point {0}: horizontal residual {1:0.0} cm.</value>
+  </data>
+  <data name="InvalidCasterChunk" xml:space="preserve">
+    <value>Invalid response from the caster (chunk).</value>
+  </data>
+  <data name="InvalidCasterResponse" xml:space="preserve">
+    <value>Invalid response from the caster.</value>
+  </data>
+  <data name="InvalidPort" xml:space="preserve">
+    <value>Invalid port.</value>
+  </data>
+  <data name="InvalidServiceAddress" xml:space="preserve">
+    <value>Invalid service address.</value>
+  </data>
+  <data name="LengthMetres" xml:space="preserve">
+    <value>Length {0} m</value>
+  </data>
+  <data name="MessageEvery" xml:space="preserve">
+    <value>{0}: every {1}</value>
+  </data>
+  <data name="MessageOff" xml:space="preserve">
+    <value>{0}: off</value>
+  </data>
+  <data name="NeedsVertices" xml:space="preserve">
+    <value>At least {0} vertices are needed.</value>
+  </data>
+  <data name="NoCasterData30s" xml:space="preserve">
+    <value>No data from the caster for 30 s.</value>
+  </data>
+  <data name="NoDescription" xml:space="preserve">
+    <value>no description</value>
+  </data>
+  <data name="NoInternet" xml:space="preserve">
+    <value>No internet.</value>
+  </data>
+  <data name="NoMountpoint" xml:space="preserve">
+    <value>No mountpoint “{0}”.</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="NotMbTiles" xml:space="preserve">
+    <value>The file is not MBTiles (no tiles and metadata tables).</value>
+  </data>
+  <data name="NotSqlitePrefix" xml:space="preserve">
+    <value>The file is not SQLite/MBTiles: </value>
+  </data>
+  <data name="NotWmsOrWfs" xml:space="preserve">
+    <value>This is not a WMS or WFS service (got “{0}”).</value>
+  </data>
+  <data name="NotXml" xml:space="preserve">
+    <value>The response is not XML. Check the service's address.</value>
+  </data>
+  <data name="PlanePointsCollinear" xml:space="preserve">
+    <value>The benchmarks for the inclined plane lie on one line.</value>
+  </data>
+  <data name="PointIsVertexOf" xml:space="preserve">
+    <value>The point is a vertex of: {0}. Delete those first.</value>
+  </data>
+  <data name="RateHz" xml:space="preserve">
+    <value>Rate {0} Hz</value>
+  </data>
+  <data name="RmcEvery" xml:space="preserve">
+    <value>RMC every {0} s</value>
+  </data>
+  <data name="RtcmAntenna" xml:space="preserve">
+    <value>antenna</value>
+  </data>
+  <data name="RtcmBase" xml:space="preserve">
+    <value>base</value>
+  </data>
+  <data name="RtcmBeidouEphemeris" xml:space="preserve">
+    <value>BeiDou eph.</value>
+  </data>
+  <data name="RtcmGalileoEphemeris" xml:space="preserve">
+    <value>Galileo eph.</value>
+  </data>
+  <data name="RtcmGlonassBiases" xml:space="preserve">
+    <value>GLONASS biases</value>
+  </data>
+  <data name="RtcmGlonassEphemeris" xml:space="preserve">
+    <value>GLONASS eph.</value>
+  </data>
+  <data name="RtcmGlonassLegacy" xml:space="preserve">
+    <value>GLONASS (legacy)</value>
+  </data>
+  <data name="RtcmGpsEphemeris" xml:space="preserve">
+    <value>GPS eph.</value>
+  </data>
+  <data name="RtcmGpsLegacy" xml:space="preserve">
+    <value>GPS (legacy)</value>
+  </data>
+  <data name="SaveToReceiverMemory" xml:space="preserve">
+    <value>Save to the receiver's memory</value>
+  </data>
+  <data name="ScaleWarning" xml:space="preserve">
+    <value>The scale is {0:+0;-0} ppm. Check the points and the coordinate system.</value>
+  </data>
+  <data name="ServiceAnsweredStatus" xml:space="preserve">
+    <value>The service answered {0} {1}.</value>
+  </data>
+  <data name="ServiceErrorPrefix" xml:space="preserve">
+    <value>The service returned an error: </value>
+  </data>
+  <data name="ServiceHasNoLayers" xml:space="preserve">
+    <value>The service has no layers.</value>
+  </data>
+  <data name="SlopeWarning" xml:space="preserve">
+    <value>The plane's slope is large ({0:0} ppm). Check the heights.</value>
+  </data>
+  <data name="UbloxSetupFlash" xml:space="preserve">
+    <value>Set {0}, GGA/RMC/GST, high-precision NMEA (saved to Flash)</value>
+  </data>
+  <data name="UbloxSetupPermanent" xml:space="preserve">
+    <value>Set {0}, GGA/RMC/GST, high-precision NMEA (RAM+BBR)</value>
+  </data>
+  <data name="UbloxSetupSession" xml:space="preserve">
+    <value>Set {0}, GGA/RMC/GST, high-precision NMEA (until power-off)</value>
+  </data>
+  <data name="UnknownFeatureFormat" xml:space="preserve">
+    <value>Unknown feature format (neither GeoJSON nor GML).</value>
+  </data>
+  <data name="UserAlreadyConnected" xml:space="preserve">
+    <value>The user is already connected from another device (409).</value>
+  </data>
+  <data name="VerticalNeedsPoints" xml:space="preserve">
+    <value>Vertical: at least {0} points are needed, there are {1}.</value>
+  </data>
+  <data name="VerticalNoRedundancy" xml:space="preserve">
+    <value>Vertical: no redundant points, so the calibration cannot be checked.</value>
+  </data>
+  <data name="VerticalResidualWarning" xml:space="preserve">
+    <value>Point {0}: vertical residual {1:+0.0;-0.0} cm.</value>
+  </data>
+  <data name="VerticesDoNotMatch" xml:space="preserve">
+    <value>The vertices do not match the feature's points.</value>
+  </data>
+  <data name="WfsKnownCrsList" xml:space="preserve">
+    <value>(EPSG:4258, 4326, 3857 or 7801). It offers: {0}.</value>
+  </data>
+  <data name="WfsNoKnownCrs" xml:space="preserve">
+    <value>The layer “{0}” offers no coordinate system the app understands </value>
+  </data>
+  <data name="WrongUserOrPassword" xml:space="preserve">
+    <value>Wrong user name or password.</value>
+  </data>
+</root>

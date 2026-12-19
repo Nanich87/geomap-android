@@ -6,6 +6,7 @@ namespace GeoMap.Presentation.ViewModels
     using CommunityToolkit.Mvvm.ComponentModel;
     using CommunityToolkit.Mvvm.Input;
     using GeoMap.Core.Survey;
+    using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
 
     /// <summary>The drawing toolbar over the map: new line or polygon, vertices, live length and area, finish.</summary>
@@ -78,7 +79,7 @@ namespace GeoMap.Presentation.ViewModels
         /// <returns>The area as text, e.g. "1234.5 m² (1.235 дка)"; decares from 500 m² up.</returns>
         public static string Area(double a)
         {
-            return a >= 500 ? $"{a.ToString("0.0", Num)} m² ({(a / 1000).ToString("0.000", Num)} дка)" : $"{a.ToString("0.0", Num)} m²";
+            return a >= 500 ? string.Format(CultureInfo.CurrentCulture, Strings.AreaWithDecares, a.ToString("0.0", Num), (a / 1000).ToString("0.000", Num)) : $"{a.ToString("0.0", Num)} m²";
         }
 
         /// <summary>Asks line or polygon and starts drawing.</summary>
@@ -87,12 +88,12 @@ namespace GeoMap.Presentation.ViewModels
         {
             if (projects.Current is null)
             {
-                await dialogs.DisplayAlertAsync("Няма проект", "Отворете или създайте проект от „Проекти“.", "OK");
+                await dialogs.DisplayAlertAsync(Strings.NoProjectTitle, Strings.OpenOrCreateProject, "OK");
                 return;
             }
 
-            const string line = "Линия", polygon = "Полигон";
-            var choice = await dialogs.DisplayActionSheetAsync("Нов обект", "Отказ", null, line, polygon);
+            string line = Strings.Line, polygon = Strings.Polygon;
+            var choice = await dialogs.DisplayActionSheetAsync(Strings.NewFeature, Strings.Cancel, null, line, polygon);
             if (choice == line)
             {
                 drawing.Start(FeatureKind.Line);
@@ -115,7 +116,7 @@ namespace GeoMap.Presentation.ViewModels
         private async Task CancelAsync()
         {
             if (drawing.VertexIds.Count > 0 &&
-                !await dialogs.DisplayAlertAsync("Отказ от обекта", "Върховете остават като точки в проекта. Да се откажа ли от този обект?", "Откажи обекта", "Продължи"))
+                !await dialogs.DisplayAlertAsync(Strings.DiscardFeatureTitle, Strings.DiscardFeatureQuestion, Strings.DiscardFeature, Strings.Continue))
             {
                 return;
             }
@@ -134,20 +135,20 @@ namespace GeoMap.Presentation.ViewModels
 
             var (_, _, crossing) = drawing.Measure();
             if (crossing && !await dialogs.DisplayAlertAsync(
-                "Пресичащ се полигон",
-                "Страните на полигона се пресичат и площта няма да е вярна. Проверете реда на върховете.",
-                "Запази все пак",
-                "Назад"))
+                Strings.SelfIntersectingPolygon,
+                Strings.SelfIntersectingWarning,
+                Strings.SaveAnyway,
+                Strings.Back))
             {
                 return;
             }
 
-            var title = kind == FeatureKind.Polygon ? "Запази полигона" : "Запази линията";
+            var title = kind == FeatureKind.Polygon ? Strings.SavePolygon : Strings.SaveLine;
             var name = await dialogs.DisplayPromptAsync(
                 title,
-                "Име:",
-                "Напред",
-                "Отказ",
+                Strings.NameColon,
+                Strings.Next,
+                Strings.Cancel,
                 initialValue: projects.NextFeatureName(kind),
                 maxLength: 80);
             if (string.IsNullOrWhiteSpace(name))
@@ -157,9 +158,9 @@ namespace GeoMap.Presentation.ViewModels
 
             var code = await dialogs.DisplayPromptAsync(
                 title,
-                "Код (по избор), напр. ОГР, СГР, ПЪТ:",
-                "Запази",
-                "Отказ",
+                Strings.CodeOptionalExample,
+                Strings.Save,
+                Strings.Cancel,
                 initialValue: settings.Get(LastCodeKey, string.Empty),
                 maxLength: 40);
             if (code is null)
@@ -182,7 +183,7 @@ namespace GeoMap.Presentation.ViewModels
             }
             catch (Exception ex)
             {
-                await dialogs.DisplayAlertAsync("Грешка при запис", ex.Message, "OK");
+                await dialogs.DisplayAlertAsync(Strings.SaveError, ex.Message, "OK");
             }
         }
 
@@ -198,21 +199,21 @@ namespace GeoMap.Presentation.ViewModels
 
             var n = drawing.VertexIds.Count;
             var min = SurveyFeature.MinimumVertices(kind);
-            TitleText = $"{(kind == FeatureKind.Polygon ? "Полигон" : "Линия")} · {n} {(n == 1 ? "връх" : "върха")}";
+            TitleText = $"{(kind == FeatureKind.Polygon ? Strings.Polygon : Strings.Line)} · {n} {(n == 1 ? Strings.Vertex : Strings.Vertices)}";
             CanFinish = drawing.CanFinish;
             CanUndo = n > 0;
 
             var (length, area, crossing) = drawing.Measure();
-            var local = calibration.IsApplied && calibration.Result?.HasHorizontal == true ? " (лок.)" : string.Empty;
+            var local = calibration.IsApplied && calibration.Result?.HasHorizontal == true ? Strings.LocalSuffix : string.Empty;
             MeasureText = n < 2
                 ? string.Empty
                 : area is double a && n >= 3
                     ? $"{Area(a)} · P {length.ToString("0.00", Num)} m{local}"
                     : $"{length.ToString("0.00", Num)} m{local}";
-            WarningText = crossing ? "Страните се пресичат" : string.Empty;
+            WarningText = crossing ? Strings.SidesCross : string.Empty;
             HintText = n < min
-                ? $"Измерете точка с ＋ или докоснете съществуваща. Нужни са поне {min}."
-                : "Продължете с още върхове или запазете.";
+                ? string.Format(CultureInfo.CurrentCulture, Strings.MeasureOrTapPoint, min)
+                : Strings.AddMoreVerticesOrSave;
         }
     }
 }

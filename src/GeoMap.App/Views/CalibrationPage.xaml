@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:res="clr-namespace:GeoMap.Presentation.Resources;assembly=GeoMap.Presentation"
              xmlns:vm="clr-namespace:GeoMap.Presentation.ViewModels;assembly=GeoMap.Presentation"
              xmlns:app="clr-namespace:GeoMap.Presentation;assembly=GeoMap.Presentation"
              x:Class="GeoMap.App.Views.CalibrationPage"
              x:DataType="vm:CalibrationViewModel"
-             Title="Калибрация">
+             Title="{x:Static res:Strings.Calibration}">
 
     <ScrollView>
         <VerticalStackLayout Padding="12" Spacing="10">
@@ -13,19 +14,19 @@
             <!-- On/off and local system name -->
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                 <VerticalStackLayout>
-                    <Label Text="Приложи калибрацията" FontSize="16" FontAttributes="Bold" />
-                    <Label Text="Картата показва локални координати. Измерванията остават в КС 2005." Style="{StaticResource Caption}" />
+                    <Label Text="{x:Static res:Strings.ApplyCalibration}" FontSize="16" FontAttributes="Bold" />
+                    <Label Text="{x:Static res:Strings.ApplyCalibrationHint}" Style="{StaticResource Caption}" />
                 </VerticalStackLayout>
                 <Switch Grid.Column="1" IsToggled="{Binding IsEnabled}" VerticalOptions="Center" OnColor="{StaticResource Primary}" />
             </Grid>
 
-            <Label Text="Локална система" Style="{StaticResource Caption}" />
-            <Entry Text="{Binding SystemName}" Placeholder="напр. КС1970 K9, строителна мрежа"
+            <Label Text="{x:Static res:Strings.LocalSystem}" Style="{StaticResource Caption}" />
+            <Entry Text="{Binding SystemName}" Placeholder="{x:Static res:Strings.LocalSystemExample}"
                    ReturnCommand="{Binding SaveSystemNameCommand}" Unfocused="OnSystemNameUnfocused" />
 
             <Grid ColumnDefinitions="*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto">
-                <Label Text="Хоризонтално" Style="{StaticResource Caption}" />
-                <Label Grid.Column="1" Text="Вертикално" Style="{StaticResource Caption}" />
+                <Label Text="{x:Static res:Strings.Horizontal}" Style="{StaticResource Caption}" />
+                <Label Grid.Column="1" Text="{x:Static res:Strings.Vertical}" Style="{StaticResource Caption}" />
                 <Picker Grid.Row="1" ItemsSource="{Binding HorizontalOptions}" SelectedIndex="{Binding HorizontalIndex}" />
                 <Picker Grid.Row="1" Grid.Column="1" ItemsSource="{Binding VerticalOptions}" SelectedIndex="{Binding VerticalIndex}" />
             </Grid>
@@ -42,10 +43,10 @@
             </Border>
 
             <!-- Control points -->
-            <Label Text="Контролни точки" FontSize="16" FontAttributes="Bold" />
+            <Label Text="{x:Static res:Strings.ControlPoints}" FontSize="16" FontAttributes="Bold" />
             <VerticalStackLayout BindableLayout.ItemsSource="{Binding Items}" Spacing="6">
                 <BindableLayout.EmptyView>
-                    <Label Text="Няма контролни точки." TextColor="Gray" />
+                    <Label Text="{x:Static res:Strings.NoControlPoints}" TextColor="Gray" />
                 </BindableLayout.EmptyView>
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="vm:ControlPointItem">
@@ -56,7 +57,7 @@
                             <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto,Auto">
                                 <Label Text="{Binding Name}" FontSize="16" FontAttributes="Bold" />
                                 <Button Grid.Column="1" Text="{x:Static app:Icons.Trash}" Style="{StaticResource IconButton}" TextColor="#C62828"
-                                        SemanticProperties.Description="Премахни контролната точка"
+                                        SemanticProperties.Description="{x:Static res:Strings.RemoveControlPoint}"
                                         Command="{Binding DeleteCommand, Source={RelativeSource AncestorType={x:Type vm:CalibrationViewModel}}, x:DataType=vm:CalibrationViewModel}"
                                         CommandParameter="{Binding .}" />
                                 <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding KnownText}" FontFamily="monospace" FontSize="12" />
@@ -64,9 +65,9 @@
                                        TextColor="{Binding ResidualColor}" />
                                 <HorizontalStackLayout Grid.Row="3" Grid.ColumnSpan="2" Spacing="4">
                                     <CheckBox IsChecked="{Binding UseHorizontal}" IsEnabled="{Binding CanUseHorizontal}" Color="{StaticResource Primary}" />
-                                    <Label Text="хоризонтално" VerticalOptions="Center" />
+                                    <Label Text="{x:Static res:Strings.HorizontalLower}" VerticalOptions="Center" />
                                     <CheckBox IsChecked="{Binding UseVertical}" IsEnabled="{Binding CanUseVertical}" Color="{StaticResource Primary}" />
-                                    <Label Text="вертикално" VerticalOptions="Center" />
+                                    <Label Text="{x:Static res:Strings.VerticalLower}" VerticalOptions="Center" />
                                 </HorizontalStackLayout>
                             </Grid>
                         </Border>
@@ -80,17 +81,17 @@
                     <RoundRectangle CornerRadius="8" />
                 </Border.StrokeShape>
                 <VerticalStackLayout Spacing="6">
-                    <Label Text="Добави контролна точка" FontAttributes="Bold" />
-                    <Label Text="Измерена точка" Style="{StaticResource Caption}" />
-                    <Picker ItemsSource="{Binding AvailablePoints}" SelectedIndex="{Binding SelectedPointIndex}" Title="изберете точка" />
-                    <Label Text="Известни координати в локалната система (H може да липсва)" Style="{StaticResource Caption}" />
+                    <Label Text="{x:Static res:Strings.AddControlPoint}" FontAttributes="Bold" />
+                    <Label Text="{x:Static res:Strings.MeasuredPoint}" Style="{StaticResource Caption}" />
+                    <Picker ItemsSource="{Binding AvailablePoints}" SelectedIndex="{Binding SelectedPointIndex}" Title="{x:Static res:Strings.ChoosePoint}" />
+                    <Label Text="{x:Static res:Strings.KnownLocalCoordinates}" Style="{StaticResource Caption}" />
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
                         <Entry Text="{Binding KnownX}" Placeholder="X" Keyboard="Numeric" />
                         <Entry Grid.Column="1" Text="{Binding KnownY}" Placeholder="Y" Keyboard="Numeric" />
                         <Entry Grid.Column="2" Text="{Binding KnownH}" Placeholder="H" Keyboard="Numeric" />
                     </Grid>
                     <Label Text="{Binding AddError}" TextColor="#C62828" IsVisible="{Binding AddError, Converter={StaticResource NotEmpty}}" />
-                    <Button Text="Добави" Command="{Binding AddCommand}" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.Plus}, Color=White, Size=16}" ContentLayout="Left,8" />
+                    <Button Text="{x:Static res:Strings.Add}" Command="{Binding AddCommand}" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.Plus}, Color=White, Size=16}" ContentLayout="Left,8" />
                 </VerticalStackLayout>
             </Border>
 

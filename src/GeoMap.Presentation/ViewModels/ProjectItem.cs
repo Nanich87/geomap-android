@@ -1,5 +1,6 @@
 namespace GeoMap.Presentation.ViewModels
 {
+    using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
 
     /// <summary>One project in the list, marked when it is open.</summary>
@@ -14,6 +15,6 @@ namespace GeoMap.Presentation.ViewModels
         public string Details => $"{ProjectsViewModel.Points(Info.PointCount)} · {Info.Modified:dd.MM.yyyy HH:mm}";
 
         /// <summary>"● отворен" for the open project.</summary>
-        public string Marker => IsCurrent ? "● отворен" : string.Empty;
+        public string Marker => IsCurrent ? Strings.OpenMarker : string.Empty;
     }
 }

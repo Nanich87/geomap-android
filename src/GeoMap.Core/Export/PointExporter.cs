@@ -7,6 +7,7 @@ namespace GeoMap.Core.Export
     using System.Linq;
     using System.Text;
     using System.Xml;
+    using GeoMap.Core.Resources;
     using GeoMap.Core.Survey;
 
     /// <summary>Writes project points and features to CSV, PXYHC, DXF, GeoJSON and KML.</summary>
@@ -511,7 +512,7 @@ namespace GeoMap.Core.Export
                     var coordinates = string.Join(" ", ring.Select(v => $"{F(v.Longitude, 9)},{F(v.Latitude, 9)},0"));
                     w.WriteStartElement("Placemark");
                     w.WriteElementString("name", f.Feature.Name);
-                    var size = polygon ? $"Площ {F(area, 2)} m², периметър {F(length, 3)} m" : $"Дължина {F(length, 3)} m";
+                    var size = polygon ? string.Format(CultureInfo.CurrentCulture, CoreStrings.AreaAndPerimeter, F(area, 2), F(length, 3)) : string.Format(CultureInfo.CurrentCulture, CoreStrings.LengthMetres, F(length, 3));
                     var description = $"{f.Feature.Code} {f.Feature.Description}".Trim() +
                                       $"{Environment.NewLine}{size}{Environment.NewLine}{o.SystemName}";
                     w.WriteElementString("description", description);
