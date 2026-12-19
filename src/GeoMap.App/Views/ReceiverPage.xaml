@@ -8,6 +8,10 @@
              x:DataType="vm:ReceiverViewModel"
              Title="GNSS приемник">
 
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Сподели дневника" Command="{Binding ShareAppLogCommand}" Order="Secondary" />
+    </ContentPage.ToolbarItems>
+
     <Grid RowDefinitions="Auto,Auto,*" Padding="12" RowSpacing="8">
 
         <Label Text="{Binding StatusText}" FontSize="15" />

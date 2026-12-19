@@ -4,6 +4,7 @@ namespace GeoMap.App.ViewModels
     using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.Collections.ObjectModel;
+    using System.IO;
     using System.Linq;
     using System.Threading.Tasks;
     using CommunityToolkit.Mvvm.ComponentModel;
@@ -11,7 +12,9 @@ namespace GeoMap.App.ViewModels
     using GeoMap.App.Services;
     using GeoMap.Core.Gnss;
     using Microsoft.Maui.ApplicationModel;
+    using Microsoft.Maui.ApplicationModel.DataTransfer;
     using Microsoft.Maui.Controls;
+    using Microsoft.Maui.Devices;
     using Microsoft.Maui.Dispatching;
     using Microsoft.Maui.Storage;
 
@@ -25,6 +28,7 @@ namespace GeoMap.App.ViewModels
 
         private readonly IBluetoothConnector bluetooth;
         private readonly GnssService gnss;
+        private readonly FileLoggerProvider logFile;
         private readonly ConcurrentQueue<string> pending = new();
         private readonly LinkedList<string> log = new();
 
@@ -36,10 +40,12 @@ namespace GeoMap.App.ViewModels
         /// <param name="bluetooth">The Bluetooth access.</param>
         /// <param name="gnss">The receiver connection.</param>
         /// <param name="dispatcher">Runs the timer on the main thread.</param>
-        public ReceiverViewModel(IBluetoothConnector bluetooth, GnssService gnss, IDispatcher dispatcher)
+        /// <param name="logFile">The app's log file, for sharing it.</param>
+        public ReceiverViewModel(IBluetoothConnector bluetooth, GnssService gnss, IDispatcher dispatcher, FileLoggerProvider logFile)
         {
             this.bluetooth = bluetooth;
             this.gnss = gnss;
+            this.logFile = logFile;
 
             this.gnss.StateChanged += (_, _) => MainThread.BeginInvokeOnMainThread(UpdateState);
             this.gnss.SentenceReceived += (_, line) =>
@@ -283,6 +289,23 @@ namespace GeoMap.App.ViewModels
                 StatusText = status;
                 UpdateState();
             }
+        }
+
+        /// <summary>Shares the app's log, with the app version and the phone at the top, to report a problem.</summary>
+        /// <returns>A task that completes when the share sheet is shown.</returns>
+        [RelayCommand]
+        private async Task ShareAppLogAsync()
+        {
+            var path = Path.Combine(FileSystem.CacheDirectory, "geomap-log.txt");
+            var header = $"GeoMap {AppInfo.VersionString} ({AppInfo.BuildString}){Environment.NewLine}"
+                + $"{DeviceInfo.Manufacturer} {DeviceInfo.Model}, Android {DeviceInfo.VersionString}{Environment.NewLine}"
+                + $"Приемник: {gnss.DeviceName ?? "няма"}{Environment.NewLine}{Environment.NewLine}";
+            logFile.Export(path, header);
+            await Share.Default.RequestAsync(new ShareFileRequest
+            {
+                Title = "Дневник на GeoMap",
+                File = new ShareFile(path, "text/plain"),
+            });
         }
 
         /// <summary>Clears the NMEA log.</summary>
