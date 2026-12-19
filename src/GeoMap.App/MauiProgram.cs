@@ -2,11 +2,13 @@ using GeoMap.App.Services;
 using GeoMap.App.ViewModels;
 using GeoMap.App.Views;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 using Microsoft.Maui;
 using Microsoft.Maui.Controls.Hosting;
 using Microsoft.Maui.Hosting;
 using SkiaSharp.Views.Maui.Controls.Hosting;
+#if DEBUG
+using Microsoft.Extensions.Logging;
+#endif
 
 namespace GeoMap.App
 {
