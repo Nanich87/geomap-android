@@ -1,5 +1,7 @@
 # GeoMap
 
+[![Build](https://github.com/Nanich87/geomap-android/actions/workflows/build.yml/badge.svg)](https://github.com/Nanich87/geomap-android/actions/workflows/build.yml)
+
 Android приложение за геодезисти и ГИС специалисти: измерване и събиране на географски данни с външен GNSS приемник (u-blox, Unicore) по Bluetooth, RTK корекции през NTRIP и координати в КС 2005.
 
 Написано е на .NET 10 MAUI, засега само за Android. Картата е с [Mapsui](https://mapsui.com).
