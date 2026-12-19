@@ -1,10 +1,10 @@
-using System;
-using System.Buffers.Binary;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace GeoMap.Data
 {
+    using System;
+    using System.Buffers.Binary;
+    using System.Collections.Generic;
+    using System.Linq;
+
     /// <summary>
     /// GeoPackage geometry blobs (OGC 12-128, section 2.1.3): a "GP" header followed by ISO WKB.
     /// Points, line strings and single-ring polygons, with or without Z.
@@ -19,9 +19,14 @@ namespace GeoMap.Data
         private const uint WkbPolygonZ = 1003;
 
         /// <summary>Header (8 bytes, little endian, no envelope) + WKB Point or Point Z.</summary>
+        /// <param name="srsId">The SRS of the coordinates.</param>
+        /// <param name="x">The first coordinate (easting).</param>
+        /// <param name="y">The second coordinate (northing).</param>
+        /// <param name="z">The height, if known.</param>
+        /// <returns>The geometry blob.</returns>
         public static byte[] Point(int srsId, double x, double y, double? z)
         {
-            var size = 8 + 1 + 4 + 8 * (z is null ? 2 : 3);
+            var size = 8 + 1 + 4 + (8 * (z is null ? 2 : 3));
             var b = new byte[size];
 
             b[0] = (byte)'G';
@@ -34,7 +39,7 @@ namespace GeoMap.Data
             BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(9), z is null ? WkbPoint : WkbPointZ);
             BinaryPrimitives.WriteDoubleLittleEndian(b.AsSpan(13), x);
             BinaryPrimitives.WriteDoubleLittleEndian(b.AsSpan(21), y);
-            if (z is { } zv)
+            if (z is double zv)
             {
                 BinaryPrimitives.WriteDoubleLittleEndian(b.AsSpan(29), zv);
             }
@@ -43,6 +48,8 @@ namespace GeoMap.Data
         }
 
         /// <summary>Reads a point written by <see cref="Point"/> (or any little/big endian GP point without envelope rules violated).</summary>
+        /// <param name="blob">The geometry blob.</param>
+        /// <returns>The coordinates.</returns>
         public static (double X, double Y, double? Z) ReadPoint(ReadOnlySpan<byte> blob)
         {
             if (blob.Length < 8 || blob[0] != 'G' || blob[1] != 'P')
@@ -66,18 +73,26 @@ namespace GeoMap.Data
         }
 
         /// <summary>LineString (Z when every vertex has a height), with an XY envelope in the header.</summary>
+        /// <param name="srsId">The SRS of the coordinates.</param>
+        /// <param name="v">The vertices.</param>
+        /// <returns>The geometry blob.</returns>
         public static byte[] LineString(int srsId, IReadOnlyList<(double X, double Y, double? Z)> v)
         {
             return Build(srsId, v, polygon: false);
         }
 
         /// <summary>Polygon with one ring. The ring is closed here: pass the vertices without repeating the first.</summary>
+        /// <param name="srsId">The SRS of the coordinates.</param>
+        /// <param name="v">The ring's vertices.</param>
+        /// <returns>The geometry blob.</returns>
         public static byte[] Polygon(int srsId, IReadOnlyList<(double X, double Y, double? Z)> v)
         {
             return Build(srsId, [.. v, v[0]], polygon: true);
         }
 
         /// <summary>Vertices of a line string or of a polygon's outer ring (the closing vertex included).</summary>
+        /// <param name="blob">The geometry blob.</param>
+        /// <returns>The vertices.</returns>
         public static IReadOnlyList<(double X, double Y, double? Z)> ReadVertices(ReadOnlySpan<byte> blob)
         {
             if (blob.Length < 8 || blob[0] != 'G' || blob[1] != 'P')
@@ -121,6 +136,10 @@ namespace GeoMap.Data
         }
 
         /// <summary>A GeoPackage blob with a 2D or 3D LineString or Polygon (WKB) and its envelope.</summary>
+        /// <param name="srsId">The SRS of the coordinates.</param>
+        /// <param name="v">The vertices.</param>
+        /// <param name="polygon">Whether to write a polygon (closing the ring) rather than a line.</param>
+        /// <returns>The geometry blob.</returns>
         private static byte[] Build(int srsId, IReadOnlyList<(double X, double Y, double? Z)> v, bool polygon)
         {
             if (v.Count == 0)
@@ -130,7 +149,7 @@ namespace GeoMap.Data
 
             var hasZ = v.All(p => p.Z is not null);
             var dims = hasZ ? 3 : 2;
-            var wkbSize = 1 + 4 + (polygon ? 4 : 0) + 4 + v.Count * dims * 8;
+            var wkbSize = 1 + 4 + (polygon ? 4 : 0) + 4 + (v.Count * dims * 8);
             var b = new byte[8 + 32 + wkbSize];
 
             b[0] = (byte)'G';
@@ -172,6 +191,10 @@ namespace GeoMap.Data
         }
 
         /// <summary>A 32-bit unsigned integer in the given byte order.</summary>
+        /// <param name="wkb">The bytes.</param>
+        /// <param name="offset">Where the number starts.</param>
+        /// <param name="little">Whether the bytes are little endian.</param>
+        /// <returns>The number.</returns>
         private static uint ReadU32(ReadOnlySpan<byte> wkb, int offset, bool little)
         {
             return little
@@ -180,6 +203,10 @@ namespace GeoMap.Data
         }
 
         /// <summary>A double in the given byte order.</summary>
+        /// <param name="wkb">The bytes.</param>
+        /// <param name="offset">Where the number starts.</param>
+        /// <param name="little">Whether the bytes are little endian.</param>
+        /// <returns>The number.</returns>
         private static double Read(ReadOnlySpan<byte> wkb, int offset, bool little)
         {
             return little

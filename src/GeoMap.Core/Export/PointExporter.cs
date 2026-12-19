@@ -1,35 +1,25 @@
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Xml;
-using GeoMap.Core.Survey;
-
 namespace GeoMap.Core.Export
 {
-    /// <summary>The file formats points and features are exported to.</summary>
-    public enum ExportFormat
-    {
-        /// <summary>All attributes, comma separated, UTF-8 with BOM (opens in Excel and LibreOffice).</summary>
-        Csv,
-        /// <summary>"Number X Y H Code", space separated: CAD, total station and cadastre software.</summary>
-        Pxyhc,
-        /// <summary>AutoCAD DXF R12: a point and a label per survey point, a layer per code.</summary>
-        Dxf,
-        /// <summary>GeoJSON (RFC 7946, WGS 84 longitude/latitude).</summary>
-        GeoJson,
-        /// <summary>KML for Google Earth.</summary>
-        Kml,
-    }
+    using System;
+    using System.Collections.Generic;
+    using System.Globalization;
+    using System.IO;
+    using System.Linq;
+    using System.Text;
+    using System.Xml;
+    using GeoMap.Core.Survey;
 
     /// <summary>Writes project points and features to CSV, PXYHC, DXF, GeoJSON and KML.</summary>
     public static class PointExporter
     {
+        /// <summary>The line end of DXF files: every group code and value is on its own CR LF line.</summary>
+        private const string CrLf = "\r\n";
+
         private static readonly CultureInfo Num = CultureInfo.InvariantCulture;
 
         /// <summary>The file extension of a format, with the dot.</summary>
+        /// <param name="f">The format.</param>
+        /// <returns>The extension, e.g. ".dxf".</returns>
         public static string FileExtension(ExportFormat f)
         {
             return f switch
@@ -44,6 +34,8 @@ namespace GeoMap.Core.Export
         }
 
         /// <summary>The MIME type of a format, for sharing.</summary>
+        /// <param name="f">The format.</param>
+        /// <returns>The MIME type, e.g. "text/csv".</returns>
         public static string MimeType(ExportFormat f)
         {
             return f switch
@@ -57,13 +49,23 @@ namespace GeoMap.Core.Export
         }
 
         /// <summary>Whether the format carries lines and polygons (CSV and TXT are point lists).</summary>
+        /// <param name="f">The format.</param>
+        /// <returns>True for DXF, GeoJSON and KML.</returns>
         public static bool SupportsFeatures(ExportFormat f)
         {
             return f is ExportFormat.Dxf or ExportFormat.GeoJson or ExportFormat.Kml;
         }
 
         /// <summary>Writes the points (and, where the format allows, lines and polygons); returns the file bytes.</summary>
-        public static byte[] Export(IReadOnlyList<SurveyPoint> points, ExportFormat format, ExportOptions? options = null,
+        /// <param name="points">The points to write.</param>
+        /// <param name="format">The file format.</param>
+        /// <param name="options">The coordinate system and other choices; the defaults when null.</param>
+        /// <param name="features">The lines and polygons, for the formats that carry them.</param>
+        /// <returns>The file's bytes.</returns>
+        public static byte[] Export(
+            IReadOnlyList<SurveyPoint> points,
+            ExportFormat format,
+            ExportOptions? options = null,
             IReadOnlyList<ExportFeature>? features = null)
         {
             options ??= new ExportOptions();
@@ -80,6 +82,9 @@ namespace GeoMap.Core.Export
         }
 
         /// <summary>CSV with every attribute; local or CCS2005 coordinates per <paramref name="o"/>.</summary>
+        /// <param name="points">The points to write.</param>
+        /// <param name="o">The export options.</param>
+        /// <returns>The CSV text.</returns>
         internal static string Csv(IReadOnlyList<SurveyPoint> points, ExportOptions o)
         {
             var local = o.Coordinates is not null;
@@ -122,6 +127,9 @@ namespace GeoMap.Core.Export
         /// <summary>
         /// PXYHC text: name, X, Y, H and code separated by spaces, as total stations and many programs read it.
         /// </summary>
+        /// <param name="points">The points to write.</param>
+        /// <param name="o">The export options.</param>
+        /// <returns>The text, one point per line.</returns>
         internal static string Pxyhc(IReadOnlyList<SurveyPoint> points, ExportOptions o)
         {
             var sb = new StringBuilder();
@@ -135,7 +143,7 @@ namespace GeoMap.Core.Export
                     sb.Append(' ').Append(NoSpaces(p.Code));
                 }
 
-                sb.Append("\r\n");
+                sb.Append(CrLf);
             }
 
             return sb.ToString();
@@ -146,6 +154,10 @@ namespace GeoMap.Core.Export
         /// Non-ASCII text (Cyrillic names and codes) is written as \U+XXXX escapes, which AutoCAD and most readers decode.
         /// Layers: one per code (transliterated), "GEOMAP_POINTS" for points without a code, plus "GEOMAP_LABELS".
         /// </summary>
+        /// <param name="points">The points to write.</param>
+        /// <param name="o">The export options.</param>
+        /// <param name="features">The lines and polygons, if any.</param>
+        /// <returns>The DXF text.</returns>
         internal static string Dxf(IReadOnlyList<SurveyPoint> points, ExportOptions o, IReadOnlyList<ExportFeature>? features = null)
         {
             features ??= [];
@@ -153,39 +165,35 @@ namespace GeoMap.Core.Export
                 .Concat(features.Select(f => FeatureLayerName(f.Feature)))
                 .Append("GEOMAP_LABELS").Distinct().ToList();
             var sb = new StringBuilder();
-            void G(int code, string value)
-            {
-                sb.Append(code.ToString(Num)).Append("\r\n").Append(value).Append("\r\n");
-            }
 
-            G(0, "SECTION");
-            G(2, "HEADER");
-            G(9, "$ACADVER");
-            G(1, "AC1009");
-            G(9, "$INSUNITS");
-            G(70, "6"); // metres
-            G(0, "ENDSEC");
+            Group(sb, 0, "SECTION");
+            Group(sb, 2, "HEADER");
+            Group(sb, 9, "$ACADVER");
+            Group(sb, 1, "AC1009");
+            Group(sb, 9, "$INSUNITS");
+            Group(sb, 70, "6"); // metres
+            Group(sb, 0, "ENDSEC");
 
-            G(0, "SECTION");
-            G(2, "TABLES");
-            G(0, "TABLE");
-            G(2, "LAYER");
-            G(70, layers.Count.ToString(Num));
+            Group(sb, 0, "SECTION");
+            Group(sb, 2, "TABLES");
+            Group(sb, 0, "TABLE");
+            Group(sb, 2, "LAYER");
+            Group(sb, 70, layers.Count.ToString(Num));
             var colour = 1;
             foreach (var layer in layers)
             {
-                G(0, "LAYER");
-                G(2, layer);
-                G(70, "0");
-                G(62, (layer == "GEOMAP_LABELS" ? 7 : colour++ % 6 + 1).ToString(Num));
-                G(6, "CONTINUOUS");
+                Group(sb, 0, "LAYER");
+                Group(sb, 2, layer);
+                Group(sb, 70, "0");
+                Group(sb, 62, (layer == "GEOMAP_LABELS" ? 7 : (colour++ % 6) + 1).ToString(Num));
+                Group(sb, 6, "CONTINUOUS");
             }
 
-            G(0, "ENDTAB");
-            G(0, "ENDSEC");
+            Group(sb, 0, "ENDTAB");
+            Group(sb, 0, "ENDSEC");
 
-            G(0, "SECTION");
-            G(2, "ENTITIES");
+            Group(sb, 0, "SECTION");
+            Group(sb, 2, "ENTITIES");
             var t = o.DxfTextHeight;
             foreach (var p in points)
             {
@@ -195,29 +203,29 @@ namespace GeoMap.Core.Export
                 var z = F(c.H ?? 0, 4);
                 var layer = LayerName(p.Code);
 
-                G(0, "POINT");
-                G(8, layer);
-                G(10, e);
-                G(20, n);
-                G(30, z);
+                Group(sb, 0, "POINT");
+                Group(sb, 8, layer);
+                Group(sb, 10, e);
+                Group(sb, 20, n);
+                Group(sb, 30, z);
 
-                G(0, "TEXT");
-                G(8, "GEOMAP_LABELS");
-                G(10, F(c.Y + t * 0.6, 4));
-                G(20, F(c.X + t * 0.6, 4));
-                G(30, z);
-                G(40, F(t, 3));
-                G(1, DxfText(p.Name));
+                Group(sb, 0, "TEXT");
+                Group(sb, 8, "GEOMAP_LABELS");
+                Group(sb, 10, F(c.Y + (t * 0.6), 4));
+                Group(sb, 20, F(c.X + (t * 0.6), 4));
+                Group(sb, 30, z);
+                Group(sb, 40, F(t, 3));
+                Group(sb, 1, DxfText(p.Name));
 
-                if (c.H is { } h)
+                if (c.H is double h)
                 {
-                    G(0, "TEXT");
-                    G(8, "GEOMAP_LABELS");
-                    G(10, F(c.Y + t * 0.6, 4));
-                    G(20, F(c.X - t * 0.9, 4));
-                    G(30, z);
-                    G(40, F(t * 0.7, 3));
-                    G(1, F(h, 2));
+                    Group(sb, 0, "TEXT");
+                    Group(sb, 8, "GEOMAP_LABELS");
+                    Group(sb, 10, F(c.Y + (t * 0.6), 4));
+                    Group(sb, 20, F(c.X - (t * 0.9), 4));
+                    Group(sb, 30, z);
+                    Group(sb, 40, F(t * 0.7, 3));
+                    Group(sb, 1, F(h, 2));
                 }
             }
 
@@ -228,44 +236,46 @@ namespace GeoMap.Core.Export
                 var is3d = cs.All(c => c.H is not null);
                 var closed = f.Feature.Kind == FeatureKind.Polygon;
                 var layer = FeatureLayerName(f.Feature);
-                G(0, "POLYLINE");
-                G(8, layer);
-                G(66, "1");
-                G(10, "0.0");
-                G(20, "0.0");
-                G(30, "0.0");
-                G(70, ((closed ? 1 : 0) | (is3d ? 8 : 0)).ToString(Num));
+                Group(sb, 0, "POLYLINE");
+                Group(sb, 8, layer);
+                Group(sb, 66, "1");
+                Group(sb, 10, "0.0");
+                Group(sb, 20, "0.0");
+                Group(sb, 30, "0.0");
+                Group(sb, 70, ((closed ? 1 : 0) | (is3d ? 8 : 0)).ToString(Num));
                 foreach (var c in cs)
                 {
-                    G(0, "VERTEX");
-                    G(8, layer);
-                    G(10, F(c.Y, 4));
-                    G(20, F(c.X, 4));
-                    G(30, F(is3d ? c.H : 0, 4));
-                    G(70, is3d ? "32" : "0");
+                    Group(sb, 0, "VERTEX");
+                    Group(sb, 8, layer);
+                    Group(sb, 10, F(c.Y, 4));
+                    Group(sb, 20, F(c.X, 4));
+                    Group(sb, 30, F(is3d ? c.H : 0, 4));
+                    Group(sb, 70, is3d ? "32" : "0");
                 }
 
-                G(0, "SEQEND");
-                G(8, layer);
+                Group(sb, 0, "SEQEND");
+                Group(sb, 8, layer);
 
                 // Name at the first vertex (lines) or at the centroid of the vertices (polygons).
                 var lx = closed ? cs.Average(c => c.X) : cs[0].X;
                 var ly = closed ? cs.Average(c => c.Y) : cs[0].Y;
-                G(0, "TEXT");
-                G(8, "GEOMAP_LABELS");
-                G(10, F(ly + t * 0.6, 4));
-                G(20, F(lx + t * 0.6, 4));
-                G(30, "0.0");
-                G(40, F(t, 3));
-                G(1, DxfText(f.Feature.Name));
+                Group(sb, 0, "TEXT");
+                Group(sb, 8, "GEOMAP_LABELS");
+                Group(sb, 10, F(ly + (t * 0.6), 4));
+                Group(sb, 20, F(lx + (t * 0.6), 4));
+                Group(sb, 30, "0.0");
+                Group(sb, 40, F(t, 3));
+                Group(sb, 1, DxfText(f.Feature.Name));
             }
 
-            G(0, "ENDSEC");
-            G(0, "EOF");
+            Group(sb, 0, "ENDSEC");
+            Group(sb, 0, "EOF");
             return sb.ToString();
         }
 
         /// <summary>Layer for a line or polygon: its code, or GEOMAP_LINES / GEOMAP_POLYGONS.</summary>
+        /// <param name="f">The line or polygon.</param>
+        /// <returns>The DXF layer name.</returns>
         internal static string FeatureLayerName(SurveyFeature f)
         {
             return string.IsNullOrWhiteSpace(f.Code)
@@ -276,6 +286,8 @@ namespace GeoMap.Core.Export
         /// <summary>
         /// A DXF layer name from a point code: transliterated to Latin capitals, other characters replaced by '_'.
         /// </summary>
+        /// <param name="code">The point code, if any.</param>
+        /// <returns>The DXF layer name; GEOMAP_POINTS without a code.</returns>
         internal static string LayerName(string? code)
         {
             if (string.IsNullOrWhiteSpace(code))
@@ -294,6 +306,8 @@ namespace GeoMap.Core.Export
         }
 
         /// <summary>Bulgarian Cyrillic → Latin (official streamlined system), for layer names.</summary>
+        /// <param name="s">The text, possibly in Cyrillic.</param>
+        /// <returns>The text in Latin letters.</returns>
         internal static string Transliterate(string s)
         {
             var map = new Dictionary<char, string>
@@ -341,6 +355,10 @@ namespace GeoMap.Core.Export
         /// <summary>
         /// GeoJSON in WGS84 longitude/latitude (RFC 7946), with all attributes and the local coordinates as properties.
         /// </summary>
+        /// <param name="points">The points to write.</param>
+        /// <param name="o">The export options.</param>
+        /// <param name="features">The lines and polygons, if any.</param>
+        /// <returns>The GeoJSON text.</returns>
         internal static string GeoJson(IReadOnlyList<SurveyPoint> points, ExportOptions o, IReadOnlyList<ExportFeature>? features = null)
         {
             features ??= [];
@@ -361,7 +379,7 @@ namespace GeoMap.Core.Export
                     w.WriteStartArray("coordinates");
                     w.WriteNumberValue(Math.Round(p.Longitude, 9));
                     w.WriteNumberValue(Math.Round(p.Latitude, 9));
-                    if (p.EllipsoidalHeight is { } eh)
+                    if (p.EllipsoidalHeight is double eh)
                     {
                         w.WriteNumberValue(Math.Round(eh, 3));
                     }
@@ -374,7 +392,7 @@ namespace GeoMap.Core.Export
                     w.WriteString("description", p.Description);
                     w.WriteNumber("x", Math.Round(c.X, 3));
                     w.WriteNumber("y", Math.Round(c.Y, 3));
-                    if (c.H is { } h)
+                    if (c.H is double h)
                     {
                         w.WriteNumber("h", Math.Round(h, 3));
                     }
@@ -385,7 +403,7 @@ namespace GeoMap.Core.Export
 
                     w.WriteString("crs_xy", o.SystemName);
                     w.WriteString("fix", p.Quality.ToString());
-                    if (p.HorizontalAccuracy is { } ha)
+                    if (p.HorizontalAccuracy is double ha)
                     {
                         w.WriteNumber("h_acc", Math.Round(ha, 4));
                     }
@@ -409,6 +427,7 @@ namespace GeoMap.Core.Export
                     {
                         w.WriteStartArray();
                     }
+
                     // RFC 7946: a polygon ring repeats its first position at the end.
                     var ring = polygon ? f.Vertices.Append(f.Vertices[0]) : f.Vertices;
                     foreach (var v in ring)
@@ -416,7 +435,7 @@ namespace GeoMap.Core.Export
                         w.WriteStartArray();
                         w.WriteNumberValue(Math.Round(v.Longitude, 9));
                         w.WriteNumberValue(Math.Round(v.Latitude, 9));
-                        if (v.EllipsoidalHeight is { } eh)
+                        if (v.EllipsoidalHeight is double eh)
                         {
                             w.WriteNumberValue(Math.Round(eh, 3));
                         }
@@ -438,7 +457,7 @@ namespace GeoMap.Core.Export
                     w.WriteString("kind", polygon ? "polygon" : "line");
                     w.WriteString("vertices", string.Join(",", f.Vertices.Select(v => v.Name)));
                     w.WriteNumber(polygon ? "perimeter" : "length", Math.Round(length, 3));
-                    if (area is { } a)
+                    if (area is double a)
                     {
                         w.WriteNumber("area", Math.Round(a, 2));
                     }
@@ -456,6 +475,10 @@ namespace GeoMap.Core.Export
         }
 
         /// <summary>KML in WGS84 for Google Earth: points as placemarks, lines and polygons with their names.</summary>
+        /// <param name="points">The points to write.</param>
+        /// <param name="o">The export options.</param>
+        /// <param name="features">The lines and polygons, if any.</param>
+        /// <returns>The KML text.</returns>
         internal static string Kml(IReadOnlyList<SurveyPoint> points, ExportOptions o, IReadOnlyList<ExportFeature>? features = null)
         {
             features ??= [];
@@ -471,8 +494,9 @@ namespace GeoMap.Core.Export
                     var c = Coords(p, o);
                     w.WriteStartElement("Placemark");
                     w.WriteElementString("name", p.Name);
-                    w.WriteElementString("description",
-                        $"{p.Code} {p.Description}".Trim() + $"\nX {F(c.X, 3)}  Y {F(c.Y, 3)}  H {F(c.H, 3)}\n{o.SystemName}\n{p.Quality}");
+                    w.WriteElementString(
+                        "description",
+                        $"{p.Code} {p.Description}".Trim() + $"{Environment.NewLine}X {F(c.X, 3)}  Y {F(c.Y, 3)}  H {F(c.H, 3)}{Environment.NewLine}{o.SystemName}{Environment.NewLine}{p.Quality}");
                     w.WriteStartElement("Point");
                     w.WriteElementString("coordinates", $"{F(p.Longitude, 9)},{F(p.Latitude, 9)},0");
                     w.WriteEndElement();
@@ -487,10 +511,10 @@ namespace GeoMap.Core.Export
                     var coordinates = string.Join(" ", ring.Select(v => $"{F(v.Longitude, 9)},{F(v.Latitude, 9)},0"));
                     w.WriteStartElement("Placemark");
                     w.WriteElementString("name", f.Feature.Name);
-                    w.WriteElementString("description",
-                        $"{f.Feature.Code} {f.Feature.Description}".Trim() +
-                        (polygon ? $"\nПлощ {F(area, 2)} m², периметър {F(length, 3)} m" : $"\nДължина {F(length, 3)} m") +
-                        $"\n{o.SystemName}");
+                    var size = polygon ? $"Площ {F(area, 2)} m², периметър {F(length, 3)} m" : $"Дължина {F(length, 3)} m";
+                    var description = $"{f.Feature.Code} {f.Feature.Description}".Trim() +
+                                      $"{Environment.NewLine}{size}{Environment.NewLine}{o.SystemName}";
+                    w.WriteElementString("description", description);
                     if (polygon)
                     {
                         w.WriteStartElement("Polygon");
@@ -516,17 +540,33 @@ namespace GeoMap.Core.Export
                 w.WriteEndElement();
                 w.WriteEndDocument();
             }
+
             // XmlWriter over a StringBuilder declares utf-16; the file is written as UTF-8.
             return sb.ToString().Replace("encoding=\"utf-16\"", "encoding=\"utf-8\"");
         }
 
+        /// <summary>Writes one DXF group: the code on one line, the value on the next.</summary>
+        /// <param name="sb">The DXF being written.</param>
+        /// <param name="code">The group code.</param>
+        /// <param name="value">The value.</param>
+        private static void Group(StringBuilder sb, int code, string value)
+        {
+            sb.Append(code.ToString(Num)).Append(CrLf).Append(value).Append(CrLf);
+        }
+
         /// <summary>The plane coordinates a point is written with.</summary>
+        /// <param name="p">The point.</param>
+        /// <param name="o">The export options, which choose CCS2005 or the local system.</param>
+        /// <returns>The point's X, Y and H in the chosen system.</returns>
         private static ExportCoordinates Coords(SurveyPoint p, ExportOptions o)
         {
             return o.Coordinates?.Invoke(p) ?? new ExportCoordinates(p.X, p.Y, p.H);
         }
 
         /// <summary>Plane length and (for polygons) area in the export coordinates.</summary>
+        /// <param name="f">The line or polygon.</param>
+        /// <param name="o">The export options, which choose CCS2005 or the local system.</param>
+        /// <returns>The length in metres and, for a polygon, the area in square metres.</returns>
         private static (double Length, double? Area) Measure(ExportFeature f, ExportOptions o)
         {
             var plane = f.Vertices.Select(v =>
@@ -539,23 +579,29 @@ namespace GeoMap.Core.Export
         }
 
         /// <summary>A CSV field, quoted when it contains a comma, quote or line break.</summary>
+        /// <param name="s">The value, if any.</param>
+        /// <returns>The field as written in the CSV.</returns>
         private static string CsvField(string? s)
         {
             if (string.IsNullOrEmpty(s))
             {
-                return "";
+                return string.Empty;
             }
 
             return s.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + s.Replace("\"", "\"\"") + "\"" : s;
         }
 
         /// <summary>A text without spaces, for space-separated formats.</summary>
+        /// <param name="s">The text.</param>
+        /// <returns>The trimmed text with spaces replaced by '_'.</returns>
         private static string NoSpaces(string s)
         {
             return s.Trim().Replace(' ', '_');
         }
 
         /// <summary>DXF text: non-ASCII characters written as \U+XXXX so Cyrillic survives any DXF reader.</summary>
+        /// <param name="s">The text.</param>
+        /// <returns>The text as written in the DXF.</returns>
         private static string DxfText(string s)
         {
             var sb = new StringBuilder();
@@ -568,37 +614,20 @@ namespace GeoMap.Core.Export
         }
 
         /// <summary>A number with a fixed number of decimals and a dot; empty for null.</summary>
+        /// <param name="v">The number, if any.</param>
+        /// <param name="decimals">The number of decimals.</param>
+        /// <returns>The number as text.</returns>
         private static string F(double? v, int decimals)
         {
-            return v is { } d ? d.ToString("F" + decimals.ToString(Num), Num) : "";
+            return v is double d ? d.ToString("F" + decimals.ToString(Num), Num) : string.Empty;
         }
 
         /// <summary>UTF-8 bytes with a BOM, so Excel opens Cyrillic correctly.</summary>
+        /// <param name="s">The text.</param>
+        /// <returns>The bytes.</returns>
         private static byte[] WithBom(string s)
         {
             return [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(s)];
         }
-    }
-
-    /// <summary>Coordinates a point is written with: CCS2005 or the calibrated local system.</summary>
-    public sealed record ExportCoordinates(double X, double Y, double? H);
-
-    /// <summary>A line or polygon with its vertices resolved to points, in order.</summary>
-    public sealed record ExportFeature(SurveyFeature Feature, IReadOnlyList<SurveyPoint> Vertices);
-
-    /// <summary>How to export: the coordinates to write and the details of some formats.</summary>
-    public sealed record ExportOptions
-    {
-        /// <summary>Plane coordinates for CSV/PXYHC/DXF. Null: CCS2005 X/Y and the point's H.</summary>
-        public Func<SurveyPoint, ExportCoordinates>? Coordinates { get; init; }
-
-        /// <summary>Name of the coordinate system, written where the format has room for it.</summary>
-        public string SystemName { get; init; } = "BGS2005 / CCS2005 (EPSG:7801)";
-
-        /// <summary>The project name, written into KML and GeoJSON.</summary>
-        public string ProjectName { get; init; } = "GeoMap";
-
-        /// <summary>DXF label height, drawing units (metres).</summary>
-        public double DxfTextHeight { get; init; } = 0.5;
     }
 }

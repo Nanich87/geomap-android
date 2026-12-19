@@ -1,16 +1,16 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
-using System.Net.Sockets;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
-using GeoMap.Core.Ntrip;
-using Xunit;
-
 namespace GeoMap.Core.Tests
 {
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Net;
+    using System.Net.Sockets;
+    using System.Text;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using GeoMap.Core.Ntrip;
+    using Xunit;
+
     public class NtripTests
     {
         // ---- sourcetable and requests ----
@@ -148,8 +148,11 @@ namespace GeoMap.Core.Tests
         {
             await using var caster = new FakeCaster(async (req, s, ct) =>
             {
-                await s.WriteAsync(Encoding.ASCII.GetBytes(
-                    "HTTP/1.1 200 OK\r\nNtrip-Version: Ntrip/2.0\r\nContent-Type: gnss/data\r\nTransfer-Encoding: chunked\r\n\r\n"), ct);
+                await s.WriteAsync(
+                    Encoding.ASCII.GetBytes(
+                    "HTTP/1.1 200 OK\r\nNtrip-Version: Ntrip/2.0\r\nContent-Type: gnss/data\r\nTransfer-Encoding: chunked\r\n\r\n"),
+                    ct);
+
                 // Split the corrections into odd-sized chunks.
                 for (var i = 0; i < Corrections.Length; i += 37)
                 {
@@ -216,6 +219,7 @@ namespace GeoMap.Core.Tests
                 {
                     await Task.Delay(Timeout.Infinite, ct);
                 }
+
                 // first connection: close right away
             });
 
@@ -268,20 +272,24 @@ namespace GeoMap.Core.Tests
                 Version = version,
                 GgaInterval = TimeSpan.FromMilliseconds(200),
             };
-            var run = client.RunAsync(settings, (m, _) =>
-            {
-                lock (data)
+            var run = client.RunAsync(
+                settings,
+                (m, _) =>
                 {
-                    data.AddRange(m.ToArray());
-                }
+                    lock (data)
+                    {
+                        data.AddRange(m.ToArray());
+                    }
 
-                if (done(data.Count))
-                {
-                    finished.TrySetResult();
-                }
+                    if (done(data.Count))
+                    {
+                        finished.TrySetResult();
+                    }
 
-                return ValueTask.CompletedTask;
-            }, () => Gga, cts.Token);
+                    return ValueTask.CompletedTask;
+                },
+                () => Gga,
+                cts.Token);
             await Task.WhenAny(finished.Task, Task.Delay(8000));
             return (data, client, run, cts);
         }

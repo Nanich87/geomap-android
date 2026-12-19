@@ -1,14 +1,14 @@
-using System;
-using System.Text;
-using GeoMap.Core.Calibration;
-using GeoMap.Core.Export;
-using GeoMap.Core.Gnss;
-using GeoMap.Core.Stakeout;
-using GeoMap.Core.Survey;
-using Xunit;
-
 namespace GeoMap.Core.Tests
 {
+    using System;
+    using System.Text;
+    using GeoMap.Core.Calibration;
+    using GeoMap.Core.Export;
+    using GeoMap.Core.Gnss;
+    using GeoMap.Core.Stakeout;
+    using GeoMap.Core.Survey;
+    using Xunit;
+
     public class StakeoutExportTests
     {
         [Fact]
@@ -65,18 +65,14 @@ namespace GeoMap.Core.Tests
         [Fact]
         public void Calibration_inverse_round_trips()
         {
-            ControlPoint P(string n, double x, double y, double h, double tx, double ty, double th)
-            {
-                return new() { Name = n, SourceX = x, SourceY = y, SourceH = h, TargetX = tx, TargetY = ty, TargetH = th };
-            }
-
             var r = SiteCalibration.Compute(
-            [
-                P("A", 4731436.07, 321559.18, 598.5, 4682488.39, 8535120.31, 560.03),
-                P("B", 4731912.40, 321702.66, 601.2, 4682964.73, 8535263.80, 562.71),
-                P("C", 4731655.12, 322148.93, 596.8, 4682707.43, 8535710.04, 558.32),
-                P("D", 4731201.55, 322010.07, 595.1, 4682253.88, 8535571.21, 556.60),
-            ], new CalibrationOptions { Horizontal = HorizontalMethod.Affine });
+                [
+                    Control("A", 4731436.07, 321559.18, 598.5, 4682488.39, 8535120.31, 560.03),
+                    Control("B", 4731912.40, 321702.66, 601.2, 4682964.73, 8535263.80, 562.71),
+                    Control("C", 4731655.12, 322148.93, 596.8, 4682707.43, 8535710.04, 558.32),
+                    Control("D", 4731201.55, 322010.07, 595.1, 4682253.88, 8535571.21, 556.60),
+                ],
+                new CalibrationOptions { Horizontal = HorizontalMethod.Affine });
 
             var (lx, ly) = r.TransformHorizontal(4731500, 321900);
             var (gx, gy) = r.InverseHorizontal(lx, ly);
@@ -120,6 +116,20 @@ namespace GeoMap.Core.Tests
             Assert.Contains("\\U+0422" + "1", dxf); // "Т1"
             Assert.Contains("POINT\r\n8\r\nPT_OGR\r\n10\r\n321559.1800\r\n20\r\n4731436.0700\r\n30\r\n558.2000", dxf);
             Assert.EndsWith("0\r\nEOF\r\n", dxf);
+        }
+
+        /// <summary>A control point with measured (source) and known (target) coordinates.</summary>
+        /// <param name="n">The name.</param>
+        /// <param name="x">The measured X.</param>
+        /// <param name="y">The measured Y.</param>
+        /// <param name="h">The measured height.</param>
+        /// <param name="tx">The known X.</param>
+        /// <param name="ty">The known Y.</param>
+        /// <param name="th">The known height.</param>
+        /// <returns>The control point.</returns>
+        private static ControlPoint Control(string n, double x, double y, double h, double tx, double ty, double th)
+        {
+            return new() { Name = n, SourceX = x, SourceY = y, SourceH = h, TargetX = tx, TargetY = ty, TargetH = th };
         }
 
         private static SurveyPoint Point(string name, string? code, double x, double y, double? h)

@@ -1,29 +1,29 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using GeoMap.App.Services;
-using GeoMap.App.ViewModels;
-using GeoMap.Core.Gnss;
-using GeoMap.Core.Survey;
-using Mapsui;
-using Mapsui.Layers;
-using Mapsui.Nts;
-using Mapsui.Projections;
-using Mapsui.Styles;
-using Mapsui.UI.Maui;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Maui;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.Devices;
-using Microsoft.Maui.Graphics;
-using NetTopologySuite.Geometries;
-using MapsuiColor = Mapsui.Styles.Color;
-
 namespace GeoMap.App.Views
 {
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using GeoMap.App.Services;
+    using GeoMap.App.ViewModels;
+    using GeoMap.Core.Gnss;
+    using GeoMap.Core.Survey;
+    using Mapsui;
+    using Mapsui.Layers;
+    using Mapsui.Nts;
+    using Mapsui.Projections;
+    using Mapsui.Styles;
+    using Mapsui.UI.Maui;
+    using Microsoft.Extensions.DependencyInjection;
+    using Microsoft.Maui;
+    using Microsoft.Maui.ApplicationModel;
+    using Microsoft.Maui.Controls;
+    using Microsoft.Maui.Devices;
+    using Microsoft.Maui.Graphics;
+    using NetTopologySuite.Geometries;
+    using MapsuiColor = Mapsui.Styles.Color;
+
     /// <summary>The map: base map and layers, project points and features, position, drawing and measuring.</summary>
     public partial class MapPage : ContentPage
     {
@@ -65,8 +65,25 @@ namespace GeoMap.App.Views
         private bool hasCentredOnce;
 
         /// <summary>Creates the map with its layers and follows the receiver, project, drawing and measuring.</summary>
-        public MapPage(MapViewModel viewModel, ProjectService projects, DrawingService drawing, DrawingViewModel drawingViewModel,
-            StakeoutService stakeout, MeasureViewModel measure, MapLayersService layers, TileCacheService tiles, IServiceProvider services)
+        /// <param name="viewModel">The position panel's view model.</param>
+        /// <param name="projects">The projects, whose points and features are drawn.</param>
+        /// <param name="drawing">The drawing in progress.</param>
+        /// <param name="drawingViewModel">The drawing panel's view model.</param>
+        /// <param name="stakeout">The stakeout, for its target and line.</param>
+        /// <param name="measure">The measuring panel's view model.</param>
+        /// <param name="layers">The base map and layers.</param>
+        /// <param name="tiles">The tile caches.</param>
+        /// <param name="services">The app's services, for opening the other pages.</param>
+        public MapPage(
+            MapViewModel viewModel,
+            ProjectService projects,
+            DrawingService drawing,
+            DrawingViewModel drawingViewModel,
+            StakeoutService stakeout,
+            MeasureViewModel measure,
+            MapLayersService layers,
+            TileCacheService tiles,
+            IServiceProvider services)
         {
             InitializeComponent();
             BindingContext = this.viewModel = viewModel;
@@ -127,6 +144,8 @@ namespace GeoMap.App.Views
         }
 
         /// <summary>A project point in Web Mercator.</summary>
+        /// <param name="p">The point.</param>
+        /// <returns>The coordinate in Web Mercator metres.</returns>
         private static Coordinate Mercator(SurveyPoint p)
         {
             var (x, y) = SphericalMercator.FromLonLat(p.Longitude, p.Latitude);
@@ -134,20 +153,23 @@ namespace GeoMap.App.Views
         }
 
         /// <summary>The feature with this style added, for building features in one expression.</summary>
-        private static T Styled<T>(T feature, IStyle style) where T : BaseFeature
+        /// <typeparam name="T">The feature's type.</typeparam>
+        /// <param name="feature">The feature.</param>
+        /// <param name="style">The style to add.</param>
+        /// <returns>The same feature.</returns>
+        private static T Styled<T>(T feature, IStyle style)
+            where T : BaseFeature
         {
             feature.Styles.Add(style);
             return feature;
         }
 
         /// <summary>Area and perimeter (polygons) or length (lines) in CCS2005, from the lon/lat geometry.</summary>
+        /// <param name="feature">The WFS feature.</param>
+        /// <returns>The text, or null for a point.</returns>
         private static string? Measure(Core.Ogc.OgcFeature feature)
         {
             var num = System.Globalization.CultureInfo.InvariantCulture;
-            List<(double X, double Y)> Plane(IReadOnlyList<(double Lon, double Lat)> part)
-            {
-                return part.Select(v => Core.Coordinates.Ccs2005.FromGeographic(v.Lat, v.Lon)).Select(c => (c.X, c.Y)).ToList();
-            }
 
             double area = 0, perimeter = 0, length = 0;
             foreach (var g in feature.Geometries)
@@ -155,12 +177,17 @@ namespace GeoMap.App.Views
                 switch (g.Type)
                 {
                     case Core.Ogc.OgcGeometryType.Polygon:
-                        area += FeatureGeometry.Area(Plane(g.Parts[0])) - g.Parts.Skip(1).Sum(h => FeatureGeometry.Area(Plane(h)));
-                        perimeter += FeatureGeometry.Length(Plane(g.Parts[0]), closed: false);
+                    {
+                        area += FeatureGeometry.Area(ToPlane(g.Parts[0])) - g.Parts.Skip(1).Sum(h => FeatureGeometry.Area(ToPlane(h)));
+                        perimeter += FeatureGeometry.Length(ToPlane(g.Parts[0]), closed: false);
                         break;
+                    }
+
                     case Core.Ogc.OgcGeometryType.LineString:
-                        length += FeatureGeometry.Length(Plane(g.Parts[0]), closed: false);
+                    {
+                        length += FeatureGeometry.Length(ToPlane(g.Parts[0]), closed: false);
                         break;
+                    }
                 }
             }
 
@@ -170,6 +197,14 @@ namespace GeoMap.App.Views
             }
 
             return length > 0 ? $"Изчислено (КС 2005): {length.ToString("0.00", num)} m" : null;
+        }
+
+        /// <summary>A lon/lat part of a feature in CCS2005 plane coordinates, for lengths and areas.</summary>
+        /// <param name="part">The vertices as lon/lat.</param>
+        /// <returns>The vertices as CCS2005 X/Y.</returns>
+        private static List<(double X, double Y)> ToPlane(IReadOnlyList<(double Lon, double Lat)> part)
+        {
+            return part.Select(v => Core.Coordinates.Ccs2005.FromGeographic(v.Lat, v.Lon)).Select(c => (c.X, c.Y)).ToList();
         }
 
         /// <summary>Draws the project's lines and polygons with their names.</summary>
@@ -193,7 +228,7 @@ namespace GeoMap.App.Views
             var features = new List<IFeature>();
             foreach (var f in projects.Features)
             {
-                if (projects.Vertices(f) is not { } vertices)
+                if (projects.Vertices(f) is not IReadOnlyList<SurveyPoint> vertices)
                 {
                     continue;
                 }
@@ -274,6 +309,8 @@ namespace GeoMap.App.Views
         /// <summary>
         /// The project point nearest a tap, within <see cref="TapTolerance"/> pixels; null when none.
         /// </summary>
+        /// <param name="world">The tap in Web Mercator.</param>
+        /// <returns>The point, or null.</returns>
         private SurveyPoint? PointNear(MPoint world)
         {
             var tolerance = TapTolerance * mapControl.Map.Navigator.Viewport.Resolution;
@@ -282,7 +319,7 @@ namespace GeoMap.App.Views
             foreach (var p in projects.Points)
             {
                 var (x, y) = SphericalMercator.FromLonLat(p.Longitude, p.Latitude);
-                var d = Math.Sqrt((x - world.X) * (x - world.X) + (y - world.Y) * (y - world.Y));
+                var d = Math.Sqrt(((x - world.X) * (x - world.X)) + ((y - world.Y) * (y - world.Y)));
                 if (d < bestDistance)
                 {
                     bestDistance = d;
@@ -302,6 +339,8 @@ namespace GeoMap.App.Views
         }
 
         /// <summary>Starts measuring.</summary>
+        /// <param name="sender">The button.</param>
+        /// <param name="e">Not used.</param>
         private void OnMeasureClicked(object? sender, EventArgs e)
         {
             measure.StartCommand.Execute(null);
@@ -328,7 +367,8 @@ namespace GeoMap.App.Views
 
                 if (measure.Mode == Core.Survey.MeasureMode.Area && coords.Count >= 3)
                 {
-                    features.Add(Styled(new GeometryFeature(new NetTopologySuite.Geometries.Polygon(new LinearRing([.. coords, coords[0]]))),
+                    features.Add(Styled(
+                        new GeometryFeature(new NetTopologySuite.Geometries.Polygon(new LinearRing([.. coords, coords[0]]))),
                         new VectorStyle
                         {
                             Fill = new Mapsui.Styles.Brush(new MapsuiColor(MeasureColour.R, MeasureColour.G, MeasureColour.B, 45)),
@@ -473,13 +513,15 @@ namespace GeoMap.App.Views
 
             wfsDelay?.Cancel();
             var cts = wfsDelay = new CancellationTokenSource();
-            _ = Task.Delay(700, cts.Token).ContinueWith(t =>
+            _ = Task.Delay(700, cts.Token).ContinueWith(
+                t =>
             {
                 if (!t.IsCanceled)
                 {
                     MainThread.BeginInvokeOnMainThread(LoadWfs);
                 }
-            }, TaskScheduler.Default);
+            },
+                TaskScheduler.Default);
         }
 
         /// <summary>Tells the layer service which area the map shows.</summary>
@@ -491,8 +533,8 @@ namespace GeoMap.App.Views
                 return;
             }
 
-            var (minLon, minLat) = SphericalMercator.ToLonLat(v.CenterX - v.Width * v.Resolution / 2, v.CenterY - v.Height * v.Resolution / 2);
-            var (maxLon, maxLat) = SphericalMercator.ToLonLat(v.CenterX + v.Width * v.Resolution / 2, v.CenterY + v.Height * v.Resolution / 2);
+            var (minLon, minLat) = SphericalMercator.ToLonLat(v.CenterX - (v.Width * v.Resolution / 2), v.CenterY - (v.Height * v.Resolution / 2));
+            var (maxLon, maxLat) = SphericalMercator.ToLonLat(v.CenterX + (v.Width * v.Resolution / 2), v.CenterY + (v.Height * v.Resolution / 2));
             layers.CurrentView = (minLon, minLat, maxLon, maxLat, v.Resolution);
         }
 
@@ -516,7 +558,7 @@ namespace GeoMap.App.Views
                     continue;
                 }
 
-                if (state.Loaded is { } loaded && loaded.Contains(view))
+                if (state.Loaded is MRect loaded && loaded.Contains(view))
                 {
                     continue;
                 }
@@ -526,6 +568,9 @@ namespace GeoMap.App.Views
         }
 
         /// <summary>Loads one WFS layer's features for an area and draws them.</summary>
+        /// <param name="state">The layer on the map.</param>
+        /// <param name="extent">The visible area in Web Mercator.</param>
+        /// <param name="index">The layer's position among the WFS layers, for its colour.</param>
         private async Task LoadWfsAsync(WfsState state, MRect extent, int index)
         {
             state.Loading?.Cancel();
@@ -536,8 +581,14 @@ namespace GeoMap.App.Views
             layers.SetStatus(o.Id, "Зареждане…");
             try
             {
-                var features = await layers.Client.GetFeaturesAsync(o.Url, o.Version, o.AsOgcLayer(), o.Format,
-                    (minLon, minLat, maxLon, maxLat), WfsMaxFeatures, cts.Token);
+                var features = await layers.Client.GetFeaturesAsync(
+                    o.Url,
+                    o.Version,
+                    o.AsOgcLayer(),
+                    o.Format,
+                    (minLon, minLat, maxLon, maxLat),
+                    WfsMaxFeatures,
+                    cts.Token);
                 if (cts.IsCancellationRequested)
                 {
                     return;
@@ -546,9 +597,10 @@ namespace GeoMap.App.Views
                 state.Layer.Features = MapLayerFactory.WfsFeatures(features, MapLayerFactory.ColourFor(Math.Max(0, index)));
                 state.Layer.DataHasChanged();
                 state.Loaded = features.Count >= WfsMaxFeatures ? null : extent; // at the limit: reload on every move
-                layers.SetStatus(o.Id, features.Count >= WfsMaxFeatures
+                var status = features.Count >= WfsMaxFeatures
                     ? $"{features.Count} обекта (лимит; приближете за всички)"
-                    : $"{features.Count} обекта");
+                    : $"{features.Count} обекта";
+                layers.SetStatus(o.Id, status);
             }
             catch (OperationCanceledException)
             {
@@ -560,10 +612,13 @@ namespace GeoMap.App.Views
         }
 
         /// <summary>The WFS feature under a tap: points and lines within the tap tolerance, polygons containing it.</summary>
+        /// <param name="world">The tap in Web Mercator.</param>
+        /// <returns>The layer, the feature and its geometry, or null.</returns>
         private (MapOverlay Overlay, Core.Ogc.OgcFeature Feature, NetTopologySuite.Geometries.Geometry Geometry)? WfsFeatureAt(MPoint world)
         {
             var tolerance = TapTolerance * mapControl.Map.Navigator.Viewport.Resolution;
             var here = new NetTopologySuite.Geometries.Point(world.X, world.Y);
+
             // Topmost layer first; within a layer points and lines before the polygons around them.
             foreach (var state in wfs.Values.OrderByDescending(s => overlayLayers.IndexOf(s.Layer)))
             {
@@ -586,6 +641,10 @@ namespace GeoMap.App.Views
         /// <summary>
         /// Shows a WFS feature's attributes and measured size, and offers to stake out its nearest vertex.
         /// </summary>
+        /// <param name="overlay">The WFS layer.</param>
+        /// <param name="feature">The feature.</param>
+        /// <param name="geometry">Its geometry on the map.</param>
+        /// <param name="world">The tap in Web Mercator.</param>
         private async Task ShowWfsFeatureAsync(MapOverlay overlay, Core.Ogc.OgcFeature feature, NetTopologySuite.Geometries.Geometry geometry, MPoint world)
         {
             // Skip empty values and the "*_void" (reason for a missing value) fields INSPIRE services add.
@@ -598,20 +657,20 @@ namespace GeoMap.App.Views
                 lines.Add("(без атрибути)");
             }
 
-            if (Measure(feature) is { } measured)
+            if (Measure(feature) is string measured)
             {
-                lines.Insert(0, measured + "\n");
+                lines.Insert(0, measured + Environment.NewLine);
             }
 
-            var title = feature.Id is { } id ? $"{overlay.Title} · {id}" : overlay.Title;
+            var title = feature.Id is string id ? $"{overlay.Title} · {id}" : overlay.Title;
 
             // The vertex nearest to the tap can be staked out.
-            var nearest = geometry.Coordinates.MinBy(c => (c.X - world.X) * (c.X - world.X) + (c.Y - world.Y) * (c.Y - world.Y))!;
+            var nearest = geometry.Coordinates.MinBy(c => ((c.X - world.X) * (c.X - world.X)) + ((c.Y - world.Y) * (c.Y - world.Y)))!;
             var (lon, lat) = SphericalMercator.ToLonLat(nearest.X, nearest.Y);
             var (gx, gy) = Core.Coordinates.Ccs2005.FromGeographic(lat, lon);
             var stake = geometry is NetTopologySuite.Geometries.Point ? "Трасирай точката" : "Трасирай най-близкия връх";
 
-            if (await DisplayAlertAsync(title, string.Join("\n", lines), stake, "Затвори"))
+            if (await DisplayAlertAsync(title, string.Join(Environment.NewLine, lines), stake, "Затвори"))
             {
                 var name = feature.Attributes.FirstOrDefault(a => a.Key.Contains("name", StringComparison.OrdinalIgnoreCase) && a.Value.Length > 0).Value
                            ?? feature.Id ?? overlay.Title;
@@ -621,6 +680,8 @@ namespace GeoMap.App.Views
         }
 
         /// <summary>Opens the layers page.</summary>
+        /// <param name="sender">The button.</param>
+        /// <param name="e">Not used.</param>
         private void OnLayersClicked(object? sender, EventArgs e)
         {
             Shell.Current.GoToAsync("layers");
@@ -629,12 +690,14 @@ namespace GeoMap.App.Views
         /// <summary>
         /// A map tap: adds a measuring point, adds a vertex or stakes out a point, or shows a WFS feature.
         /// </summary>
+        /// <param name="sender">The map.</param>
+        /// <param name="e">The tap's position.</param>
         private async void OnMapTapped(object? sender, MapEventArgs e)
         {
             if (measure.IsActive)
             {
                 e.Handled = true;
-                if (PointNear(e.WorldPosition) is { } snapped)
+                if (PointNear(e.WorldPosition) is SurveyPoint snapped)
                 {
                     measure.AddSurveyPoint(snapped);
                 }
@@ -656,7 +719,7 @@ namespace GeoMap.App.Views
                 return;
             }
 
-            if (PointNear(e.WorldPosition) is not { } point)
+            if (PointNear(e.WorldPosition) is not SurveyPoint point)
             {
                 if (!drawing.IsActive && WfsFeatureAt(e.WorldPosition) is { } wfs)
                 {
@@ -696,6 +759,8 @@ namespace GeoMap.App.Views
         }
 
         /// <summary>Starts drawing.</summary>
+        /// <param name="sender">The button.</param>
+        /// <param name="e">Not used.</param>
         private void OnDrawClicked(object? sender, EventArgs e)
         {
             drawingViewModel.StartCommand.Execute(null);
@@ -737,6 +802,8 @@ namespace GeoMap.App.Views
         }
 
         /// <summary>Opens the point recording sheet.</summary>
+        /// <param name="sender">The button.</param>
+        /// <param name="e">Not used.</param>
         private async void OnRecordClicked(object? sender, EventArgs e)
         {
             if (projects.Current is null)
@@ -750,6 +817,8 @@ namespace GeoMap.App.Views
         }
 
         /// <summary>Moves the position marker, its accuracy circle and, when following, the map.</summary>
+        /// <param name="sender">The GNSS service.</param>
+        /// <param name="s">The latest epoch.</param>
         private void OnPositionUpdated(object? sender, GnssSnapshot s)
         {
             if (!s.HasPosition)
@@ -791,6 +860,8 @@ namespace GeoMap.App.Views
         }
 
         /// <summary>Switches following the position on or off.</summary>
+        /// <param name="sender">The button.</param>
+        /// <param name="e">Not used.</param>
         private void OnFollowClicked(object? sender, EventArgs e)
         {
             follow = !follow;
@@ -810,6 +881,8 @@ namespace GeoMap.App.Views
         }
 
         /// <summary>Zooms to all project points.</summary>
+        /// <param name="sender">The button.</param>
+        /// <param name="e">Not used.</param>
         private void OnZoomToPointsClicked(object? sender, EventArgs e)
         {
             var points = projects.Points;
@@ -840,12 +913,15 @@ namespace GeoMap.App.Views
             var maxX = xs.Max();
             var minY = ys.Min();
             var maxY = ys.Max();
+
             // At least 50 m across, plus a margin so the edge points are not under the buttons.
             var size = Math.Max(Math.Max(maxX - minX, maxY - minY), 50) * 0.3;
             mapControl.Map.Navigator.ZoomToBox(new MRect(minX - size, minY - size, maxX + size, maxY + size), MBoxFit.Fit);
         }
 
         /// <summary>A WFS layer on the map: its features and which area is loaded.</summary>
+        /// <param name="overlay">The WFS layer.</param>
+        /// <param name="layer">The map layer that draws it.</param>
         private sealed class WfsState(MapOverlay overlay, MemoryLayer layer)
         {
             /// <summary>The layer's settings.</summary>

@@ -1,12 +1,12 @@
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using Microsoft.Data.Sqlite;
-
 namespace GeoMap.Data
 {
+    using System;
+    using System.Collections.Generic;
+    using System.Globalization;
+    using System.IO;
+    using System.Linq;
+    using Microsoft.Data.Sqlite;
+
     /// <summary>
     /// An MBTiles 1.3 file (SQLite): raster tiles in Web Mercator, rows in TMS order (0 at the bottom). All methods take
     /// and return XYZ rows (0 at the top), as map tile URLs do. Used for imported offline maps and as the tile cache, which
@@ -22,6 +22,7 @@ namespace GeoMap.Data
         private readonly bool hasUpdated;
 
         /// <summary>Wraps an open connection and reads the metadata.</summary>
+        /// <param name="c">The open connection.</param>
         private MbTiles(SqliteConnection c)
         {
             this.c = c;
@@ -70,6 +71,9 @@ namespace GeoMap.Data
         }
 
         /// <summary>Opens an existing file. Throws <see cref="InvalidDataException"/> if it is not MBTiles.</summary>
+        /// <param name="path">The file.</param>
+        /// <param name="readOnly">Whether to open it read-only.</param>
+        /// <returns>The tiles.</returns>
         public static MbTiles Open(string path, bool readOnly = false)
         {
             var c = new SqliteConnection(new SqliteConnectionStringBuilder
@@ -103,6 +107,10 @@ namespace GeoMap.Data
         }
 
         /// <summary>Opens the file, creating an empty raster MBTiles (with the "updated" column) if it is not there.</summary>
+        /// <param name="path">The file.</param>
+        /// <param name="name">The name for the metadata.</param>
+        /// <param name="format">The tile format for the metadata, e.g. "png".</param>
+        /// <returns>The tiles.</returns>
         public static MbTiles OpenOrCreate(string path, string name, string format = "png")
         {
             var exists = File.Exists(path);
@@ -138,12 +146,17 @@ namespace GeoMap.Data
         }
 
         /// <summary>The MBTiles (TMS) row of an XYZ row: rows count from the south.</summary>
+        /// <param name="z">The zoom level.</param>
+        /// <param name="y">The XYZ row.</param>
+        /// <returns>The TMS row.</returns>
         public static int TmsRow(int z, int y)
         {
             return (1 << z) - 1 - y;
         }
 
         /// <summary>Sets a metadata value.</summary>
+        /// <param name="key">The name.</param>
+        /// <param name="value">The value.</param>
         public void SetMetadata(string key, string value)
         {
             lock (sync)
@@ -158,12 +171,20 @@ namespace GeoMap.Data
         }
 
         /// <summary>The tile at XYZ (z, x, y); null when missing.</summary>
+        /// <param name="z">The zoom level.</param>
+        /// <param name="x">The column.</param>
+        /// <param name="y">The XYZ row.</param>
+        /// <returns>The tile's bytes, or null.</returns>
         public byte[]? Get(int z, int x, int y)
         {
             return GetWithAge(z, x, y)?.Data;
         }
 
         /// <summary>The tile and when it was stored (null for files without the "updated" column).</summary>
+        /// <param name="z">The zoom level.</param>
+        /// <param name="x">The column.</param>
+        /// <param name="y">The XYZ row.</param>
+        /// <returns>The bytes and the time, or null when the tile is missing.</returns>
         public (byte[] Data, DateTimeOffset? Updated)? GetWithAge(int z, int x, int y)
         {
             lock (sync)
@@ -188,6 +209,10 @@ namespace GeoMap.Data
         }
 
         /// <summary>Whether the tile at XYZ (z, x, y) is stored.</summary>
+        /// <param name="z">The zoom level.</param>
+        /// <param name="x">The column.</param>
+        /// <param name="y">The XYZ row.</param>
+        /// <returns>True when it is stored.</returns>
         public bool Has(int z, int x, int y)
         {
             lock (sync)
@@ -202,6 +227,11 @@ namespace GeoMap.Data
         }
 
         /// <summary>Stores a tile at XYZ (z, x, y), replacing any, and widens the zoom range in the metadata.</summary>
+        /// <param name="z">The zoom level.</param>
+        /// <param name="x">The column.</param>
+        /// <param name="y">The XYZ row.</param>
+        /// <param name="data">The image bytes.</param>
+        /// <param name="now">The time to store with it; the current time when null.</param>
         public void Put(int z, int x, int y, byte[] data, DateTimeOffset? now = null)
         {
             lock (sync)
@@ -226,6 +256,9 @@ namespace GeoMap.Data
         }
 
         /// <summary>Deletes the tile at XYZ (z, x, y).</summary>
+        /// <param name="z">The zoom level.</param>
+        /// <param name="x">The column.</param>
+        /// <param name="y">The XYZ row.</param>
         public void Remove(int z, int x, int y)
         {
             lock (sync)
@@ -240,6 +273,7 @@ namespace GeoMap.Data
         }
 
         /// <summary>The number of tiles and their total size in bytes.</summary>
+        /// <returns>The count and the size.</returns>
         public (long Tiles, long Bytes) Stats()
         {
             lock (sync)
@@ -253,6 +287,8 @@ namespace GeoMap.Data
         }
 
         /// <summary>Deletes the oldest tiles until at most <paramref name="maxBytes"/> remain. Needs the "updated" column.</summary>
+        /// <param name="maxBytes">The size to keep, bytes.</param>
+        /// <returns>The number of tiles deleted.</returns>
         public long Prune(long maxBytes)
         {
             if (!hasUpdated)
@@ -344,12 +380,15 @@ namespace GeoMap.Data
         }
 
         /// <summary>An integer from metadata text; null when missing or invalid.</summary>
+        /// <param name="s">The text, if any.</param>
+        /// <returns>The number, or null.</returns>
         private static int? Int(string? s)
         {
             return int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : null;
         }
 
         /// <summary>Widens minzoom/maxzoom in the metadata to include <paramref name="z"/>.</summary>
+        /// <param name="z">The zoom level of a new tile.</param>
         private void UpdateZoomRange(int z)
         {
             var min = MinZoom;
@@ -366,6 +405,7 @@ namespace GeoMap.Data
         }
 
         /// <summary>Reads the metadata table.</summary>
+        /// <returns>The values by name.</returns>
         private Dictionary<string, string> ReadMetadata()
         {
             var d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -384,6 +424,9 @@ namespace GeoMap.Data
         }
 
         /// <summary>Runs SQL that returns one value of type <typeparamref name="T"/>.</summary>
+        /// <typeparam name="T">The type of the value.</typeparam>
+        /// <param name="sql">The SQL.</param>
+        /// <returns>The value.</returns>
         private T Scalar<T>(string sql)
         {
             using var cmd = c.CreateCommand();

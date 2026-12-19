@@ -1,7 +1,7 @@
-using System;
-
 namespace GeoMap.Core.Coordinates
 {
+    using System;
+
     /// <summary>
     /// Bulgarian Coordinate System 2005: BGS2005 / CCS2005, EPSG:7801.
     /// Datum BGS2005 (an ETRS89 realization, GRS80 ellipsoid); projection Lambert Conformal Conic 2SP.
@@ -31,6 +31,9 @@ namespace GeoMap.Core.Coordinates
             falseNorthing: 4725824.3591);
 
         /// <summary>BGS2005 geographic (degrees) → CCS2005 X (northing) and Y (easting), metres.</summary>
+        /// <param name="latitude">The latitude, degrees.</param>
+        /// <param name="longitude">The longitude, degrees.</param>
+        /// <returns>X (northing) and Y (easting), metres.</returns>
         public static (double X, double Y) FromGeographic(double latitude, double longitude)
         {
             var (e, n) = Projection.Forward(latitude, longitude);
@@ -41,6 +44,9 @@ namespace GeoMap.Core.Coordinates
         /// Grid azimuth of true north at a point, degrees (clockwise from grid north). Add it to a true heading
         /// (GNSS course or HDT) to get a grid heading. Computed from the projection itself, so the sign is right by construction.
         /// </summary>
+        /// <param name="latitude">The latitude, degrees.</param>
+        /// <param name="longitude">The longitude, degrees.</param>
+        /// <returns>The grid azimuth of true north, degrees.</returns>
         public static double TrueNorthGridAzimuth(double latitude, double longitude)
         {
             const double step = 1e-5; // about 1 m
@@ -50,6 +56,9 @@ namespace GeoMap.Core.Coordinates
         }
 
         /// <summary>CCS2005 X (northing), Y (easting) → BGS2005 geographic (degrees).</summary>
+        /// <param name="x">X (northing), metres.</param>
+        /// <param name="y">Y (easting), metres.</param>
+        /// <returns>The latitude and longitude, degrees.</returns>
         public static (double Latitude, double Longitude) ToGeographic(double x, double y)
         {
             return Projection.Inverse(y, x);

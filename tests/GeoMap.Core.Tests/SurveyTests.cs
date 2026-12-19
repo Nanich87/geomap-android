@@ -1,13 +1,13 @@
-using System;
-using System.IO;
-using GeoMap.Core.Coordinates;
-using GeoMap.Core.Gnss;
-using GeoMap.Core.Survey;
-using GeoMap.Data;
-using Xunit;
-
 namespace GeoMap.Core.Tests
 {
+    using System;
+    using System.IO;
+    using GeoMap.Core.Coordinates;
+    using GeoMap.Core.Gnss;
+    using GeoMap.Core.Survey;
+    using GeoMap.Data;
+    using Xunit;
+
     public class SurveyTests
     {
         [Fact]
@@ -169,7 +169,7 @@ namespace GeoMap.Core.Tests
         public void Opening_a_non_geopackage_fails()
         {
             var path = Path.Combine(Path.GetTempPath(), $"geomap-test-{Guid.NewGuid():N}.gpkg");
-            File.WriteAllText(path, "");
+            File.WriteAllText(path, string.Empty);
             try
             {
                 Assert.ThrowsAny<Exception>(() => GeoPackageProject.Open(path));

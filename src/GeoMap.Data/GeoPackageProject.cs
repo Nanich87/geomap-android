@@ -1,15 +1,15 @@
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
-using System.Linq;
-using GeoMap.Core.Calibration;
-using GeoMap.Core.Gnss;
-using GeoMap.Core.Survey;
-using Microsoft.Data.Sqlite;
-
 namespace GeoMap.Data
 {
+    using System;
+    using System.Collections.Generic;
+    using System.Globalization;
+    using System.IO;
+    using System.Linq;
+    using GeoMap.Core.Calibration;
+    using GeoMap.Core.Gnss;
+    using GeoMap.Core.Survey;
+    using Microsoft.Data.Sqlite;
+
     /// <summary>
     /// A survey project stored as one GeoPackage file (OGC GeoPackage 1.4). It opens directly in QGIS, ArcGIS and GDAL.
     ///
@@ -42,6 +42,7 @@ namespace GeoMap.Data
         private readonly string connectionString;
 
         /// <summary>Wraps an existing file; use <see cref="Create"/> or <see cref="Open"/>.</summary>
+        /// <param name="path">The project file.</param>
         private GeoPackageProject(string path)
         {
             FilePath = path;
@@ -60,6 +61,9 @@ namespace GeoMap.Data
         public string Name => GetSetting("name") ?? Path.GetFileNameWithoutExtension(FilePath);
 
         /// <summary>Creates a new project file. Fails if the file exists.</summary>
+        /// <param name="path">The file to create.</param>
+        /// <param name="name">The project's name.</param>
+        /// <returns>The new project.</returns>
         public static GeoPackageProject Create(string path, string name)
         {
             if (File.Exists(path))
@@ -86,6 +90,8 @@ namespace GeoMap.Data
         }
 
         /// <summary>Opens an existing project and checks that it is a GeoMap GeoPackage.</summary>
+        /// <param name="path">The project file.</param>
+        /// <returns>The project.</returns>
         public static GeoPackageProject Open(string path)
         {
             if (!File.Exists(path))
@@ -111,6 +117,8 @@ namespace GeoMap.Data
         }
 
         /// <summary>A project setting; null when not set.</summary>
+        /// <param name="key">The setting's name.</param>
+        /// <returns>The value, or null.</returns>
         public string? GetSetting(string key)
         {
             using var c = Connect();
@@ -121,6 +129,8 @@ namespace GeoMap.Data
         }
 
         /// <summary>Sets a project setting; null removes it.</summary>
+        /// <param name="key">The setting's name.</param>
+        /// <param name="value">The value, or null to remove it.</param>
         public void SetSetting(string key, string? value)
         {
             using var c = Connect();
@@ -132,6 +142,7 @@ namespace GeoMap.Data
         }
 
         /// <summary>The number of recorded points.</summary>
+        /// <returns>The number of points.</returns>
         public int CountPoints()
         {
             using var c = Connect();
@@ -139,6 +150,8 @@ namespace GeoMap.Data
         }
 
         /// <summary>Whether a point with this name exists (names are unique in a project).</summary>
+        /// <param name="name">The name.</param>
+        /// <returns>True when it is taken.</returns>
         public bool PointNameExists(string name)
         {
             using var c = Connect();
@@ -149,6 +162,7 @@ namespace GeoMap.Data
         }
 
         /// <summary>Name of the most recently added point, for automatic numbering.</summary>
+        /// <returns>The name, or null when there are no points.</returns>
         public string? LastPointName()
         {
             using var c = Connect();
@@ -156,6 +170,8 @@ namespace GeoMap.Data
         }
 
         /// <summary>Adds a point and returns it with its id.</summary>
+        /// <param name="p">The point; its ID is ignored.</param>
+        /// <returns>The point with its new ID.</returns>
         public SurveyPoint AddPoint(SurveyPoint p)
         {
             using var c = Connect();
@@ -206,6 +222,8 @@ namespace GeoMap.Data
         }
 
         /// <summary>Deletes a point. Throws if a line or polygon uses it: delete those first.</summary>
+        /// <param name="id">The point's ID.</param>
+        /// <returns>True when it was deleted; false when it does not exist.</returns>
         public bool DeletePoint(long id)
         {
             if (FeaturesUsingPoint(id) is { Count: > 0 } users)
@@ -226,6 +244,7 @@ namespace GeoMap.Data
         }
 
         /// <summary>All points, in recording order.</summary>
+        /// <returns>The points.</returns>
         public IReadOnlyList<SurveyPoint> GetPoints()
         {
             using var c = Connect();
@@ -276,6 +295,9 @@ namespace GeoMap.Data
         /// Adds a line or polygon. <paramref name="vertices"/> are the points named in <see cref="SurveyFeature.PointIds"/>,
         /// in the same order; the geometry and the plane lengths and area are computed from them in CCS2005.
         /// </summary>
+        /// <param name="f">The line or polygon; its ID is ignored.</param>
+        /// <param name="vertices">The vertex points in order.</param>
+        /// <returns>The feature with its new ID.</returns>
         public SurveyFeature AddFeature(SurveyFeature f, IReadOnlyList<SurveyPoint> vertices)
         {
             if (!f.IsComplete)
@@ -289,6 +311,7 @@ namespace GeoMap.Data
             }
 
             var polygon = f.Kind == FeatureKind.Polygon;
+
             // Geometry x = easting (Y), y = northing (X).
             var geomVertices = vertices.Select(v => (v.Y, v.X, v.H)).ToList();
             var plane = vertices.Select(v => (v.X, v.Y)).ToList();
@@ -312,9 +335,10 @@ namespace GeoMap.Data
               VALUES ($geom, $name, $code, $description, $ids, $n, $len, $len3d, $created);
               SELECT last_insert_rowid();
               """;
-            cmd.Parameters.AddWithValue("$geom", polygon
+            var geometry = polygon
                 ? GeoPackageGeometry.Polygon(SrsCcs2005, geomVertices)
-                : GeoPackageGeometry.LineString(SrsCcs2005, geomVertices));
+                : GeoPackageGeometry.LineString(SrsCcs2005, geomVertices);
+            cmd.Parameters.AddWithValue("$geom", geometry);
             cmd.Parameters.AddWithValue("$name", f.Name);
             Add(cmd, "$code", f.Code);
             Add(cmd, "$description", f.Description);
@@ -335,6 +359,11 @@ namespace GeoMap.Data
         }
 
         /// <summary>Changes a line's or polygon's name, code and description.</summary>
+        /// <param name="kind">Line or polygon.</param>
+        /// <param name="id">The feature's ID.</param>
+        /// <param name="name">The new name.</param>
+        /// <param name="code">The new code, if any.</param>
+        /// <param name="description">The new description, if any.</param>
         public void UpdateFeatureAttributes(FeatureKind kind, long id, string name, string? code, string? description)
         {
             using var c = Connect();
@@ -348,6 +377,9 @@ namespace GeoMap.Data
         }
 
         /// <summary>Deletes a line or polygon and its vertex list; false when it does not exist.</summary>
+        /// <param name="kind">Line or polygon.</param>
+        /// <param name="id">The feature's ID.</param>
+        /// <returns>True when it was deleted.</returns>
         public bool DeleteFeature(FeatureKind kind, long id)
         {
             using var c = Connect();
@@ -364,6 +396,7 @@ namespace GeoMap.Data
         }
 
         /// <summary>All lines and polygons with their vertex ids.</summary>
+        /// <returns>The lines and polygons.</returns>
         public IReadOnlyList<SurveyFeature> GetFeatures()
         {
             using var c = Connect();
@@ -393,6 +426,8 @@ namespace GeoMap.Data
         }
 
         /// <summary>Names of the lines and polygons that use a point as a vertex.</summary>
+        /// <param name="pointId">The point's ID.</param>
+        /// <returns>The names; empty when none uses it.</returns>
         public IReadOnlyList<string> FeaturesUsingPoint(long pointId)
         {
             using var c = Connect();
@@ -413,6 +448,8 @@ namespace GeoMap.Data
         }
 
         /// <summary>Name of the most recent line or polygon, for naming the next one.</summary>
+        /// <param name="kind">Line or polygon.</param>
+        /// <returns>The name, or null when there are none.</returns>
         public string? LastFeatureName(FeatureKind kind)
         {
             using var c = Connect();
@@ -420,6 +457,7 @@ namespace GeoMap.Data
         }
 
         /// <summary>All calibration control points.</summary>
+        /// <returns>The control points.</returns>
         public IReadOnlyList<ControlPoint> GetControlPoints()
         {
             using var c = Connect();
@@ -451,6 +489,8 @@ namespace GeoMap.Data
         }
 
         /// <summary>Adds (Id 0) or updates a control point; returns it with its id.</summary>
+        /// <param name="p">The control point.</param>
+        /// <returns>The control point with its ID.</returns>
         public ControlPoint SaveControlPoint(ControlPoint p)
         {
             using var c = Connect();
@@ -488,6 +528,8 @@ namespace GeoMap.Data
         }
 
         /// <summary>Deletes a control point; false when it does not exist.</summary>
+        /// <param name="id">The control point's ID.</param>
+        /// <returns>True when it was deleted.</returns>
         public bool DeleteControlPoint(long id)
         {
             using var c = Connect();
@@ -498,12 +540,17 @@ namespace GeoMap.Data
         }
 
         /// <summary>The feature table of a kind.</summary>
+        /// <param name="kind">Line or polygon.</param>
+        /// <returns>The table's name.</returns>
         private static string TableFor(FeatureKind kind)
         {
             return kind == FeatureKind.Polygon ? PolygonsTable : LinesTable;
         }
 
         /// <summary>Updates a feature table's extent in gpkg_contents.</summary>
+        /// <param name="c">The open connection.</param>
+        /// <param name="tx">The transaction to run in.</param>
+        /// <param name="table">The feature table.</param>
         private static void UpdateFeatureExtent(SqliteConnection c, SqliteTransaction tx, string table)
         {
             double minX = double.MaxValue, maxX = double.MinValue, minY = double.MaxValue, maxY = double.MinValue;
@@ -542,40 +589,48 @@ namespace GeoMap.Data
         }
 
         /// <summary>Creates the GeoPackage system tables, the CCS2005 SRS and the points table.</summary>
+        /// <param name="c">The open connection to the new file.</param>
         private static void CreateSchema(SqliteConnection c)
         {
-            Exec(c, """
-            CREATE TABLE gpkg_spatial_ref_sys (
-                srs_name TEXT NOT NULL,
-                srs_id INTEGER PRIMARY KEY,
-                organization TEXT NOT NULL,
-                organization_coordsys_id INTEGER NOT NULL,
-                definition TEXT NOT NULL,
-                description TEXT)
-            """);
-            Exec(c, """
-            CREATE TABLE gpkg_contents (
-                table_name TEXT NOT NULL PRIMARY KEY,
-                data_type TEXT NOT NULL,
-                identifier TEXT UNIQUE,
-                description TEXT DEFAULT '',
-                last_change DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
-                min_x DOUBLE, min_y DOUBLE, max_x DOUBLE, max_y DOUBLE,
-                srs_id INTEGER,
-                CONSTRAINT fk_gc_r_srs_id FOREIGN KEY (srs_id) REFERENCES gpkg_spatial_ref_sys(srs_id))
-            """);
-            Exec(c, """
-            CREATE TABLE gpkg_geometry_columns (
-                table_name TEXT NOT NULL,
-                column_name TEXT NOT NULL,
-                geometry_type_name TEXT NOT NULL,
-                srs_id INTEGER NOT NULL,
-                z TINYINT NOT NULL,
-                m TINYINT NOT NULL,
-                CONSTRAINT pk_geom_cols PRIMARY KEY (table_name, column_name),
-                CONSTRAINT fk_gc_tn FOREIGN KEY (table_name) REFERENCES gpkg_contents(table_name),
-                CONSTRAINT fk_gc_srs FOREIGN KEY (srs_id) REFERENCES gpkg_spatial_ref_sys(srs_id))
-            """);
+            string[] systemTables =
+            [
+                """
+                    CREATE TABLE gpkg_spatial_ref_sys (
+                        srs_name TEXT NOT NULL,
+                        srs_id INTEGER PRIMARY KEY,
+                        organization TEXT NOT NULL,
+                        organization_coordsys_id INTEGER NOT NULL,
+                        definition TEXT NOT NULL,
+                        description TEXT)
+                    """,
+                """
+                    CREATE TABLE gpkg_contents (
+                        table_name TEXT NOT NULL PRIMARY KEY,
+                        data_type TEXT NOT NULL,
+                        identifier TEXT UNIQUE,
+                        description TEXT DEFAULT '',
+                        last_change DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+                        min_x DOUBLE, min_y DOUBLE, max_x DOUBLE, max_y DOUBLE,
+                        srs_id INTEGER,
+                        CONSTRAINT fk_gc_r_srs_id FOREIGN KEY (srs_id) REFERENCES gpkg_spatial_ref_sys(srs_id))
+                    """,
+                """
+                    CREATE TABLE gpkg_geometry_columns (
+                        table_name TEXT NOT NULL,
+                        column_name TEXT NOT NULL,
+                        geometry_type_name TEXT NOT NULL,
+                        srs_id INTEGER NOT NULL,
+                        z TINYINT NOT NULL,
+                        m TINYINT NOT NULL,
+                        CONSTRAINT pk_geom_cols PRIMARY KEY (table_name, column_name),
+                        CONSTRAINT fk_gc_tn FOREIGN KEY (table_name) REFERENCES gpkg_contents(table_name),
+                        CONSTRAINT fk_gc_srs FOREIGN KEY (srs_id) REFERENCES gpkg_spatial_ref_sys(srs_id))
+                    """,
+            ];
+            foreach (var sql in systemTables)
+            {
+                Exec(c, sql);
+            }
 
             // Rows the specification requires, plus CCS2005.
             InsertSrs(c, "Undefined cartesian SRS", -1, "NONE", -1, "undefined", "undefined cartesian coordinate reference system");
@@ -583,76 +638,76 @@ namespace GeoMap.Data
             InsertSrs(c, "WGS 84 geodetic", 4326, "EPSG", 4326, Wgs84Wkt, "longitude/latitude coordinates in decimal degrees on the WGS 84 spheroid");
             InsertSrs(c, "BGS2005 / CCS2005", SrsCcs2005, "EPSG", SrsCcs2005, Ccs2005Wkt, "Bulgarian Coordinate System 2005");
 
-            Exec(c, $"""
-            CREATE TABLE {PointsTable} (
-                fid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                geom POINT,
-                name TEXT NOT NULL,
-                code TEXT,
-                description TEXT,
-                x DOUBLE NOT NULL,
-                y DOUBLE NOT NULL,
-                h DOUBLE,
-                lat DOUBLE NOT NULL,
-                lon DOUBLE NOT NULL,
-                ell_h DOUBLE,
-                antenna_height DOUBLE NOT NULL,
-                fix_quality INTEGER NOT NULL,
-                fix TEXT NOT NULL,
-                satellites INTEGER,
-                hdop DOUBLE,
-                pdop DOUBLE,
-                h_acc DOUBLE,
-                v_acc DOUBLE,
-                sd_x DOUBLE,
-                sd_y DOUBLE,
-                sd_h DOUBLE,
-                epochs INTEGER NOT NULL,
-                started_utc TEXT NOT NULL,
-                ended_utc TEXT NOT NULL,
-                receiver TEXT)
-            """);
-            Exec(c, $"""
-            INSERT INTO gpkg_contents (table_name, data_type, identifier, description, srs_id)
-            VALUES ('{PointsTable}', 'features', 'Точки', 'Измерени точки (GeoMap)', {SrsCcs2005})
-            """);
-            Exec(c, $"""
-            INSERT INTO gpkg_geometry_columns (table_name, column_name, geometry_type_name, srs_id, z, m)
-            VALUES ('{PointsTable}', 'geom', 'POINT', {SrsCcs2005}, 1, 0)
-            """);
-
-            Exec(c, $"""
-            CREATE TABLE {SettingsTable} (
-                key TEXT PRIMARY KEY NOT NULL,
-                value TEXT)
-            """);
-            Exec(c, $"""
-            INSERT INTO gpkg_contents (table_name, data_type, identifier, description)
-            VALUES ('{SettingsTable}', 'attributes', 'Настройки', 'Настройки на проекта (GeoMap)')
-            """);
+            string[] projectTables =
+            [
+                $"""
+                    CREATE TABLE {PointsTable} (
+                        fid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        geom POINT,
+                        name TEXT NOT NULL,
+                        code TEXT,
+                        description TEXT,
+                        x DOUBLE NOT NULL,
+                        y DOUBLE NOT NULL,
+                        h DOUBLE,
+                        lat DOUBLE NOT NULL,
+                        lon DOUBLE NOT NULL,
+                        ell_h DOUBLE,
+                        antenna_height DOUBLE NOT NULL,
+                        fix_quality INTEGER NOT NULL,
+                        fix TEXT NOT NULL,
+                        satellites INTEGER,
+                        hdop DOUBLE,
+                        pdop DOUBLE,
+                        h_acc DOUBLE,
+                        v_acc DOUBLE,
+                        sd_x DOUBLE,
+                        sd_y DOUBLE,
+                        sd_h DOUBLE,
+                        epochs INTEGER NOT NULL,
+                        started_utc TEXT NOT NULL,
+                        ended_utc TEXT NOT NULL,
+                        receiver TEXT)
+                    """,
+                $"""
+                    INSERT INTO gpkg_contents (table_name, data_type, identifier, description, srs_id)
+                    VALUES ('{PointsTable}', 'features', 'Точки', 'Измерени точки (GeoMap)', {SrsCcs2005})
+                    """,
+                $"""
+                    INSERT INTO gpkg_geometry_columns (table_name, column_name, geometry_type_name, srs_id, z, m)
+                    VALUES ('{PointsTable}', 'geom', 'POINT', {SrsCcs2005}, 1, 0)
+                    """,
+                $"""
+                    CREATE TABLE {SettingsTable} (
+                        key TEXT PRIMARY KEY NOT NULL,
+                        value TEXT)
+                    """,
+                $"""
+                    INSERT INTO gpkg_contents (table_name, data_type, identifier, description)
+                    VALUES ('{SettingsTable}', 'attributes', 'Настройки', 'Настройки на проекта (GeoMap)')
+                    """,
+            ];
+            foreach (var sql in projectTables)
+            {
+                Exec(c, sql);
+            }
 
             CreateControlPointsTable(c, null);
             CreateFeatureTables(c, null);
         }
 
         /// <summary>Brings files made by earlier versions up to date. Each step must be safe to run again.</summary>
+        /// <param name="c">The open connection.</param>
         private static void Migrate(SqliteConnection c)
         {
-            bool Exists(string table)
-            {
-                return Convert.ToInt64(
-                Scalar(c, $"SELECT count(*) FROM sqlite_master WHERE type='table' AND name='{table}'"),
-                CultureInfo.InvariantCulture) > 0;
-            }
-
-            if (!Exists(ControlPointsTable))
+            if (!TableExists(c, ControlPointsTable))
             {
                 using var tx = c.BeginTransaction();
                 CreateControlPointsTable(c, tx);
                 tx.Commit();
             }
 
-            if (!Exists(LinesTable))
+            if (!TableExists(c, LinesTable))
             {
                 using var tx = c.BeginTransaction();
                 CreateFeatureTables(c, tx);
@@ -660,7 +715,19 @@ namespace GeoMap.Data
             }
         }
 
+        /// <summary>Whether the file has a table with this name.</summary>
+        /// <param name="c">The open connection.</param>
+        /// <param name="table">The table name.</param>
+        /// <returns>True when the table exists.</returns>
+        private static bool TableExists(SqliteConnection c, string table)
+        {
+            var count = Scalar(c, $"SELECT count(*) FROM sqlite_master WHERE type='table' AND name='{table}'");
+            return Convert.ToInt64(count, CultureInfo.InvariantCulture) > 0;
+        }
+
         /// <summary>Creates the line and polygon tables (also when an older project is opened).</summary>
+        /// <param name="c">The open connection.</param>
+        /// <param name="tx">The transaction to run in, if any.</param>
         private static void CreateFeatureTables(SqliteConnection c, SqliteTransaction? tx)
         {
             string[] statements =
@@ -682,6 +749,7 @@ namespace GeoMap.Data
             INSERT INTO gpkg_contents (table_name, data_type, identifier, description, srs_id)
             VALUES ('{LinesTable}', 'features', 'Линии', 'Линии (GeoMap): върхове = точки (point_ids), дължини в КС 2005, m', {SrsCcs2005})
             """,
+
                 // z = 2: Z optional (a vertex without a height makes the geometry 2D).
                 $"""
             INSERT INTO gpkg_geometry_columns (table_name, column_name, geometry_type_name, srs_id, z, m)
@@ -724,6 +792,8 @@ namespace GeoMap.Data
         }
 
         /// <summary>Creates the control points table (also when an older project is opened).</summary>
+        /// <param name="c">The open connection.</param>
+        /// <param name="tx">The transaction to run in, if any.</param>
         private static void CreateControlPointsTable(SqliteConnection c, SqliteTransaction? tx)
         {
             string[] statements =
@@ -750,6 +820,7 @@ namespace GeoMap.Data
             foreach (var sql in statements)
             {
                 using var cmd = c.CreateCommand();
+
                 // Leave it unset when null: the command then joins the connection's open transaction (Create).
                 if (tx is not null)
                 {
@@ -762,10 +833,13 @@ namespace GeoMap.Data
         }
 
         /// <summary>Updates the points table's extent in gpkg_contents.</summary>
+        /// <param name="c">The open connection.</param>
+        /// <param name="tx">The transaction to run in.</param>
         private static void UpdateExtent(SqliteConnection c, SqliteTransaction tx)
         {
             using var cmd = c.CreateCommand();
             cmd.Transaction = tx;
+
             // Geometry x = easting = column y; geometry y = northing = column x.
             cmd.CommandText = $"""
             UPDATE gpkg_contents SET
@@ -780,6 +854,13 @@ namespace GeoMap.Data
         }
 
         /// <summary>Adds a spatial reference system to gpkg_spatial_ref_sys.</summary>
+        /// <param name="c">The open connection.</param>
+        /// <param name="name">The SRS name.</param>
+        /// <param name="id">The SRS ID in the file.</param>
+        /// <param name="org">The authority, e.g. "EPSG".</param>
+        /// <param name="orgId">The authority's code.</param>
+        /// <param name="definition">The WKT definition.</param>
+        /// <param name="description">A description.</param>
         private static void InsertSrs(SqliteConnection c, string name, int id, string org, int orgId, string definition, string description)
         {
             using var cmd = c.CreateCommand();
@@ -797,6 +878,8 @@ namespace GeoMap.Data
         }
 
         /// <summary>Runs SQL without a result.</summary>
+        /// <param name="c">The open connection.</param>
+        /// <param name="sql">The SQL.</param>
         private static void Exec(SqliteConnection c, string sql)
         {
             using var cmd = c.CreateCommand();
@@ -805,6 +888,9 @@ namespace GeoMap.Data
         }
 
         /// <summary>Runs SQL that returns one value.</summary>
+        /// <param name="c">The open connection.</param>
+        /// <param name="sql">The SQL.</param>
+        /// <returns>The value, or null.</returns>
         private static object? Scalar(SqliteConnection c, string sql)
         {
             using var cmd = c.CreateCommand();
@@ -813,24 +899,33 @@ namespace GeoMap.Data
         }
 
         /// <summary>Adds a parameter; null becomes SQL NULL.</summary>
+        /// <param name="cmd">The command.</param>
+        /// <param name="name">The parameter's name, e.g. "$code".</param>
+        /// <param name="value">The value, or null.</param>
         private static void Add(SqliteCommand cmd, string name, object? value)
         {
             cmd.Parameters.AddWithValue(name, value ?? DBNull.Value);
         }
 
         /// <summary>A nullable REAL column.</summary>
+        /// <param name="r">The reader.</param>
+        /// <param name="i">The column's index.</param>
+        /// <returns>The value, or null.</returns>
         private static double? NullableDouble(SqliteDataReader r, int i)
         {
             return r.IsDBNull(i) ? null : r.GetDouble(i);
         }
 
         /// <summary>A time as ISO 8601 UTC with milliseconds, the GeoPackage format.</summary>
+        /// <param name="t">The time.</param>
+        /// <returns>The text, e.g. "2026-12-19T10:15:30.123Z".</returns>
         private static string FormatTime(DateTimeOffset t)
         {
             return t.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
         }
 
         /// <summary>Opens a new connection to the file.</summary>
+        /// <returns>The open connection.</returns>
         private SqliteConnection Connect()
         {
             var c = new SqliteConnection(connectionString);

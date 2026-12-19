@@ -1,8 +1,8 @@
-using System;
-using GeoMap.Core.Gnss;
-
 namespace GeoMap.Core.Survey
 {
+    using System;
+    using GeoMap.Core.Gnss;
+
     /// <summary>
     /// A measured point as stored in a project.
     /// <see cref="X"/>/<see cref="Y"/> are CCS2005 northing/easting; <see cref="H"/> is the receiver's MSL height

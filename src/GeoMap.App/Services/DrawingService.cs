@@ -1,12 +1,12 @@
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
-using GeoMap.Core.Survey;
-using Microsoft.Maui.Storage;
-
 namespace GeoMap.App.Services
 {
+    using System;
+    using System.Collections.Generic;
+    using System.Globalization;
+    using System.Linq;
+    using GeoMap.Core.Survey;
+    using Microsoft.Maui.Storage;
+
     /// <summary>
     /// The line or polygon being surveyed. Every point recorded while it is active becomes its next vertex; existing
     /// points are added by tapping them on the map. The draft is kept in preferences, so it survives the app being closed.
@@ -24,6 +24,8 @@ namespace GeoMap.App.Services
         /// <summary>
         /// Creates the service, restores an unfinished drawing and follows project and point changes.
         /// </summary>
+        /// <param name="projects">The projects, where drawings are saved.</param>
+        /// <param name="calibration">The calibration, for measuring in the local system.</param>
         public DrawingService(ProjectService projects, CalibrationService calibration)
         {
             this.projects = projects;
@@ -58,9 +60,10 @@ namespace GeoMap.App.Services
             vertices.Select(projects.FindPoint).OfType<SurveyPoint>().ToList();
 
         /// <summary>Whether there are enough vertices to save the feature.</summary>
-        public bool CanFinish => Kind is { } k && vertices.Count >= SurveyFeature.MinimumVertices(k);
+        public bool CanFinish => Kind is FeatureKind k && vertices.Count >= SurveyFeature.MinimumVertices(k);
 
         /// <summary>Starts drawing a line or polygon in the open project.</summary>
+        /// <param name="kind">Line or polygon.</param>
         public void Start(FeatureKind kind)
         {
             if (projects.Current is null)
@@ -75,6 +78,8 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Adds a vertex. The same point twice in a row is ignored (a double tap).</summary>
+        /// <param name="p">The project point to add.</param>
+        /// <returns>False when the point was ignored.</returns>
         public bool AddVertex(SurveyPoint p)
         {
             if (!IsActive || (vertices.Count > 0 && vertices[^1] == p.Id))
@@ -109,9 +114,13 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Saves the drawing as a feature of the project and stops drawing.</summary>
+        /// <param name="name">The feature's name.</param>
+        /// <param name="code">The feature's code, if any.</param>
+        /// <param name="description">The feature's description, if any.</param>
+        /// <returns>The saved feature.</returns>
         public SurveyFeature Finish(string name, string? code, string? description)
         {
-            if (Kind is not { } kind || !CanFinish)
+            if (Kind is not FeatureKind kind || !CanFinish)
             {
                 throw new InvalidOperationException("Няма достатъчно върхове.");
             }
@@ -129,6 +138,8 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Vertices in the working plane: local when a calibration is applied, otherwise CCS2005.</summary>
+        /// <param name="points">The vertex points.</param>
+        /// <returns>The X, Y and H of each vertex.</returns>
         public IReadOnlyList<(double X, double Y)> PlaneVertices(IEnumerable<SurveyPoint> points)
         {
             return points.Select(p => calibration.ToLocal(p.X, p.Y) ?? (p.X, p.Y)).ToList();
@@ -138,6 +149,7 @@ namespace GeoMap.App.Services
         /// Length (perimeter for a polygon), area and whether the outline crosses itself, in the local system when
         /// calibrated.
         /// </summary>
+        /// <returns>The length in metres, the area in square metres (null for a line) and whether the polygon crosses itself.</returns>
         public (double Length, double? Area, bool SelfIntersecting) Measure()
         {
             var plane = PlaneVertices(Vertices);
@@ -166,7 +178,7 @@ namespace GeoMap.App.Services
         /// <summary>Keeps the drawing in the preferences, so it survives an app restart.</summary>
         private void SaveDraft()
         {
-            if (Kind is { } k && draftProject is { } project)
+            if (Kind is FeatureKind k && draftProject is string project)
             {
                 Preferences.Default.Set(DraftKey, $"{project}|{(int)k}|{string.Join(",", vertices.Select(i => i.ToString(CultureInfo.InvariantCulture)))}");
             }
@@ -184,7 +196,7 @@ namespace GeoMap.App.Services
             Kind = null;
             draftProject = null;
             vertices.Clear();
-            var draft = Preferences.Default.Get(DraftKey, "");
+            var draft = Preferences.Default.Get(DraftKey, string.Empty);
             var parts = draft.Split('|');
             if (parts.Length == 3 && projects.Current?.FilePath == parts[0] && int.TryParse(parts[1], out var kind))
             {

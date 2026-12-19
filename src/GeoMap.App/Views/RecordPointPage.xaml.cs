@@ -1,14 +1,15 @@
-using GeoMap.App.ViewModels;
-using Microsoft.Maui.Controls;
-
 namespace GeoMap.App.Views
 {
+    using GeoMap.App.ViewModels;
+    using Microsoft.Maui.Controls;
+
     /// <summary>The sheet for recording a point.</summary>
     public partial class RecordPointPage : ContentPage
     {
         private readonly RecordPointViewModel viewModel;
 
         /// <summary>Creates the sheet and closes it when the view model asks.</summary>
+        /// <param name="viewModel">The sheet's view model.</param>
         public RecordPointPage(RecordPointViewModel viewModel)
         {
             InitializeComponent();

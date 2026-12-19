@@ -1,8 +1,8 @@
-using System;
-using Microsoft.Maui.Graphics;
-
 namespace GeoMap.App.Views
 {
+    using System;
+    using Microsoft.Maui.Graphics;
+
     /// <summary>
     /// Direction arrow for stakeout. <see cref="Angle"/> is where the target is, clockwise from the top of the screen:
     /// relative to the walking direction when a heading is known, otherwise relative to north.
@@ -20,11 +20,13 @@ namespace GeoMap.App.Views
         public Color Colour { get; set; } = Color.FromArgb("#1B5E20");
 
         /// <summary>Draws the arrow, or a circle on target.</summary>
+        /// <param name="canvas">Where to draw.</param>
+        /// <param name="rect">The area to draw in.</param>
         public void Draw(ICanvas canvas, RectF rect)
         {
             var cx = rect.Center.X;
             var cy = rect.Center.Y;
-            var r = Math.Min(rect.Width, rect.Height) / 2 - 6;
+            var r = (Math.Min(rect.Width, rect.Height) / 2) - 6;
 
             canvas.StrokeColor = Color.FromArgb("#80868B");
             canvas.StrokeSize = 2;
@@ -41,7 +43,7 @@ namespace GeoMap.App.Views
                 return;
             }
 
-            if (Angle is not { } a)
+            if (Angle is not double a)
             {
                 return;
             }

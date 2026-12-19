@@ -1,18 +1,10 @@
-using System;
-using System.Threading;
-using System.Threading.Tasks;
-using GeoMap.Core.Gnss;
-using Microsoft.Extensions.Logging;
-
 namespace GeoMap.App.Services
 {
-    /// <summary>The state of the Bluetooth link to the receiver.</summary>
-    public enum ConnectionState
-    {
-        Disconnected,
-        Connecting,
-        Connected,
-    }
+    using System;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using GeoMap.Core.Gnss;
+    using Microsoft.Extensions.Logging;
 
     /// <summary>
     /// Owns the connection to the GNSS receiver for the whole app (registered as a singleton).
@@ -30,6 +22,9 @@ namespace GeoMap.App.Services
         private CancellationTokenSource? cts;
 
         /// <summary>Creates the service; it connects only when asked.</summary>
+        /// <param name="bluetooth">The Bluetooth access.</param>
+        /// <param name="background">Keeps the app running in the background while connected.</param>
+        /// <param name="logger">The log.</param>
         public GnssService(IBluetoothConnector bluetooth, IBackgroundExecution background, ILogger<GnssService> logger)
         {
             this.bluetooth = bluetooth;
@@ -62,6 +57,7 @@ namespace GeoMap.App.Services
         public GnssReceiver? Receiver => receiver;
 
         /// <summary>Connects to a paired receiver, closing any other link first, and starts reading.</summary>
+        /// <param name="device">The receiver.</param>
         public async Task ConnectAsync(BluetoothDeviceInfo device)
         {
             await gate.WaitAsync();
@@ -118,6 +114,8 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Reads from the receiver until the link ends, then reports the disconnect.</summary>
+        /// <param name="receiver">The connected receiver.</param>
+        /// <param name="ct">Stops the reading.</param>
         private async Task ReadLoopAsync(GnssReceiver receiver, CancellationToken ct)
         {
             try
@@ -199,6 +197,7 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Changes the state and raises <see cref="StateChanged"/>.</summary>
+        /// <param name="state">The new state.</param>
         private void SetState(ConnectionState state)
         {
             State = state;

@@ -1,29 +1,13 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using GeoMap.Core.Ntrip;
-using Microsoft.Extensions.Logging;
-using Microsoft.Maui.Storage;
-
 namespace GeoMap.App.Services
 {
-    /// <summary>
-    /// What the NTRIP page shows: state, error, data rate, correction age, base station and baseline.
-    /// </summary>
-    public sealed record NtripStats(
-        NtripState State,
-        string? Error,
-        long Bytes,
-        double BytesPerSecond,
-        double? SecondsSinceData,
-        IReadOnlyList<(int Type, int Count)> Messages,
-        RtcmStation? Station,
-        double? BaselineKm,
-        long CrcErrors,
-        int Reconnects,
-        DateTimeOffset? LastGgaSentAt);
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using GeoMap.Core.Ntrip;
+    using Microsoft.Extensions.Logging;
+    using Microsoft.Maui.Storage;
 
     /// <summary>
     /// Runs the NTRIP client and forwards the corrections to the connected receiver. Starts by itself when the
@@ -51,6 +35,8 @@ namespace GeoMap.App.Services
         /// <summary>
         /// Creates the service with the saved settings; it connects by itself when auto-connect is on.
         /// </summary>
+        /// <param name="gnss">The receiver connection, which gets the corrections.</param>
+        /// <param name="logger">The log.</param>
         public NtripService(GnssService gnss, ILogger<NtripService> logger)
         {
             this.gnss = gnss;
@@ -76,6 +62,7 @@ namespace GeoMap.App.Services
         public bool IsRunning => cts is not null;
 
         /// <summary>Saves the settings; the password goes to secure storage.</summary>
+        /// <param name="s">The settings.</param>
         public async Task SaveSettingsAsync(NtripSettings s)
         {
             Settings = s;
@@ -106,12 +93,16 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>The stored password, for the settings form.</summary>
+        /// <returns>The password, or empty.</returns>
         public async Task<string> GetPasswordAsync()
         {
-            return (await WithPasswordAsync(Settings with { Password = "" })).Password;
+            return (await WithPasswordAsync(Settings with { Password = string.Empty })).Password;
         }
 
         /// <summary>Downloads the caster's sourcetable (list of mountpoints).</summary>
+        /// <param name="s">The settings with the caster.</param>
+        /// <param name="ct">Cancels the download.</param>
+        /// <returns>The mountpoints.</returns>
         public Task<IReadOnlyList<SourcetableEntry>> GetSourcetableAsync(NtripSettings s, CancellationToken ct)
         {
             return new NtripClient().GetSourcetableAsync(s, ct);
@@ -204,17 +195,18 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>The current statistics, with the baseline from the base station to the receiver.</summary>
+        /// <returns>The statistics.</returns>
         public NtripStats GetStats()
         {
             var client = this.client;
             lock (sync)
             {
                 double? baseline = null;
-                if (station is { } st && gnss.Snapshot is { HasPosition: true } s)
+                if (station is RtcmStation st && gnss.Snapshot is { HasPosition: true } s)
                 {
                     var (bx, by, bz) = (st.X, st.Y, st.Z);
                     var (rx, ry, rz) = Rtcm3.GeodeticToEcef(s.Latitude!.Value, s.Longitude!.Value, s.EllipsoidalHeight ?? 0);
-                    baseline = Math.Sqrt((bx - rx) * (bx - rx) + (by - ry) * (by - ry) + (bz - rz) * (bz - rz)) / 1000;
+                    baseline = Math.Sqrt(((bx - rx) * (bx - rx)) + ((by - ry) * (by - ry)) + ((bz - rz) * (bz - rz))) / 1000;
                 }
 
                 var bytes = client?.BytesReceived ?? 0;
@@ -223,7 +215,7 @@ namespace GeoMap.App.Services
                     client?.LastError,
                     bytes,
                     rate > 0 ? rate : 0,
-                    client?.LastDataAt is { } t ? (DateTimeOffset.UtcNow - t).TotalSeconds : null,
+                    client?.LastDataAt is DateTimeOffset t ? (DateTimeOffset.UtcNow - t).TotalSeconds : null,
                     messages.OrderBy(kv => kv.Key).Select(kv => (kv.Key, kv.Value)).ToList(),
                     station,
                     baseline,
@@ -234,15 +226,16 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Reads the settings from the preferences.</summary>
+        /// <returns>The settings, without the password.</returns>
         private static NtripSettings LoadSettings()
         {
             var p = Preferences.Default;
             return new NtripSettings
             {
-                Host = p.Get(Prefix + "host", ""),
+                Host = p.Get(Prefix + "host", string.Empty),
                 Port = p.Get(Prefix + "port", 2101),
-                Mountpoint = p.Get(Prefix + "mount", ""),
-                Username = p.Get(Prefix + "user", ""),
+                Mountpoint = p.Get(Prefix + "mount", string.Empty),
+                Username = p.Get(Prefix + "user", string.Empty),
                 Version = (NtripVersion)p.Get(Prefix + "version", 0),
                 SendGga = p.Get(Prefix + "gga", true),
                 GgaInterval = TimeSpan.FromSeconds(Math.Clamp(p.Get(Prefix + "ggaInterval", 10), 1, 600)),
@@ -250,6 +243,8 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>The settings with the password from secure storage.</summary>
+        /// <param name="s">The settings.</param>
+        /// <returns>The settings with the password.</returns>
         private async Task<NtripSettings> WithPasswordAsync(NtripSettings s)
         {
             if (!string.IsNullOrEmpty(s.Password))
@@ -259,7 +254,7 @@ namespace GeoMap.App.Services
 
             try
             {
-                return s with { Password = await SecureStorage.Default.GetAsync(PasswordKey) ?? "" };
+                return s with { Password = await SecureStorage.Default.GetAsync(PasswordKey) ?? string.Empty };
             }
             catch (Exception ex)
             {
@@ -269,6 +264,9 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Counts and parses received corrections and writes them to the receiver.</summary>
+        /// <param name="parser">The RTCM parser for the statistics.</param>
+        /// <param name="data">The bytes received.</param>
+        /// <param name="ct">Cancels the write.</param>
         private async ValueTask ForwardAsync(Rtcm3Parser parser, ReadOnlyMemory<byte> data, CancellationToken ct)
         {
             parser.Push(data.Span);
@@ -284,7 +282,7 @@ namespace GeoMap.App.Services
                 }
             }
 
-            if (gnss.Receiver is { } receiver)
+            if (gnss.Receiver is Core.Gnss.GnssReceiver receiver)
             {
                 await receiver.WriteAsync(data, ct);
             }
@@ -296,11 +294,16 @@ namespace GeoMap.App.Services
             switch (gnss.State)
             {
                 case ConnectionState.Connected when AutoConnect && !IsRunning && !string.IsNullOrWhiteSpace(Settings.Mountpoint):
+                {
                     _ = StartAsync();
                     break;
+                }
+
                 case ConnectionState.Disconnected when IsRunning:
+                {
                     Stop();
                     break;
+                }
             }
         }
     }

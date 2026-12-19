@@ -1,43 +1,21 @@
-using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.IO;
-using System.Linq;
-using System.Net.Http;
-using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using GeoMap.App.Services;
-using GeoMap.Core.Ogc;
-using Microsoft.Maui;
-using Microsoft.Maui.ApplicationModel.DataTransfer;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.Graphics;
-using Microsoft.Maui.Storage;
-
 namespace GeoMap.App.ViewModels
 {
-    /// <summary>One row of the layer list.</summary>
-    public sealed partial class OverlayItem(MapOverlay overlay, string status, bool isFirst, bool isLast) : ObservableObject
-    {
-        [ObservableProperty] private bool visible = overlay.Visible;
-
-        /// <summary>The layer shown.</summary>
-        public MapOverlay Overlay { get; } = overlay;
-
-        /// <summary>The layer's title.</summary>
-        public string Title => Overlay.Title;
-
-        /// <summary>The layer type, service and status line.</summary>
-        public string Details => (Overlay.IsMbTiles ? $"MBTiles · {Overlay.ServiceTitle}" : $"{(Overlay.IsWms ? "WMS" : "WFS")} · {Overlay.ServiceTitle}") +
-                                 (status.Length > 0 ? $"\n{status}" : "");
-
-        /// <summary>Whether the layer can go one place up (it is not on top).</summary>
-        public bool CanMoveUp => !isLast;
-
-        /// <summary>Whether the layer can go one place down (it is not lowest).</summary>
-        public bool CanMoveDown => !isFirst;
-    }
+    using System;
+    using System.Collections.Generic;
+    using System.Collections.ObjectModel;
+    using System.IO;
+    using System.Linq;
+    using System.Net.Http;
+    using System.Threading.Tasks;
+    using CommunityToolkit.Mvvm.ComponentModel;
+    using CommunityToolkit.Mvvm.Input;
+    using GeoMap.App.Services;
+    using GeoMap.Core.Ogc;
+    using Microsoft.Maui;
+    using Microsoft.Maui.ApplicationModel.DataTransfer;
+    using Microsoft.Maui.Controls;
+    using Microsoft.Maui.Graphics;
+    using Microsoft.Maui.Storage;
 
     /// <summary>Base map choice and the list of WMS/WFS layers.</summary>
     public sealed partial class LayersViewModel : ObservableObject
@@ -49,16 +27,10 @@ namespace GeoMap.App.ViewModels
         private readonly TileDownloadService downloads;
         private bool refreshing;
 
-        [ObservableProperty] private bool isOsm;
-        [ObservableProperty] private bool isImagery;
-        [ObservableProperty] private bool isTopo;
-        [ObservableProperty] private bool isNone;
-        [ObservableProperty] private bool isBusy;
-        [ObservableProperty] private string busyText = "";
-        [ObservableProperty] private bool hasOverlays;
-        [ObservableProperty] private string cacheText = "";
-
         /// <summary>Creates the view model and follows the layer list.</summary>
+        /// <param name="layers">The map layers.</param>
+        /// <param name="tiles">The tile caches.</param>
+        /// <param name="downloads">The offline downloads.</param>
         public LayersViewModel(MapLayersService layers, TileCacheService tiles, TileDownloadService downloads)
         {
             this.layers = layers;
@@ -69,28 +41,65 @@ namespace GeoMap.App.ViewModels
             Refresh();
         }
 
+        /// <summary>Whether OpenStreetMap is the base map.</summary>
+        [ObservableProperty]
+        public partial bool IsOsm { get; set; }
+
+        /// <summary>Whether the MAF orthophoto is the base map.</summary>
+        [ObservableProperty]
+        public partial bool IsImagery { get; set; }
+
+        /// <summary>Whether OpenTopoMap is the base map.</summary>
+        [ObservableProperty]
+        public partial bool IsTopo { get; set; }
+
+        /// <summary>Whether the map has no base map.</summary>
+        [ObservableProperty]
+        public partial bool IsNone { get; set; }
+
+        /// <summary>Whether a service is being read, so the buttons wait.</summary>
+        [ObservableProperty]
+        public partial bool IsBusy { get; set; }
+
+        /// <summary>What is being done while busy, e.g. reading a service.</summary>
+        [ObservableProperty]
+        public partial string BusyText { get; set; } = string.Empty;
+
+        /// <summary>Whether there are WMS/WFS or MBTiles layers to list.</summary>
+        [ObservableProperty]
+        public partial bool HasOverlays { get; set; }
+
+        /// <summary>The sizes of the tile caches and imported files.</summary>
+        [ObservableProperty]
+        public partial string CacheText { get; set; } = string.Empty;
+
         /// <summary>The layer rows, top layer first.</summary>
         public ObservableCollection<OverlayItem> Items { get; } = [];
 
         /// <summary>Sizes of the tile caches and imported files (called when the page opens).</summary>
         public void RefreshCacheInfo()
         {
-            static string Mb(long b)
-            {
-                return $"{b / 1024.0 / 1024:0.0} MB";
-            }
+            CacheText = $"На устройството: кеш {FormatMegabytes(tiles.CacheBytes())}, MBTiles {FormatMegabytes(tiles.ImportedBytes())}. " +
+                        "Подложките пазят разгледаните плочки, до " + FormatMegabytes(TileCacheService.BasemapLimitBytes) + " всяка.";
+        }
 
-            CacheText = $"На устройството: кеш {Mb(tiles.CacheBytes())}, MBTiles {Mb(tiles.ImportedBytes())}. " +
-                        "Подложките пазят разгледаните плочки, до " + Mb(TileCacheService.BasemapLimitBytes) + " всяка.";
+        /// <summary>A size in megabytes with one decimal.</summary>
+        /// <param name="bytes">The size in bytes.</param>
+        /// <returns>The size as text, e.g. "12.3 MB".</returns>
+        private static string FormatMegabytes(long bytes)
+        {
+            return $"{bytes / 1024.0 / 1024:0.0} MB";
         }
 
         /// <summary>Deletes every cached tile after asking.</summary>
         [RelayCommand]
         private async Task ClearCacheAsync()
         {
-            if (!await Shell.Current.DisplayAlertAsync("Изчистване на кеша",
-                    "Да изтрия ли всички запазени плочки, включително изтеглените райони на WMS слоевете? Внесените MBTiles файлове остават.",
-                    "Изчисти", "Отказ"))
+            if (!await Shell.Current.DisplayAlertAsync(
+                "Изчистване на кеша",
+                "Да изтрия ли всички запазени плочки, включително изтеглените райони на WMS слоевете? Внесените MBTiles файлове остават.",
+                "Изчисти",
+                "Отказ"))
             {
                 return;
             }
@@ -135,13 +144,15 @@ namespace GeoMap.App.ViewModels
                 if (!m.IsRaster)
                 {
                     tiles.Delete(path);
-                    await Shell.Current.DisplayAlertAsync("Неподдържан формат",
-                        $"Файлът е с плочки „{m.Format}“. Поддържат се растерни MBTiles (png, jpg, webp); векторните (pbf) още не.", "OK");
+                    await Shell.Current.DisplayAlertAsync(
+                        "Неподдържан формат",
+                        $"Файлът е с плочки „{m.Format}“. Поддържат се растерни MBTiles (png, jpg, webp); векторните (pbf) още не.",
+                        "OK");
                     return;
                 }
 
                 var (count, _) = m.Stats();
-                var zoom = m.MinZoom is { } a && m.MaxZoom is { } b ? $"zoom {a}–{b}" : "";
+                var zoom = m.MinZoom is int a && m.MaxZoom is int b ? $"zoom {a}–{b}" : string.Empty;
                 layers.Add(new MapOverlay
                 {
                     Kind = OgcServiceKind.Wms,
@@ -163,6 +174,7 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>The layer menu: opacity, offline download, sharing and clearing its cache.</summary>
+        /// <param name="item">The layer's row.</param>
         [RelayCommand]
         private async Task MenuAsync(OverlayItem? item)
         {
@@ -190,26 +202,41 @@ namespace GeoMap.App.ViewModels
             switch (choice)
             {
                 case opacity:
+                {
                     await OpacityAsync(item);
                     break;
+                }
+
                 case download:
+                {
                     await DownloadAsync(o);
                     break;
+                }
+
                 case stop:
+                {
                     downloads.Cancel(o.Id);
                     break;
+                }
+
                 case share:
+                {
                     await ShareAsync(o);
                     break;
+                }
+
                 case clear:
+                {
                     tiles.Cache(Views.MapLayerFactory.CacheKey(o), o.Title).Clear();
                     layers.SetStatus(o.Id, "Кешът е изчистен.");
                     RefreshCacheInfo();
                     break;
+                }
             }
         }
 
         /// <summary>Offers zoom ranges for the visible area with their tile counts and starts the download.</summary>
+        /// <param name="o">The WMS layer.</param>
         private async Task DownloadAsync(MapOverlay o)
         {
             if (layers.CurrentView is not { } v)
@@ -236,13 +263,18 @@ namespace GeoMap.App.ViewModels
 
             if (options.Count == 0)
             {
-                await Shell.Current.DisplayAlertAsync("Твърде голям район",
-                    $"Видимият район е повече от {TileDownloadService.MaxTiles} плочки. Приближете картата.", "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    "Твърде голям район",
+                    $"Видимият район е повече от {TileDownloadService.MaxTiles} плочки. Приближете картата.",
+                    "OK");
                 return;
             }
 
-            var choice = await Shell.Current.DisplayActionSheetAsync($"Изтегляне на „{o.Title}“ за видимия район (от zoom {minZoom})",
-                "Отказ", null, options.Select(x => x.Text).ToArray());
+            var choice = await Shell.Current.DisplayActionSheetAsync(
+                $"Изтегляне на „{o.Title}“ за видимия район (от zoom {minZoom})",
+                "Отказ",
+                null,
+                options.Select(x => x.Text).ToArray());
             var picked = options.FindIndex(x => x.Text == choice);
             if (picked < 0)
             {
@@ -253,6 +285,7 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Shares a layer's tiles as an MBTiles file.</summary>
+        /// <param name="o">The layer.</param>
         private async Task ShareAsync(MapOverlay o)
         {
             try
@@ -283,34 +316,47 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Chooses OpenStreetMap when its button is checked.</summary>
+        /// <param name="value">Whether the button is checked.</param>
         partial void OnIsOsmChanged(bool value)
         {
             if (value)
+            {
                 Choose(Basemap.Osm);
+            }
         }
 
         /// <summary>Chooses the orthophoto when its button is checked.</summary>
+        /// <param name="value">Whether the button is checked.</param>
         partial void OnIsImageryChanged(bool value)
         {
             if (value)
+            {
                 Choose(Basemap.Imagery);
+            }
         }
 
         /// <summary>Chooses OpenTopoMap when its button is checked.</summary>
+        /// <param name="value">Whether the button is checked.</param>
         partial void OnIsTopoChanged(bool value)
         {
             if (value)
+            {
                 Choose(Basemap.Topo);
+            }
         }
 
         /// <summary>Chooses no base map when its button is checked.</summary>
+        /// <param name="value">Whether the button is checked.</param>
         partial void OnIsNoneChanged(bool value)
         {
             if (value)
+            {
                 Choose(Basemap.None);
+            }
         }
 
         /// <summary>Sets the base map, unless the page is being filled.</summary>
+        /// <param name="b">The base map.</param>
         private void Choose(Basemap b)
         {
             if (!refreshing)
@@ -330,11 +376,12 @@ namespace GeoMap.App.ViewModels
             refreshing = false;
 
             Items.Clear();
+
             // Top of the list = drawn on top.
             var list = layers.Overlays;
             for (var i = list.Count - 1; i >= 0; i--)
             {
-                var item = new OverlayItem(list[i], layers.Status(list[i].Id) ?? "", i == 0, i == list.Count - 1);
+                var item = new OverlayItem(list[i], layers.Status(list[i].Id) ?? string.Empty, i == 0, i == list.Count - 1);
                 item.PropertyChanged += (_, e) =>
                 {
                     if (e.PropertyName == nameof(OverlayItem.Visible))
@@ -363,11 +410,18 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Asks the service address, reads its capabilities, lets the user pick a layer and adds it.</summary>
+        /// <param name="kind">WMS or WFS.</param>
         private async Task AddAsync(OgcServiceKind kind)
         {
             var name = kind == OgcServiceKind.Wms ? "WMS" : "WFS";
-            var url = await Shell.Current.DisplayPromptAsync($"Добави {name}", "Адрес на услугата (може и целият GetCapabilities адрес):",
-                "Напред", "Отказ", "https://…", initialValue: Preferences.Default.Get(LastUrlKey, ""), keyboard: Keyboard.Url);
+            var url = await Shell.Current.DisplayPromptAsync(
+                $"Добави {name}",
+                "Адрес на услугата (може и целият GetCapabilities адрес):",
+                "Напред",
+                "Отказ",
+                "https://…",
+                initialValue: Preferences.Default.Get(LastUrlKey, string.Empty),
+                keyboard: Keyboard.Url);
             if (string.IsNullOrWhiteSpace(url))
             {
                 return;
@@ -383,8 +437,10 @@ namespace GeoMap.App.ViewModels
             }
             catch (Exception ex) when (ex is OgcException or HttpRequestException or TaskCanceledException)
             {
-                await Shell.Current.DisplayAlertAsync("Услугата не може да се прочете",
-                    ex is TaskCanceledException ? "Няма отговор от услугата." : ex.Message, "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    "Услугата не може да се прочете",
+                    ex is TaskCanceledException ? "Няма отговор от услугата." : ex.Message,
+                    "OK");
                 return;
             }
             finally
@@ -407,10 +463,12 @@ namespace GeoMap.App.ViewModels
             MapOverlay overlay;
             if (kind == OgcServiceKind.Wms)
             {
-                if (OgcCrs.WmsCrsName(layer) is not { } crs)
+                if (OgcCrs.WmsCrsName(layer) is not string crs)
                 {
-                    await Shell.Current.DisplayAlertAsync("Неподдържана проекция",
-                        $"Слоят „{layer.Title}“ не се предлага в EPSG:3857, CRS:84, EPSG:4258 или EPSG:4326. Предлага: {string.Join(", ", layer.Crs.Take(8))}.", "OK");
+                    await Shell.Current.DisplayAlertAsync(
+                        "Неподдържана проекция",
+                        $"Слоят „{layer.Title}“ не се предлага в EPSG:3857, CRS:84, EPSG:4258 или EPSG:4326. Предлага: {string.Join(", ", layer.Crs.Take(8))}.",
+                        "OK");
                     return;
                 }
 
@@ -457,6 +515,7 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Removes a layer after asking, with its cache or imported file.</summary>
+        /// <param name="item">The layer's row.</param>
         [RelayCommand]
         private async Task RemoveAsync(OverlayItem? item)
         {
@@ -466,7 +525,7 @@ namespace GeoMap.App.ViewModels
             }
 
             var o = item.Overlay;
-            var extra = o.IsMbTiles ? " Файлът ще бъде изтрит от приложението." : o.IsWms ? " Изтеглените плочки също се изтриват." : "";
+            var extra = o.IsMbTiles ? " Файлът ще бъде изтрит от приложението." : o.IsWms ? " Изтеглените плочки също се изтриват." : string.Empty;
             if (!await Shell.Current.DisplayAlertAsync("Премахване", $"Да премахна ли слоя „{item.Title}“?{extra}", "Премахни", "Отказ"))
             {
                 return;
@@ -487,6 +546,7 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Moves a layer one place up.</summary>
+        /// <param name="item">The layer's row.</param>
         [RelayCommand]
         private void MoveUp(OverlayItem? item)
         {
@@ -497,6 +557,7 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Moves a layer one place down.</summary>
+        /// <param name="item">The layer's row.</param>
         [RelayCommand]
         private void MoveDown(OverlayItem? item)
         {
@@ -507,6 +568,7 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Asks a layer's opacity.</summary>
+        /// <param name="item">The layer's row.</param>
         private async Task OpacityAsync(OverlayItem? item)
         {
             if (item is null)
@@ -519,7 +581,7 @@ namespace GeoMap.App.ViewModels
             var i = Array.IndexOf(options, choice);
             if (i >= 0)
             {
-                layers.SetOpacity(item.Overlay.Id, 1 - i * 0.25);
+                layers.SetOpacity(item.Overlay.Id, 1 - (i * 0.25));
             }
         }
     }

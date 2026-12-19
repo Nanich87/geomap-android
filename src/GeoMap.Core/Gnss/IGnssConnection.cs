@@ -1,8 +1,8 @@
-using System;
-using System.IO;
-
 namespace GeoMap.Core.Gnss
 {
+    using System;
+    using System.IO;
+
     /// <summary>
     /// An open link to a receiver: Bluetooth SPP now, maybe USB or TCP later.
     /// <see cref="Input"/> carries NMEA from the receiver; <see cref="Output"/> takes RTCM corrections and commands.

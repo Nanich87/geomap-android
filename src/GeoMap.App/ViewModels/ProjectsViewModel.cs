@@ -1,31 +1,18 @@
-using System;
-using System.Collections.ObjectModel;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using GeoMap.App.Services;
-using GeoMap.Core.Export;
-using Microsoft.Maui.ApplicationModel.DataTransfer;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.Graphics;
-using Microsoft.Maui.Storage;
-
 namespace GeoMap.App.ViewModels
 {
-    /// <summary>One project in the list, marked when it is open.</summary>
-    public sealed record ProjectItem(ProjectInfo Info, bool IsCurrent)
-    {
-        /// <summary>The project name.</summary>
-        public string Name => Info.Name;
-
-        /// <summary>The number of points and the last change.</summary>
-        public string Details => $"{ProjectsViewModel.Points(Info.PointCount)} · {Info.Modified:dd.MM.yyyy HH:mm}";
-
-        /// <summary>"● отворен" for the open project.</summary>
-        public string Marker => IsCurrent ? "● отворен" : "";
-    }
+    using System;
+    using System.Collections.ObjectModel;
+    using System.IO;
+    using System.Linq;
+    using System.Threading.Tasks;
+    using CommunityToolkit.Mvvm.ComponentModel;
+    using CommunityToolkit.Mvvm.Input;
+    using GeoMap.App.Services;
+    using GeoMap.Core.Export;
+    using Microsoft.Maui.ApplicationModel.DataTransfer;
+    using Microsoft.Maui.Controls;
+    using Microsoft.Maui.Graphics;
+    using Microsoft.Maui.Storage;
 
     /// <summary>The projects page: list, new, open, share, delete, export, data and calibration.</summary>
     public sealed partial class ProjectsViewModel : ObservableObject
@@ -42,10 +29,9 @@ namespace GeoMap.App.ViewModels
         private readonly ProjectService projects;
         private readonly CalibrationService calibration;
 
-        [ObservableProperty] private string currentText = "Няма отворен проект.";
-        [ObservableProperty] private bool hasCurrent;
-
         /// <summary>Creates the view model.</summary>
+        /// <param name="projects">The projects.</param>
+        /// <param name="calibration">The calibration, for the open project's system name.</param>
         public ProjectsViewModel(ProjectService projects, CalibrationService calibration)
         {
             this.projects = projects;
@@ -53,6 +39,14 @@ namespace GeoMap.App.ViewModels
             this.projects.CurrentChanged += (_, _) => Refresh();
             this.projects.PointsChanged += (_, _) => Refresh();
         }
+
+        /// <summary>The open project's name and file, or that none is open.</summary>
+        [ObservableProperty]
+        public partial string CurrentText { get; set; } = "Няма отворен проект.";
+
+        /// <summary>Whether a project is open.</summary>
+        [ObservableProperty]
+        public partial bool HasCurrent { get; set; }
 
         /// <summary>The projects in the folder.</summary>
         public ObservableCollection<ProjectItem> Projects { get; } = [];
@@ -69,18 +63,22 @@ namespace GeoMap.App.ViewModels
             }
 
             HasCurrent = projects.Current is not null;
-            CurrentText = projects.Current is { } c
+            CurrentText = projects.Current is Data.GeoPackageProject c
                 ? $"Отворен: {c.Name} ({Points(projects.Points.Count)})"
                 : "Няма отворен проект.";
         }
 
         /// <summary>"1 точка" or "n точки".</summary>
+        /// <param name="n">The number of points.</param>
+        /// <returns>The text.</returns>
         internal static string Points(int n)
         {
             return n == 1 ? "1 точка" : $"{n} точки";
         }
 
         /// <summary>A file name from a project name.</summary>
+        /// <param name="s">The project's name.</param>
+        /// <returns>The name with characters that files cannot have replaced by '_'.</returns>
         private static string SafeFileName(string s)
         {
             var bad = Path.GetInvalidFileNameChars();
@@ -105,7 +103,7 @@ namespace GeoMap.App.ViewModels
         [RelayCommand]
         private async Task ExportAsync()
         {
-            if (projects.Current is not { } project)
+            if (projects.Current is not Data.GeoPackageProject project)
             {
                 return;
             }
@@ -126,14 +124,19 @@ namespace GeoMap.App.ViewModels
 
             var options = new ExportOptions { ProjectName = project.Name };
             var name = project.Name;
+
             // GeoJSON and KML are always WGS 84 lon/lat; the plane system matters for the rest (and their attributes).
-            if (calibration.IsApplied && calibration.Result is { } r)
+            if (calibration.IsApplied && calibration.Result is Core.Calibration.CalibrationResult r)
             {
                 var named = !string.IsNullOrWhiteSpace(calibration.SystemName);
                 var system = named ? calibration.SystemName : "локална";
                 const string grid = "КС 2005";
-                var which = await Shell.Current.DisplayActionSheetAsync("Координати", "Отказ", null,
-                    named ? $"Локална ({system})" : "Локална", grid);
+                var which = await Shell.Current.DisplayActionSheetAsync(
+                    "Координати",
+                    "Отказ",
+                    null,
+                    named ? $"Локална ({system})" : "Локална",
+                    grid);
                 if (which is null or "Отказ")
                 {
                     return;
@@ -147,7 +150,7 @@ namespace GeoMap.App.ViewModels
                         Coordinates = p =>
                         {
                             var (x, y) = r.HasHorizontal ? r.TransformHorizontal(p.X, p.Y) : (p.X, p.Y);
-                            var h = r.HasVertical && p.EllipsoidalHeight is { } eh ? r.TransformHeight(p.X, p.Y, eh) : p.H;
+                            var h = r.HasVertical && p.EllipsoidalHeight is double eh ? r.TransformHeight(p.X, p.Y, eh) : p.H;
                             return new ExportCoordinates(x, y, h);
                         },
                     };
@@ -162,7 +165,7 @@ namespace GeoMap.App.ViewModels
                 var path = Path.Combine(dir, SafeFileName(name) + PointExporter.FileExtension(format.Format));
                 var features = PointExporter.SupportsFeatures(format.Format)
                     ? projects.Features
-                        .Select(f => projects.Vertices(f) is { } v ? new ExportFeature(f, v) : null)
+                        .Select(f => projects.Vertices(f) is System.Collections.Generic.IReadOnlyList<Core.Survey.SurveyPoint> v ? new ExportFeature(f, v) : null)
                         .OfType<ExportFeature>().ToList()
                     : [];
                 await File.WriteAllBytesAsync(path, PointExporter.Export(points, format.Format, options, features));
@@ -182,7 +185,11 @@ namespace GeoMap.App.ViewModels
         [RelayCommand]
         private async Task NewAsync()
         {
-            var name = await Shell.Current.DisplayPromptAsync("Нов проект", "Име на обекта:", "Създай", "Отказ",
+            var name = await Shell.Current.DisplayPromptAsync(
+                "Нов проект",
+                "Име на обекта:",
+                "Създай",
+                "Отказ",
                 placeholder: "напр. УПИ III-125, кв. 14");
             if (string.IsNullOrWhiteSpace(name))
             {
@@ -202,6 +209,7 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Opens a project.</summary>
+        /// <param name="item">The project's row.</param>
         [RelayCommand]
         private async Task OpenAsync(ProjectItem? item)
         {
@@ -222,6 +230,7 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Shares a project's .gpkg file (opens in QGIS).</summary>
+        /// <param name="item">The project's row.</param>
         [RelayCommand]
         private async Task ShareAsync(ProjectItem? item)
         {
@@ -238,6 +247,7 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Deletes a project after asking.</summary>
+        /// <param name="item">The project's row.</param>
         [RelayCommand]
         private async Task DeleteAsync(ProjectItem? item)
         {
@@ -249,7 +259,8 @@ namespace GeoMap.App.ViewModels
             var ok = await Shell.Current.DisplayAlertAsync(
                 "Изтриване",
                 $"Да се изтрие ли проектът „{item.Name}“ с {item.Info.PointCount} точки? Това не може да се върне.",
-                "Изтрий", "Отказ");
+                "Изтрий",
+                "Отказ");
             if (!ok)
             {
                 return;

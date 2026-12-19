@@ -1,15 +1,16 @@
-using System;
-using System.IO;
-using System.Linq;
-using GeoMap.Core.Tiles;
-using GeoMap.Data;
-using Xunit;
-
 namespace GeoMap.Core.Tests
 {
+    using System;
+    using System.IO;
+    using System.Linq;
+    using GeoMap.Core.Tiles;
+    using GeoMap.Data;
+    using Xunit;
+
     public class TileTests
     {
         [Theory]
+
         // Reference values from the OSM slippy-map formula (asinh form), computed independently in Python.
         [InlineData(23.3225, 42.6975, 0, 0, 0)]
         [InlineData(23.3225, 42.6975, 10, 578, 377)]

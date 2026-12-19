@@ -1,18 +1,17 @@
-using System;
-using System.Globalization;
-using Android.App;
-using Android.Content;
-using Android.Content.PM;
-using Android.OS;
-using AndroidX.Core.App;
-using GeoMap.App.Services;
-using GeoMap.Core.Gnss;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Maui;
-using Microsoft.Maui.ApplicationModel;
-
 namespace GeoMap.App.Droid
 {
+    using System;
+    using System.Globalization;
+    using Android.App;
+    using Android.Content;
+    using Android.Content.PM;
+    using Android.OS;
+    using AndroidX.Core.App;
+    using GeoMap.App.Services;
+    using GeoMap.Core.Gnss;
+    using Microsoft.Extensions.DependencyInjection;
+    using Microsoft.Maui;
+
     /// <summary>
     /// Foreground service that keeps the Bluetooth link and NMEA processing alive with the screen off.
     /// It owns nothing itself: the connection stays in <see cref="GnssService"/>; this only keeps the
@@ -30,12 +29,18 @@ namespace GeoMap.App.Droid
         private DateTimeOffset lastNotification;
 
         /// <summary>Not a bound service.</summary>
+        /// <param name="intent">Not used.</param>
+        /// <returns>Always null.</returns>
         public override IBinder? OnBind(Intent? intent)
         {
             return null;
         }
 
         /// <summary>Goes to the foreground with a notification and holds a partial wake lock.</summary>
+        /// <param name="intent">The start request.</param>
+        /// <param name="flags">Not used.</param>
+        /// <param name="startId">Not used.</param>
+        /// <returns>Not sticky: Android does not restart the service by itself after stopping it.</returns>
         public override StartCommandResult OnStartCommand(Intent? intent, StartCommandFlags flags, int startId)
         {
             CreateChannel();
@@ -89,6 +94,8 @@ namespace GeoMap.App.Droid
         }
 
         /// <summary>Updates the notification with the fix, at most every few seconds.</summary>
+        /// <param name="sender">The GNSS service.</param>
+        /// <param name="s">The latest epoch.</param>
         private void OnSnapshot(object? sender, GnssSnapshot s)
         {
             var now = DateTimeOffset.UtcNow;
@@ -100,12 +107,12 @@ namespace GeoMap.App.Droid
             lastNotification = now;
 
             var text = s.Quality.ToDisplayText();
-            if (s.HorizontalAccuracy is { } h)
+            if (s.HorizontalAccuracy is double h)
             {
                 text += $" · ±{(h < 1 ? (h * 100).ToString("0.0", CultureInfo.InvariantCulture) + " cm" : h.ToString("0.00", CultureInfo.InvariantCulture) + " m")}";
             }
 
-            if (s.SatellitesUsed is { } n)
+            if (s.SatellitesUsed is int n)
             {
                 text += $" · {n} сат.";
             }
@@ -117,6 +124,8 @@ namespace GeoMap.App.Droid
         }
 
         /// <summary>The ongoing notification that opens the app when tapped.</summary>
+        /// <param name="text">The notification's text.</param>
+        /// <returns>The notification.</returns>
         private Notification BuildNotification(string text)
         {
             var openApp = PackageManager?.GetLaunchIntentForPackage(PackageName!);
@@ -149,43 +158,5 @@ namespace GeoMap.App.Droid
             };
             (GetSystemService(NotificationService) as NotificationManager)?.CreateNotificationChannel(channel);
         }
-    }
-
-    /// <summary>
-    /// Keeps the receiver link alive with the screen off through <see cref="GnssForegroundService"/>.
-    /// </summary>
-    public sealed class AndroidBackgroundExecution : IBackgroundExecution
-    {
-        /// <summary>Starts the foreground service.</summary>
-        public void Start()
-        {
-            var context = Platform.AppContext;
-            var intent = new Intent(context, typeof(GnssForegroundService));
-            if (OperatingSystem.IsAndroidVersionAtLeast(26))
-            {
-                context.StartForegroundService(intent);
-            }
-            else
-            {
-                context.StartService(intent);
-            }
-        }
-
-        /// <summary>Stops the foreground service.</summary>
-        public void Stop()
-        {
-            var context = Platform.AppContext;
-            context.StopService(new Intent(context, typeof(GnssForegroundService)));
-        }
-    }
-
-    /// <summary>POST_NOTIFICATIONS is a runtime permission from Android 13 (API 33).</summary>
-    public sealed class NotificationPermission : Permissions.BasePlatformPermission
-    {
-        /// <summary>POST_NOTIFICATIONS on Android 13+, nothing before.</summary>
-        public override (string androidPermission, bool isRuntime)[] RequiredPermissions =>
-            OperatingSystem.IsAndroidVersionAtLeast(33)
-                ? [(Android.Manifest.Permission.PostNotifications, true)]
-                : [];
     }
 }

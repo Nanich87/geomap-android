@@ -1,29 +1,32 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading;
-using System.Threading.Channels;
-using System.Threading.Tasks;
-using GeoMap.Core.Gnss;
-using Xunit;
-
 namespace GeoMap.Core.Tests
 {
+    using System;
+    using System.Collections.Generic;
+    using System.IO;
+    using System.Linq;
+    using System.Text;
+    using System.Threading;
+    using System.Threading.Channels;
+    using System.Threading.Tasks;
+    using GeoMap.Core.Gnss;
+    using Xunit;
+
     public class ReceiverConfiguratorTests
     {
         [Fact]
         public async Task F9_flash_refused_falls_back_to_ram_and_bbr()
         {
             var steps = ReceiverSetup.Build(ReceiverModel.UbloxF9, 1, save: true);
-            var (results, fake) = await Run(steps, data =>
-            {
-                var flash = (data[7] & ReceiverSetup.LayerFlash) != 0;
-                // NMEA around the acknowledgement, as a real receiver sends it.
-                var ack = ReceiverSetup.Ubx(0x05, flash ? (byte)0x00 : (byte)0x01, [0x06, 0x8A]);
-                return [.. Encoding.ASCII.GetBytes(Nmea("GNGLL,,,,,,V,N")), .. ack, .. Encoding.ASCII.GetBytes(Nmea("GNGLL,,,,,,V,N"))];
-            });
+            var (results, fake) = await Run(
+                steps,
+                data =>
+                {
+                    var flash = (data[7] & ReceiverSetup.LayerFlash) != 0;
+
+                    // NMEA around the acknowledgement, as a real receiver sends it.
+                    var ack = ReceiverSetup.Ubx(0x05, flash ? (byte)0x00 : (byte)0x01, [0x06, 0x8A]);
+                    return [.. Encoding.ASCII.GetBytes(Nmea("GNGLL,,,,,,V,N")), .. ack, .. Encoding.ASCII.GetBytes(Nmea("GNGLL,,,,,,V,N"))];
+                });
             var r = Assert.Single(results);
             Assert.Equal(SetupOutcome.Ok, r.Outcome);
             Assert.True(r.UsedFallback);
@@ -34,12 +37,14 @@ namespace GeoMap.Core.Tests
         public async Task Unicore_responses_and_a_silent_receiver()
         {
             var steps = ReceiverSetup.Build(ReceiverModel.Unicore, 1, save: false);
-            var (results, _) = await Run(steps, data =>
-            {
-                var cmd = Encoding.ASCII.GetString(data).Trim();
-                var answer = cmd.StartsWith("GPHDT") ? "PARSING FAILD NO MATCHING FUNC GPHDT" : "OK";
-                return Encoding.ASCII.GetBytes(Nmea($"command,{cmd},response: {answer}"));
-            });
+            var (results, _) = await Run(
+                steps,
+                data =>
+                {
+                    var cmd = Encoding.ASCII.GetString(data).Trim();
+                    var answer = cmd.StartsWith("GPHDT") ? "PARSING FAILD NO MATCHING FUNC GPHDT" : "OK";
+                    return Encoding.ASCII.GetBytes(Nmea($"command,{cmd},response: {answer}"));
+                });
             Assert.All(results.Where(r => !r.Step.Optional), r => Assert.Equal(SetupOutcome.Ok, r.Outcome));
             Assert.Equal(SetupOutcome.Refused, results.Single(r => r.Step.Optional).Outcome);
 
@@ -92,7 +97,7 @@ namespace GeoMap.Core.Tests
                 Output = new CallbackStream(data =>
                 {
                     Written.Add(data);
-                    if (reply(data) is { } answer)
+                    if (reply(data) is byte[] answer)
                     {
                         input.Writer.TryWrite(answer);
                     }
@@ -112,8 +117,21 @@ namespace GeoMap.Core.Tests
 
         private sealed class ChannelStream(ChannelReader<byte[]> reader) : Stream
         {
-            public override bool CanRead => true; public override bool CanSeek => false; public override bool CanWrite => false;
-            public override long Length => 0; public override long Position { get => 0; set { } }
+            public override bool CanRead => true;
+
+            public override bool CanSeek => false;
+
+            public override bool CanWrite => false;
+
+            public override long Length => 0;
+
+            public override long Position
+            {
+                get => 0;
+                set
+                {
+                }
+            }
 
             public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
             {
@@ -127,14 +145,18 @@ namespace GeoMap.Core.Tests
                 throw new NotSupportedException();
             }
 
-            public override void Flush() { }
+            public override void Flush()
+            {
+            }
 
             public override long Seek(long o, SeekOrigin s)
             {
                 return 0;
             }
 
-            public override void SetLength(long v) { }
+            public override void SetLength(long v)
+            {
+            }
 
             public override void Write(byte[] b, int o, int c)
             {
@@ -144,8 +166,21 @@ namespace GeoMap.Core.Tests
 
         private sealed class CallbackStream(Action<byte[]> onWrite) : Stream
         {
-            public override bool CanRead => false; public override bool CanSeek => false; public override bool CanWrite => true;
-            public override long Length => 0; public override long Position { get => 0; set { } }
+            public override bool CanRead => false;
+
+            public override bool CanSeek => false;
+
+            public override bool CanWrite => true;
+
+            public override long Length => 0;
+
+            public override long Position
+            {
+                get => 0;
+                set
+                {
+                }
+            }
 
             public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken ct = default)
             {
@@ -158,14 +193,18 @@ namespace GeoMap.Core.Tests
                 onWrite(b[o..(o + c)]);
             }
 
-            public override void Flush() { }
+            public override void Flush()
+            {
+            }
 
             public override long Seek(long o, SeekOrigin s)
             {
                 return 0;
             }
 
-            public override void SetLength(long v) { }
+            public override void SetLength(long v)
+            {
+            }
 
             public override int Read(byte[] b, int o, int c)
             {

@@ -1,9 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.Text;
-
 namespace GeoMap.Core.Gnss
 {
+    using System;
+    using System.Collections.Generic;
+    using System.Text;
+
     /// <summary>
     /// Splits a raw byte stream from a receiver into NMEA lines.
     /// The stream may also carry binary data (UBX, Unicore binary, echoed RTCM): any line
@@ -18,6 +18,8 @@ namespace GeoMap.Core.Gnss
         private bool inLine;
 
         /// <summary>Feeds bytes and adds each complete line to <paramref name="lines"/>.</summary>
+        /// <param name="data">The bytes received.</param>
+        /// <param name="lines">Gets the complete lines.</param>
         public void Push(ReadOnlySpan<byte> data, List<string> lines)
         {
             foreach (var b in data)

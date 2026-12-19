@@ -1,18 +1,18 @@
-using System;
-using System.Collections.ObjectModel;
-using System.Globalization;
-using System.Linq;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using GeoMap.App.Services;
-using GeoMap.Core.Gnss;
-using GeoMap.Core.Stakeout;
-using Microsoft.Maui.Devices;
-using Microsoft.Maui.Graphics;
-using Microsoft.Maui.Storage;
-
 namespace GeoMap.App.ViewModels
 {
+    using System;
+    using System.Collections.ObjectModel;
+    using System.Globalization;
+    using System.Linq;
+    using CommunityToolkit.Mvvm.ComponentModel;
+    using CommunityToolkit.Mvvm.Input;
+    using GeoMap.App.Services;
+    using GeoMap.Core.Gnss;
+    using GeoMap.Core.Stakeout;
+    using Microsoft.Maui.Devices;
+    using Microsoft.Maui.Graphics;
+    using Microsoft.Maui.Storage;
+
     /// <summary>The stakeout page: target choice, distance and direction, and the arrow.</summary>
     public sealed partial class StakeoutViewModel : ObservableObject
     {
@@ -24,35 +24,16 @@ namespace GeoMap.App.ViewModels
         private readonly CalibrationService calibration;
         private bool wasOnTarget;
 
-        [ObservableProperty] private int selectedPointIndex = -1;
-        [ObservableProperty] private string targetText = "Изберете точка за трасиране.";
-        [ObservableProperty] private bool hasTarget;
-        [ObservableProperty] private bool isFocus;
-        [ObservableProperty] private string systemText = "";
-
-        [ObservableProperty] private string manualX = "";
-        [ObservableProperty] private string manualY = "";
-        [ObservableProperty] private string manualH = "";
-        [ObservableProperty] private string manualError = "";
-        [ObservableProperty] private string tolerance;
-
-        [ObservableProperty] private string distanceText = "—";
-        [ObservableProperty] private Color distanceColor = Colors.Gray;
-        [ObservableProperty] private string line1 = "";
-        [ObservableProperty] private string line2 = "";
-        [ObservableProperty] private string deltaText = "";
-        [ObservableProperty] private string heightText = "";
-        [ObservableProperty] private string directionText = "";
-        [ObservableProperty] private string fixText = "";
-        [ObservableProperty] private Color fixColor = Colors.Gray;
-
         /// <summary>Creates the view model and follows the target, the position and the project.</summary>
+        /// <param name="stakeout">The stakeout.</param>
+        /// <param name="projects">The projects, for the point picker.</param>
+        /// <param name="calibration">The calibration, for the coordinate system.</param>
         public StakeoutViewModel(StakeoutService stakeout, ProjectService projects, CalibrationService calibration)
         {
             this.stakeout = stakeout;
             this.projects = projects;
             this.calibration = calibration;
-            tolerance = Preferences.Default.Get(ToleranceKey, 0.02).ToString("0.000", Num);
+            Tolerance = Preferences.Default.Get(ToleranceKey, 0.02).ToString("0.000", Num);
 
             this.stakeout.StateChanged += (_, _) => Update();
             this.stakeout.TargetChanged += (_, _) => UpdateTarget();
@@ -66,6 +47,82 @@ namespace GeoMap.App.ViewModels
         /// <summary>Raised when the arrow needs redrawing.</summary>
         public event EventHandler? Redraw;
 
+        /// <summary>The project point chosen in the picker; -1 when none.</summary>
+        [ObservableProperty]
+        public partial int SelectedPointIndex { get; set; } = -1;
+
+        /// <summary>The target's name and coordinates.</summary>
+        [ObservableProperty]
+        public partial string TargetText { get; set; } = "Изберете точка за трасиране.";
+
+        /// <summary>Whether a target is set.</summary>
+        [ObservableProperty]
+        public partial bool HasTarget { get; set; }
+
+        /// <summary>Whether the page shows only the large distance and arrow.</summary>
+        [ObservableProperty]
+        public partial bool IsFocus { get; set; }
+
+        /// <summary>The coordinate system of the shown values: CCS2005 or the local one.</summary>
+        [ObservableProperty]
+        public partial string SystemText { get; set; } = string.Empty;
+
+        /// <summary>The X typed for a target that is not a project point.</summary>
+        [ObservableProperty]
+        public partial string ManualX { get; set; } = string.Empty;
+
+        /// <summary>The Y typed for a target that is not a project point.</summary>
+        [ObservableProperty]
+        public partial string ManualY { get; set; } = string.Empty;
+
+        /// <summary>The height typed for the target (optional).</summary>
+        [ObservableProperty]
+        public partial string ManualH { get; set; } = string.Empty;
+
+        /// <summary>Why the typed target was not accepted; empty when it was.</summary>
+        [ObservableProperty]
+        public partial string ManualError { get; set; } = string.Empty;
+
+        /// <summary>The distance in metres under which the target counts as reached.</summary>
+        [ObservableProperty]
+        public partial string Tolerance { get; set; }
+
+        /// <summary>The horizontal distance to the target.</summary>
+        [ObservableProperty]
+        public partial string DistanceText { get; set; } = "—";
+
+        /// <summary>Green on the target, amber within a metre, red farther away.</summary>
+        [ObservableProperty]
+        public partial Color DistanceColor { get; set; } = Colors.Gray;
+
+        /// <summary>Forward or back to the target when the heading is known, otherwise north or south.</summary>
+        [ObservableProperty]
+        public partial string Line1 { get; set; } = string.Empty;
+
+        /// <summary>Right or left to the target when the heading is known, otherwise east or west.</summary>
+        [ObservableProperty]
+        public partial string Line2 { get; set; } = string.Empty;
+
+        /// <summary>The coordinate differences ΔX and ΔY to the target.</summary>
+        [ObservableProperty]
+        public partial string DeltaText { get; set; } = string.Empty;
+
+        /// <summary>The cut or fill to the target height.</summary>
+        [ObservableProperty]
+        public partial string HeightText { get; set; } = string.Empty;
+
+        /// <summary>The direction to walk, relative to the heading when it is known.</summary>
+        [ObservableProperty]
+        public partial string DirectionText { get; set; } = string.Empty;
+
+        /// <summary>The current fix, e.g. "RTK Fixed".</summary>
+        [ObservableProperty]
+        public partial string FixText { get; set; } = string.Empty;
+
+        /// <summary>The colour of the fix: green for RTK Fixed, amber for Float, blue for DGPS, red for autonomous.</summary>
+        [ObservableProperty]
+        public partial Color FixColor { get; set; } = Colors.Gray;
+
         /// <summary>The project's point names for the picker.</summary>
         public ObservableCollection<string> PointNames { get; } = [];
 
@@ -78,18 +135,24 @@ namespace GeoMap.App.ViewModels
         private double ToleranceValue => Preferences.Default.Get(ToleranceKey, 0.02);
 
         /// <summary>The phone compass heading (magnetic, degrees) from the page; null when the compass stops.</summary>
+        /// <param name="magneticHeading">The heading, or null.</param>
         public void SetCompass(double? magneticHeading)
         {
             stakeout.CompassHeading = magneticHeading;
         }
 
         /// <summary>Metres as cm under 1 m, otherwise as m with mm.</summary>
+        /// <param name="v">The distance in metres.</param>
+        /// <returns>The distance as text with its unit.</returns>
         private static string Metres(double v)
         {
             return v < 1 ? $"{(v * 100).ToString("0.0", Num)} cm" : $"{v.ToString("0.000", Num)} m";
         }
 
         /// <summary>Reads an optional number (comma or dot); false when the text is not a number.</summary>
+        /// <param name="text">The typed text, if any.</param>
+        /// <param name="value">The number, or null for an empty field.</param>
+        /// <returns>True for a number or an empty field.</returns>
         private static bool TryParse(string? text, out double? value)
         {
             value = null;
@@ -108,20 +171,26 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Stakes out the point chosen in the picker.</summary>
+        /// <param name="value">The picker index.</param>
         partial void OnSelectedPointIndexChanged(int value)
         {
             if (value < 0 || value >= PointNames.Count)
+            {
                 return;
+            }
+
             var p = projects.Points.FirstOrDefault(x => x.Name == PointNames[value]);
             if (p is not null)
+            {
                 stakeout.SetTarget(p);
+            }
         }
 
         /// <summary>Stakes out typed coordinates, in the local system when calibrated.</summary>
         [RelayCommand]
         private void SetManual()
         {
-            ManualError = "";
+            ManualError = string.Empty;
             if (!TryParse(ManualX, out var x) || !TryParse(ManualY, out var y) || x is null || y is null)
             {
                 ManualError = "Въведете X и Y.";
@@ -201,10 +270,10 @@ namespace GeoMap.App.ViewModels
         {
             var local = calibration.IsApplied && calibration.Result?.HasHorizontal == true;
             SystemText = local
-                ? $"Локална система{(string.IsNullOrEmpty(calibration.SystemName) ? "" : $": {calibration.SystemName}")}"
+                ? $"Локална система{(string.IsNullOrEmpty(calibration.SystemName) ? string.Empty : $": {calibration.SystemName}")}"
                 : "КС 2005";
 
-            if (stakeout.Target is not { } t)
+            if (stakeout.Target is not StakeTarget t)
             {
                 HasTarget = false;
                 TargetText = "Изберете точка за трасиране.";
@@ -226,8 +295,8 @@ namespace GeoMap.App.ViewModels
             {
                 DistanceText = stakeout.Target is null ? "—" : "няма позиция";
                 DistanceColor = Colors.Gray;
-                Line1 = Line2 = DeltaText = HeightText = DirectionText = "";
-                FixText = "";
+                Line1 = Line2 = DeltaText = HeightText = DirectionText = string.Empty;
+                FixText = string.Empty;
                 ArrowAngle = null;
                 OnTarget = false;
                 Redraw?.Invoke(this, EventArgs.Empty);
@@ -240,7 +309,7 @@ namespace GeoMap.App.ViewModels
             DistanceText = Metres(s.Distance);
             DistanceColor = OnTarget ? Color.FromArgb("#2E7D32") : s.Distance < 1 ? Color.FromArgb("#F9A825") : Color.FromArgb("#C62828");
 
-            if (s.Forward is { } f && s.Right is { } r)
+            if (s.Forward is double f && s.Right is double r)
             {
                 Line1 = f >= 0 ? $"Напред {Metres(f)}" : $"Назад {Metres(-f)}";
                 Line2 = r >= 0 ? $"Надясно {Metres(r)}" : $"Наляво {Metres(-r)}";
@@ -250,7 +319,7 @@ namespace GeoMap.App.ViewModels
                     HeadingSource.DualAntenna => "посока: две антени",
                     HeadingSource.Course => "посока: движение",
                     HeadingSource.Compass => "посока: компас",
-                    _ => "",
+                    _ => string.Empty,
                 };
             }
             else
@@ -262,19 +331,19 @@ namespace GeoMap.App.ViewModels
             }
 
             DeltaText = $"ΔX {s.DeltaX.ToString("+0.000;-0.000", Num)}  ΔY {s.DeltaY.ToString("+0.000;-0.000", Num)}" +
-                        (s.Azimuth is { } az ? $"  α {StakeoutMath.DegreesToGon(az).ToString("0.0000", Num)}ᵍ" : "");
+                        (s.Azimuth is double az ? $"  α {StakeoutMath.DegreesToGon(az).ToString("0.0000", Num)}ᵍ" : string.Empty);
 
             HeightText = s.DeltaH switch
             {
-                null => "",
+                null => string.Empty,
                 > 0 => $"Насип {Metres(s.DeltaH.Value)}",
                 < 0 => $"Изкоп {Metres(-s.DeltaH.Value)}",
                 _ => "Кота: на ниво",
             };
 
             FixText = snap.Quality.ToDisplayText() +
-                      (snap.HorizontalAccuracy is { } ha ? $" · ±{Metres(ha)}" : "") +
-                      (state.InLocalSystem ? " · локална" : "");
+                      (snap.HorizontalAccuracy is double ha ? $" · ±{Metres(ha)}" : string.Empty) +
+                      (state.InLocalSystem ? " · локална" : string.Empty);
             FixColor = MapViewModel.ColorFor(snap.Quality);
 
             if (OnTarget && !wasOnTarget)
@@ -283,7 +352,10 @@ namespace GeoMap.App.ViewModels
                 {
                     Vibration.Default.Vibrate(TimeSpan.FromMilliseconds(250));
                 }
-                catch (Exception) { /* no vibrator or no permission: the colour still says it */ }
+                catch (Exception)
+                {
+                    // No vibrator or no permission: the colour still says it.
+                }
             }
 
             wasOnTarget = OnTarget;

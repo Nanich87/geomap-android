@@ -1,16 +1,16 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
-using BruTile;
-using BruTile.Cache;
-using GeoMap.Data;
-using Microsoft.Maui.Networking;
-using Microsoft.Maui.Storage;
-
 namespace GeoMap.App.Services
 {
+    using System;
+    using System.Collections.Generic;
+    using System.IO;
+    using System.Linq;
+    using System.Threading.Tasks;
+    using BruTile;
+    using BruTile.Cache;
+    using GeoMap.Data;
+    using Microsoft.Maui.Networking;
+    using Microsoft.Maui.Storage;
+
     /// <summary>
     /// Map tiles on the device, as MBTiles files: one cache per base map and per WMS layer (in AppData/tiles), and the
     /// MBTiles files the user imported (in AppData/mbtiles). Base map caches keep the tiles that were viewed and are trimmed
@@ -39,6 +39,8 @@ namespace GeoMap.App.Services
         public string ImportDirectory { get; } = Path.Combine(FileSystem.AppDataDirectory, "mbtiles");
 
         /// <summary>Whether the bytes are a PNG, JPEG, WebP or GIF image (not a WMS error page).</summary>
+        /// <param name="d">The bytes.</param>
+        /// <returns>True for an image.</returns>
         public static bool IsImage(byte[] d)
         {
             return d.Length > 8 && (
@@ -49,12 +51,17 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>The cache file for a key.</summary>
+        /// <param name="key">The cache's key.</param>
+        /// <returns>The file's path.</returns>
         public string CachePath(string key)
         {
             return Path.Combine(CacheDirectory, key + ".mbtiles");
         }
 
         /// <summary>The cache file for a key ("osm", "imagery", "topo", "wms-…"), created on first use.</summary>
+        /// <param name="key">The cache's key.</param>
+        /// <param name="name">The name for the file's metadata.</param>
+        /// <returns>The open file.</returns>
         public MbTiles Cache(string key, string name)
         {
             var path = CachePath(key);
@@ -86,6 +93,8 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>An imported MBTiles file, read only.</summary>
+        /// <param name="path">The file.</param>
+        /// <returns>The open file.</returns>
         public MbTiles Imported(string path)
         {
             lock (sync)
@@ -101,12 +110,17 @@ namespace GeoMap.App.Services
 
         /// <summary>A BruTile cache over an MBTiles file. Tiles older than <paramref name="maxAge"/> are fetched again when
         /// online; offline they are still shown.</summary>
+        /// <param name="key">The cache's key.</param>
+        /// <param name="name">The name for the file's metadata.</param>
+        /// <param name="maxAge">How long a tile stays fresh.</param>
+        /// <returns>The cache.</returns>
         public IPersistentCache<byte[]> PersistentCache(string key, string name, TimeSpan maxAge)
         {
             return new MbTilesCache(Cache(key, name), maxAge);
         }
 
         /// <summary>Closes a file if it is open.</summary>
+        /// <param name="path">The file.</param>
         public void Close(string path)
         {
             lock (sync)
@@ -119,6 +133,7 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Closes and deletes a file (a removed layer's cache, or an imported MBTiles).</summary>
+        /// <param name="path">The file.</param>
         public void Delete(string path)
         {
             Close(path);
@@ -136,12 +151,14 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>The size of all tile caches, bytes.</summary>
+        /// <returns>The size.</returns>
         public long CacheBytes()
         {
             return Directory.EnumerateFiles(CacheDirectory).Sum(f => new FileInfo(f).Length);
         }
 
         /// <summary>The size of all imported MBTiles files, bytes.</summary>
+        /// <returns>The size.</returns>
         public long ImportedBytes()
         {
             return Directory.EnumerateFiles(ImportDirectory).Sum(f => new FileInfo(f).Length);
@@ -169,9 +186,13 @@ namespace GeoMap.App.Services
         /// A Mapsui/BruTile tile cache in an MBTiles file; tiles older than <paramref name="maxAge"/> are fetched again
         /// when online.
         /// </summary>
+        /// <param name="m">The open file.</param>
+        /// <param name="maxAge">How long a tile stays fresh.</param>
         private sealed class MbTilesCache(MbTiles m, TimeSpan maxAge) : IPersistentCache<byte[]>
         {
             /// <summary>Stores a downloaded tile, unless it is not an image.</summary>
+            /// <param name="index">The tile's position.</param>
+            /// <param name="tile">The bytes.</param>
             public void Add(TileIndex index, byte[] tile)
             {
                 // A WMS error comes back as XML with status 200: never keep it as a tile.
@@ -184,10 +205,14 @@ namespace GeoMap.App.Services
                 {
                     m.Put(index.Level, index.Col, index.Row, tile);
                 }
-                catch (Exception) { } // closed or full: the map still shows the downloaded tile
+                catch (Exception)
+                {
+                    // Closed or full: the map still shows the downloaded tile.
+                }
             }
 
             /// <summary>Removes a tile.</summary>
+            /// <param name="index">The tile's position.</param>
             public void Remove(TileIndex index)
             {
                 try
@@ -201,6 +226,8 @@ namespace GeoMap.App.Services
             }
 
             /// <summary>A cached tile; null when missing, or when old and the phone is online.</summary>
+            /// <param name="index">The tile's position.</param>
+            /// <returns>The bytes, or null.</returns>
             public byte[]? Find(TileIndex index)
             {
                 try
@@ -210,7 +237,7 @@ namespace GeoMap.App.Services
                         return null;
                     }
 
-                    if (t.Updated is { } u && DateTimeOffset.UtcNow - u > maxAge &&
+                    if (t.Updated is DateTimeOffset u && DateTimeOffset.UtcNow - u > maxAge &&
                         Connectivity.Current.NetworkAccess == NetworkAccess.Internet)
                     {
                         return null; // stale and we can refresh it

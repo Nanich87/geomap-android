@@ -1,10 +1,10 @@
-using System;
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-
 namespace GeoMap.Core.Gnss
 {
+    using System;
+    using System.Collections.Generic;
+    using System.Threading;
+    using System.Threading.Tasks;
+
     /// <summary>
     /// Reads NMEA from a receiver connection and keeps its current state.
     /// Events are raised on the reading thread, not the UI thread.
@@ -20,6 +20,8 @@ namespace GeoMap.Core.Gnss
         /// Creates a receiver reading from <paramref name="connection"/>; <paramref name="time"/> stamps the epochs (a
         /// fake one in tests).
         /// </summary>
+        /// <param name="connection">The open connection to the receiver.</param>
+        /// <param name="time">The clock; the system clock when null.</param>
         public GnssReceiver(IGnssConnection connection, TimeProvider? time = null)
         {
             this.connection = connection;
@@ -42,6 +44,7 @@ namespace GeoMap.Core.Gnss
         public string? LastGgaSentence { get; private set; }
 
         /// <summary>Reads until the stream ends, the connection fails or <paramref name="ct"/> is cancelled.</summary>
+        /// <param name="ct">Stops the reading.</param>
         public async Task RunAsync(CancellationToken ct)
         {
             var buffer = new byte[4096];
@@ -55,7 +58,7 @@ namespace GeoMap.Core.Gnss
                     return;
                 }
 
-                if (DataReceived is { } raw)
+                if (DataReceived is EventHandler<byte[]> raw)
                 {
                     raw(this, buffer.AsSpan(0, read).ToArray());
                 }
@@ -70,6 +73,8 @@ namespace GeoMap.Core.Gnss
         }
 
         /// <summary>Sends bytes to the receiver (RTCM corrections or configuration commands). Safe to call from any thread.</summary>
+        /// <param name="data">The bytes to send.</param>
+        /// <param name="ct">Cancels the write.</param>
         public async Task WriteAsync(ReadOnlyMemory<byte> data, CancellationToken ct = default)
         {
             await writeLock.WaitAsync(ct).ConfigureAwait(false);
@@ -87,6 +92,7 @@ namespace GeoMap.Core.Gnss
         /// <summary>
         /// Parses one checksum-verified line and updates the state; raises <see cref="EpochCompleted"/> after a GGA.
         /// </summary>
+        /// <param name="line">The NMEA line.</param>
         internal void ProcessLine(string line)
         {
             if (!NmeaSentence.TryParse(line, out var sentence) || sentence is null)
@@ -96,7 +102,7 @@ namespace GeoMap.Core.Gnss
 
             SentenceReceived?.Invoke(this, line);
 
-            if (NmeaMessageParser.Parse(sentence) is not { } message)
+            if (NmeaMessageParser.Parse(sentence) is not Messages.NmeaMessage message)
             {
                 return;
             }

@@ -1,10 +1,10 @@
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
-using GeoMap.Core.Gnss;
-
 namespace GeoMap.App.Services
 {
+    using System.Collections.Generic;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using GeoMap.Core.Gnss;
+
     /// <summary>Bluetooth Classic (SPP) access. The Android implementation is in Platforms/Android.</summary>
     public interface IBluetoothConnector
     {
@@ -15,22 +15,17 @@ namespace GeoMap.App.Services
         public bool IsEnabled { get; }
 
         /// <summary>Asks for the Bluetooth permission if needed. Returns false if the user refused.</summary>
+        /// <returns>True when the app may use Bluetooth.</returns>
         public Task<bool> EnsurePermissionAsync();
 
         /// <summary>Devices paired in the system Bluetooth settings.</summary>
+        /// <returns>The paired devices.</returns>
         public IReadOnlyList<BluetoothDeviceInfo> GetPairedDevices();
 
         /// <summary>Opens an SPP (RFCOMM) link to a paired device.</summary>
+        /// <param name="device">The device.</param>
+        /// <param name="ct">Cancels the connection.</param>
+        /// <returns>The open connection.</returns>
         public Task<IGnssConnection> ConnectAsync(BluetoothDeviceInfo device, CancellationToken ct);
-    }
-
-    /// <summary>
-    /// A paired Bluetooth device; <paramref name="HasSerialPort"/> when it offers the serial port profile (SPP).
-    /// </summary>
-    /// <param name="HasSerialPort">The device advertised the Serial Port Profile (from Android's cached service list).</param>
-    public sealed record BluetoothDeviceInfo(string Name, string Address, bool HasSerialPort = false)
-    {
-        /// <summary>The address and "SPP" when the device has a serial port, for the device list.</summary>
-        public string Details => HasSerialPort ? $"{Address} · SPP" : Address;
     }
 }

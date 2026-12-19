@@ -1,7 +1,7 @@
-using Microsoft.Maui.Controls;
-
 namespace GeoMap.App
 {
+    using Microsoft.Maui.Controls;
+
     /// <summary>The app's navigation: the bottom tabs and the pages opened from them.</summary>
     public partial class AppShell : Shell
     {

@@ -1,8 +1,8 @@
-using GeoMap.Core.Coordinates;
-using Xunit;
-
 namespace GeoMap.Core.Tests
 {
+    using GeoMap.Core.Coordinates;
+    using Xunit;
+
     public class CoordinateTests
     {
         // Reference values from PROJ (pyproj 3.6, EPSG:7801), easting/northing in metres.
@@ -49,10 +49,10 @@ namespace GeoMap.Core.Tests
             var projection = new LambertConformalConic2SP(
                 semiMajorAxis: 6378206.4,
                 inverseFlattening: 294.97869821,
-                latitudeOfOrigin: 27 + 50.0 / 60,
+                latitudeOfOrigin: 27 + (50.0 / 60),
                 longitudeOfOrigin: -99,
-                standardParallel1: 28 + 23.0 / 60,
-                standardParallel2: 30 + 17.0 / 60,
+                standardParallel1: 28 + (23.0 / 60),
+                standardParallel2: 30 + (17.0 / 60),
                 falseEasting: 2000000 * usFoot,
                 falseNorthing: 0);
 

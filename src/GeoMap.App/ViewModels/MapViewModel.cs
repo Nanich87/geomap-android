@@ -1,20 +1,20 @@
-using System;
-using System.Globalization;
-using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using GeoMap.App.Services;
-using GeoMap.Core.Coordinates;
-using GeoMap.Core.Gnss;
-using GeoMap.Core.Ntrip;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.Dispatching;
-using Microsoft.Maui.Graphics;
-using Microsoft.Maui.Storage;
-
 namespace GeoMap.App.ViewModels
 {
+    using System;
+    using System.Globalization;
+    using System.Threading.Tasks;
+    using CommunityToolkit.Mvvm.ComponentModel;
+    using CommunityToolkit.Mvvm.Input;
+    using GeoMap.App.Services;
+    using GeoMap.Core.Coordinates;
+    using GeoMap.Core.Gnss;
+    using GeoMap.Core.Ntrip;
+    using Microsoft.Maui.ApplicationModel;
+    using Microsoft.Maui.Controls;
+    using Microsoft.Maui.Dispatching;
+    using Microsoft.Maui.Graphics;
+    using Microsoft.Maui.Storage;
+
     /// <summary>Status panel over the map: fix, satellites, accuracy, CCS2005 coordinates.</summary>
     public sealed partial class MapViewModel : ObservableObject
     {
@@ -30,34 +30,19 @@ namespace GeoMap.App.ViewModels
         private readonly NtripService ntrip;
         private readonly IDispatcherTimer staleTimer;
 
-        [ObservableProperty] private string connectionText = "";
-        [ObservableProperty] private bool isConnected;
-        [ObservableProperty] private string fixText = "";
-        [ObservableProperty] private Color fixColor = Colors.Gray;
-        [ObservableProperty] private string satellitesText = "—";
-        [ObservableProperty] private string dopText = "—";
-        [ObservableProperty] private string accuracyText = "—";
-        [ObservableProperty] private string xText = "—";
-        [ObservableProperty] private string yText = "—";
-        [ObservableProperty] private string heightText = "—";
-        [ObservableProperty] private string correctionAgeText = "—";
-        [ObservableProperty] private string projectText = "";
-        [ObservableProperty] private string xCaption = "X (север), m";
-        [ObservableProperty] private string yCaption = "Y (изток), m";
-        [ObservableProperty] private string hCaption = "H, m";
-        [ObservableProperty] private bool hasProject;
-        [ObservableProperty] private bool isCompact;
-        [ObservableProperty] private bool hasNtrip;
-        [ObservableProperty] private Color ntripColor = Colors.Gray;
-
         /// <summary>
         /// Creates the view model; it follows the receiver, the project and NTRIP, and checks for a stale position.
         /// </summary>
+        /// <param name="gnss">The receiver connection.</param>
+        /// <param name="projects">The projects.</param>
+        /// <param name="calibration">The calibration, for local coordinates.</param>
+        /// <param name="ntrip">The NTRIP client, for its indicator.</param>
+        /// <param name="dispatcher">Runs the updates on the main thread.</param>
         public MapViewModel(GnssService gnss, ProjectService projects, CalibrationService calibration, NtripService ntrip, IDispatcher dispatcher)
         {
             this.gnss = gnss;
             this.ntrip = ntrip;
-            isCompact = Preferences.Default.Get("map.compactPanel", false);
+            IsCompact = Preferences.Default.Get("map.compactPanel", false);
             this.ntrip.Changed += (_, _) => MainThread.BeginInvokeOnMainThread(UpdateNtrip);
             this.projects = projects;
             this.calibration = calibration;
@@ -88,6 +73,82 @@ namespace GeoMap.App.ViewModels
         /// <summary>Raised on the main thread with each new position, for the map layer.</summary>
         public event EventHandler<GnssSnapshot>? PositionUpdated;
 
+        /// <summary>The receiver's connection state.</summary>
+        [ObservableProperty]
+        public partial string ConnectionText { get; set; } = string.Empty;
+
+        /// <summary>Whether a receiver is connected.</summary>
+        [ObservableProperty]
+        public partial bool IsConnected { get; set; }
+
+        /// <summary>The current fix, e.g. "RTK Fixed".</summary>
+        [ObservableProperty]
+        public partial string FixText { get; set; } = string.Empty;
+
+        /// <summary>The colour of the fix: green for RTK Fixed, amber for Float, blue for DGPS, red for autonomous.</summary>
+        [ObservableProperty]
+        public partial Color FixColor { get; set; } = Colors.Gray;
+
+        /// <summary>The satellites used and in view.</summary>
+        [ObservableProperty]
+        public partial string SatellitesText { get; set; } = "—";
+
+        /// <summary>The dilution of precision: HDOP, VDOP and PDOP.</summary>
+        [ObservableProperty]
+        public partial string DopText { get; set; } = "—";
+
+        /// <summary>The horizontal and vertical accuracy from GST.</summary>
+        [ObservableProperty]
+        public partial string AccuracyText { get; set; } = "—";
+
+        /// <summary>The current X (northing).</summary>
+        [ObservableProperty]
+        public partial string XText { get; set; } = "—";
+
+        /// <summary>The current Y (easting).</summary>
+        [ObservableProperty]
+        public partial string YText { get; set; } = "—";
+
+        /// <summary>The current height.</summary>
+        [ObservableProperty]
+        public partial string HeightText { get; set; } = "—";
+
+        /// <summary>The age of the RTK corrections in seconds.</summary>
+        [ObservableProperty]
+        public partial string CorrectionAgeText { get; set; } = "—";
+
+        /// <summary>The open project's name and point count.</summary>
+        [ObservableProperty]
+        public partial string ProjectText { get; set; } = string.Empty;
+
+        /// <summary>The X caption, which names the local system when the project is calibrated.</summary>
+        [ObservableProperty]
+        public partial string XCaption { get; set; } = "X (север), m";
+
+        /// <summary>The Y caption, which names the local system when the project is calibrated.</summary>
+        [ObservableProperty]
+        public partial string YCaption { get; set; } = "Y (изток), m";
+
+        /// <summary>The height caption, which names the local system when the project is calibrated.</summary>
+        [ObservableProperty]
+        public partial string HCaption { get; set; } = "H, m";
+
+        /// <summary>Whether a project is open.</summary>
+        [ObservableProperty]
+        public partial bool HasProject { get; set; }
+
+        /// <summary>Whether the panel shows one line instead of the full table; remembered between runs.</summary>
+        [ObservableProperty]
+        public partial bool IsCompact { get; set; }
+
+        /// <summary>Whether the NTRIP client runs, so its indicator is shown.</summary>
+        [ObservableProperty]
+        public partial bool HasNtrip { get; set; }
+
+        /// <summary>The NTRIP indicator: green when corrections arrive, red on an error, amber otherwise.</summary>
+        [ObservableProperty]
+        public partial Color NtripColor { get; set; } = Colors.Gray;
+
         /// <summary>One-line summary for the folded panel.</summary>
         public string CompactText => $"{AccuracyText} · {SatellitesText} сат. · {CorrectionAgeText}";
 
@@ -95,6 +156,8 @@ namespace GeoMap.App.ViewModels
         public GnssSnapshot Snapshot { get; private set; } = GnssSnapshot.Empty;
 
         /// <summary>The colour of a fix type: green fixed, orange float, red none.</summary>
+        /// <param name="q">The fix quality.</param>
+        /// <returns>The colour.</returns>
         public static Color ColorFor(FixQuality q)
         {
             return q switch
@@ -108,6 +171,9 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>"0.8 / 1.5 cm" while both are under a metre, otherwise "1.25 / 2.40 m".</summary>
+        /// <param name="horizontal">The horizontal accuracy, metres, if known.</param>
+        /// <param name="vertical">The vertical accuracy, metres, if known.</param>
+        /// <returns>The text; "—" when neither is known.</returns>
         internal static string FormatAccuracy(double? horizontal, double? vertical)
         {
             if (horizontal is null && vertical is null)
@@ -116,39 +182,56 @@ namespace GeoMap.App.ViewModels
             }
 
             var centimetres = (horizontal ?? 0) < 1 && (vertical ?? 0) < 1;
-            string F(double? v)
+
+            return $"{FormatAccuracyValue(horizontal, centimetres)} / {FormatAccuracyValue(vertical, centimetres)} {(centimetres ? "cm" : "m")}";
+        }
+
+        /// <summary>One accuracy value in centimetres or metres, or a dash when it is not known.</summary>
+        /// <param name="metres">The accuracy in metres.</param>
+        /// <param name="centimetres">Whether to show it in centimetres (one decimal) rather than metres (two decimals).</param>
+        /// <returns>The value as text without the unit.</returns>
+        private static string FormatAccuracyValue(double? metres, bool centimetres)
+        {
+            if (metres is not double m)
             {
-                return v is null ? "—" : centimetres ? (v.Value * 100).ToString("0.0", Num) : v.Value.ToString("0.00", Num);
+                return "—";
             }
 
-            return $"{F(horizontal)} / {F(vertical)} {(centimetres ? "cm" : "m")}";
+            return centimetres ? (m * 100).ToString("0.0", Num) : m.ToString("0.00", Num);
         }
 
         /// <summary>A value for the panel; "—" for null.</summary>
+        /// <param name="value">The value, if any.</param>
+        /// <param name="format">The number format, e.g. "0.000".</param>
+        /// <returns>The value as text.</returns>
         private static string Format(double? value, string format)
         {
             return value?.ToString(format, Num) ?? "—";
         }
 
         /// <summary>Updates the compact panel text.</summary>
+        /// <param name="value">The new text.</param>
         partial void OnAccuracyTextChanged(string value)
         {
             OnPropertyChanged(nameof(CompactText));
         }
 
         /// <summary>Updates the compact panel text.</summary>
+        /// <param name="value">The new text.</param>
         partial void OnSatellitesTextChanged(string value)
         {
             OnPropertyChanged(nameof(CompactText));
         }
 
         /// <summary>Updates the compact panel text.</summary>
+        /// <param name="value">The new text.</param>
         partial void OnCorrectionAgeTextChanged(string value)
         {
             OnPropertyChanged(nameof(CompactText));
         }
 
         /// <summary>Remembers whether the panel is compact.</summary>
+        /// <param name="value">Whether the panel is compact.</param>
         partial void OnIsCompactChanged(bool value)
         {
             Preferences.Default.Set("map.compactPanel", value);
@@ -191,6 +274,7 @@ namespace GeoMap.App.ViewModels
         /// <summary>
         /// Fills the panel from an epoch: fix, coordinates (local when calibrated), heights, accuracy and satellites.
         /// </summary>
+        /// <param name="s">The latest epoch.</param>
         private void Update(GnssSnapshot s)
         {
             Snapshot = s;
@@ -200,8 +284,8 @@ namespace GeoMap.App.ViewModels
             SatellitesText = $"{s.SatellitesUsed?.ToString(Num) ?? "—"}/{s.SatellitesInView?.ToString(Num) ?? "—"}";
             DopText = $"H {Format(s.Hdop, "0.0")}  V {Format(s.Vdop, "0.0")}  P {Format(s.Pdop, "0.0")}";
             AccuracyText = FormatAccuracy(s.HorizontalAccuracy, s.VerticalAccuracy);
-            CorrectionAgeText = s.CorrectionAge is { } age ? $"{age.ToString("0.0", Num)} s" : "—";
-            HeightText = s.AltitudeMsl is { } h ? h.ToString("0.000", Num) : "—";
+            CorrectionAgeText = s.CorrectionAge is double age ? $"{age.ToString("0.0", Num)} s" : "—";
+            HeightText = s.AltitudeMsl is double h ? h.ToString("0.000", Num) : "—";
             XCaption = "X (север), m";
             YCaption = "Y (изток), m";
             HCaption = "H, m";
@@ -221,11 +305,11 @@ namespace GeoMap.App.ViewModels
                 YText = y.ToString("0.000", Num);
 
                 // Local height is for the ground mark: the antenna height from the point recording settings is removed.
-                if (s.EllipsoidalHeight is { } ell)
+                if (s.EllipsoidalHeight is double ell)
                 {
                     var (gx, gy) = Ccs2005.FromGeographic(s.Latitude!.Value, s.Longitude!.Value);
                     var antenna = Preferences.Default.Get("record.antennaHeight", 1.8);
-                    if (calibration.ToLocalHeight(gx, gy, ell - antenna) is { } localH)
+                    if (calibration.ToLocalHeight(gx, gy, ell - antenna) is double localH)
                     {
                         HCaption = $"H лок. −{antenna.ToString("0.00", Num)}";
                         HeightText = localH.ToString("0.000", Num);
@@ -261,8 +345,8 @@ namespace GeoMap.App.ViewModels
         private void UpdateProject()
         {
             HasProject = projects.Current is not null;
-            ProjectText = projects.Current is { } p
-                ? $"{p.Name} · {projects.Points.Count} т." + (calibration.IsApplied ? " · калибр." : "")
+            ProjectText = projects.Current is Data.GeoPackageProject p
+                ? $"{p.Name} · {projects.Points.Count} т." + (calibration.IsApplied ? " · калибр." : string.Empty)
                 : "Няма отворен проект";
         }
 

@@ -1,16 +1,13 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using GeoMap.Core.Survey;
-using GeoMap.Data;
-using Microsoft.Maui.Graphics;
-using Microsoft.Maui.Storage;
-
 namespace GeoMap.App.Services
 {
-    /// <summary>A project file in the list: path, name, number of points and last change.</summary>
-    public sealed record ProjectInfo(string FilePath, string Name, int PointCount, DateTime Modified);
+    using System;
+    using System.Collections.Generic;
+    using System.IO;
+    using System.Linq;
+    using GeoMap.Core.Survey;
+    using GeoMap.Data;
+    using Microsoft.Maui.Graphics;
+    using Microsoft.Maui.Storage;
 
     /// <summary>
     /// Project files (GeoPackage) in the app's data folder, and the currently open project.
@@ -54,6 +51,7 @@ namespace GeoMap.App.Services
         public IReadOnlyList<SurveyFeature> Features => features;
 
         /// <summary>The projects in the folder, newest first; unreadable files are left out.</summary>
+        /// <returns>The projects.</returns>
         public IReadOnlyList<ProjectInfo> List()
         {
             var list = new List<ProjectInfo>();
@@ -74,6 +72,8 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Creates a project file with this name and opens it.</summary>
+        /// <param name="name">The project's name.</param>
+        /// <returns>The new project.</returns>
         public ProjectInfo Create(string name)
         {
             name = name.Trim();
@@ -88,6 +88,7 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Opens a project and remembers it for the next start.</summary>
+        /// <param name="path">The project file.</param>
         public void Open(string path)
         {
             var project = GeoPackageProject.Open(path);
@@ -129,6 +130,7 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Deletes a project file, closing it first if it is open.</summary>
+        /// <param name="path">The project file.</param>
         public void Delete(string path)
         {
             if (Current?.FilePath == path)
@@ -140,12 +142,15 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>The suggested name for the next point.</summary>
+        /// <returns>The name, e.g. "13" after "12".</returns>
         public string NextPointName()
         {
             return PointNaming.Next(Current?.LastPointName());
         }
 
         /// <summary>Saves a recorded point in the open project and raises the point events.</summary>
+        /// <param name="point">The point.</param>
+        /// <returns>The point with its ID.</returns>
         public SurveyPoint AddPoint(SurveyPoint point)
         {
             var project = Current ?? throw new InvalidOperationException("Няма отворен проект.");
@@ -157,6 +162,7 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Deletes a point. Throws <see cref="InvalidOperationException"/> if a line or polygon uses it.</summary>
+        /// <param name="id">The point's ID.</param>
         public void DeletePoint(long id)
         {
             if (Current?.DeletePoint(id) == true)
@@ -167,18 +173,22 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>The open project's point with this id; null when there is none.</summary>
+        /// <param name="id">The point's ID.</param>
+        /// <returns>The point, or null.</returns>
         public SurveyPoint? FindPoint(long id)
         {
             return points.FirstOrDefault(p => p.Id == id);
         }
 
         /// <summary>The feature's vertices as points; null if one is missing (should not happen: points are protected).</summary>
+        /// <param name="f">The line or polygon.</param>
+        /// <returns>The points in order, or null.</returns>
         public IReadOnlyList<SurveyPoint>? Vertices(SurveyFeature f)
         {
             var list = new List<SurveyPoint>(f.PointIds.Count);
             foreach (var id in f.PointIds)
             {
-                if (FindPoint(id) is not { } p)
+                if (FindPoint(id) is not SurveyPoint p)
                 {
                     return null;
                 }
@@ -190,6 +200,8 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>The suggested name for the next line or polygon, e.g. "Линия 2".</summary>
+        /// <param name="kind">Line or polygon.</param>
+        /// <returns>The name.</returns>
         public string NextFeatureName(FeatureKind kind)
         {
             var last = Current?.LastFeatureName(kind);
@@ -197,6 +209,8 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Saves a line or polygon in the open project.</summary>
+        /// <param name="feature">The line or polygon.</param>
+        /// <returns>The feature with its ID.</returns>
         public SurveyFeature AddFeature(SurveyFeature feature)
         {
             var project = Current ?? throw new InvalidOperationException("Няма отворен проект.");
@@ -208,6 +222,10 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Changes a feature's name, code and description.</summary>
+        /// <param name="f">The line or polygon.</param>
+        /// <param name="name">The new name.</param>
+        /// <param name="code">The new code, if any.</param>
+        /// <param name="description">The new description, if any.</param>
         public void UpdateFeatureAttributes(SurveyFeature f, string name, string? code, string? description)
         {
             Current?.UpdateFeatureAttributes(f.Kind, f.Id, name, code, description);
@@ -221,6 +239,7 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Deletes a line or polygon (its points stay).</summary>
+        /// <param name="f">The line or polygon.</param>
         public void DeleteFeature(SurveyFeature f)
         {
             if (Current?.DeleteFeature(f.Kind, f.Id) == true)
@@ -231,6 +250,8 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>A file name from a project name: invalid characters replaced by '_'.</summary>
+        /// <param name="name">The project's name.</param>
+        /// <returns>The file name without extension.</returns>
         private static string SafeFileName(string name)
         {
             var invalid = Path.GetInvalidFileNameChars();
@@ -259,7 +280,9 @@ namespace GeoMap.App.Services
             FeaturesChanged?.Invoke(this, EventArgs.Empty);
         }
 
-        /// <summary>A path in the folder that is not taken yet: "name.gpkg", "name 2.gpkg", …</summary>
+        /// <summary>A path in the folder that is not taken yet: "name.gpkg", "name 2.gpkg" and so on.</summary>
+        /// <param name="baseName">The file name without extension.</param>
+        /// <returns>The full path.</returns>
         private string UniquePath(string baseName)
         {
             var path = Path.Combine(ProjectsDirectory, baseName + ".gpkg");

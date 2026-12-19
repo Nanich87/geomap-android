@@ -1,21 +1,22 @@
-using GeoMap.App.Services;
-using GeoMap.App.ViewModels;
-using GeoMap.App.Views;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Maui;
-using Microsoft.Maui.Controls.Hosting;
-using Microsoft.Maui.Hosting;
-using SkiaSharp.Views.Maui.Controls.Hosting;
-#if DEBUG
-using Microsoft.Extensions.Logging;
-#endif
-
 namespace GeoMap.App
 {
+    using GeoMap.App.Services;
+    using GeoMap.App.ViewModels;
+    using GeoMap.App.Views;
+    using Microsoft.Extensions.DependencyInjection;
+    using Microsoft.Maui;
+    using Microsoft.Maui.Controls.Hosting;
+    using Microsoft.Maui.Hosting;
+    using SkiaSharp.Views.Maui.Controls.Hosting;
+#if DEBUG
+    using Microsoft.Extensions.Logging;
+#endif
+
     /// <summary>The app's start-up: MAUI, Mapsui, fonts and the services.</summary>
     public static class MauiProgram
     {
         /// <summary>Builds the app with its fonts, services, view models and pages.</summary>
+        /// <returns>The app.</returns>
         public static MauiApp CreateMauiApp()
         {
             var builder = MauiApp.CreateBuilder();
@@ -65,6 +66,7 @@ namespace GeoMap.App
 
             // Open the project used last time.
             app.Services.GetRequiredService<ProjectService>().RestoreLast();
+
             // Created now so it hears the receiver connect (auto-connect).
             app.Services.GetRequiredService<NtripService>();
 

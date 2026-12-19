@@ -1,9 +1,9 @@
-using System;
-using GeoMap.Core.Survey;
-using Xunit;
-
 namespace GeoMap.Core.Tests
 {
+    using System;
+    using GeoMap.Core.Survey;
+    using Xunit;
+
     public class MeasureTests
     {
         [Theory]
@@ -38,6 +38,7 @@ namespace GeoMap.Core.Tests
         }
 
         [Theory]
+
         // station at the origin; backsight north
         [InlineData(10, 0, 0, 10, 90, 90)]     // foresight east: 90° clockwise
         [InlineData(10, 0, 0, -10, 270, 90)]   // foresight west: 270° clockwise, 90° interior

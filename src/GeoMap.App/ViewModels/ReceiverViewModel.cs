@@ -1,20 +1,20 @@
-using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Linq;
-using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using GeoMap.App.Services;
-using GeoMap.Core.Gnss;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.Dispatching;
-using Microsoft.Maui.Storage;
-
 namespace GeoMap.App.ViewModels
 {
+    using System;
+    using System.Collections.Concurrent;
+    using System.Collections.Generic;
+    using System.Collections.ObjectModel;
+    using System.Linq;
+    using System.Threading.Tasks;
+    using CommunityToolkit.Mvvm.ComponentModel;
+    using CommunityToolkit.Mvvm.Input;
+    using GeoMap.App.Services;
+    using GeoMap.Core.Gnss;
+    using Microsoft.Maui.ApplicationModel;
+    using Microsoft.Maui.Controls;
+    using Microsoft.Maui.Dispatching;
+    using Microsoft.Maui.Storage;
+
     /// <summary>Choosing the receiver among paired devices, connecting, and the raw NMEA log.</summary>
     public sealed partial class ReceiverViewModel : ObservableObject
     {
@@ -30,18 +30,12 @@ namespace GeoMap.App.ViewModels
 
         // Sentences per type over the last few seconds, to see at a glance what the receiver sends (is GST there?).
         private readonly Dictionary<string, int> typeCounts = [];
-
-        [ObservableProperty] private string statusText = "";
-
-        [ObservableProperty] private bool isConnected;
-        [ObservableProperty] private bool isBusy;
-        [ObservableProperty] private bool isLogPaused;
-        [ObservableProperty] private string logText = "";
         private DateTime countStart = DateTime.UtcNow;
 
-        [ObservableProperty] private string sentenceStats = "";
-
         /// <summary>Creates the view model; it follows the link and batches the NMEA log twice a second.</summary>
+        /// <param name="bluetooth">The Bluetooth access.</param>
+        /// <param name="gnss">The receiver connection.</param>
+        /// <param name="dispatcher">Runs the timer on the main thread.</param>
         public ReceiverViewModel(IBluetoothConnector bluetooth, GnssService gnss, IDispatcher dispatcher)
         {
             this.bluetooth = bluetooth;
@@ -66,8 +60,48 @@ namespace GeoMap.App.ViewModels
             UpdateState();
         }
 
+        /// <summary>The connection state and the receiver's name.</summary>
+        [ObservableProperty]
+        public partial string StatusText { get; set; } = string.Empty;
+
+        /// <summary>Whether a receiver is connected.</summary>
+        [ObservableProperty]
+        public partial bool IsConnected { get; set; }
+
+        /// <summary>Whether the receiver is being set up.</summary>
+        [ObservableProperty]
+        public partial bool IsBusy { get; set; }
+
+        /// <summary>Whether the log stops taking new lines, so it can be read.</summary>
+        [ObservableProperty]
+        public partial bool IsLogPaused { get; set; }
+
+        /// <summary>The last lines received from the receiver.</summary>
+        [ObservableProperty]
+        public partial string LogText { get; set; } = string.Empty;
+
+        /// <summary>The sentences per second by type, and a warning when GST is missing.</summary>
+        [ObservableProperty]
+        public partial string SentenceStats { get; set; } = string.Empty;
+
         /// <summary>The paired Bluetooth devices.</summary>
         public ObservableCollection<BluetoothDeviceInfo> Devices { get; } = [];
+
+        /// <summary>The order of sentence types in the statistics: the most important first.</summary>
+        /// <param name="type">The sentence type, e.g. "GGA".</param>
+        /// <returns>The sort key; unknown types come last.</returns>
+        private static int SentenceOrder(string type)
+        {
+            return type switch
+            {
+                "GGA" => 0,
+                "RMC" => 1,
+                "GST" => 2,
+                "GSA" => 3,
+                "GSV" => 4,
+                _ => 5,
+            };
+        }
 
         /// <summary>Opens the NTRIP page.</summary>
         [RelayCommand]
@@ -122,6 +156,7 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Connects to a device and remembers it.</summary>
+        /// <param name="device">The device.</param>
         [RelayCommand]
         private async Task ConnectAsync(BluetoothDeviceInfo? device)
         {
@@ -159,7 +194,7 @@ namespace GeoMap.App.ViewModels
         [RelayCommand]
         private async Task SetupAsync()
         {
-            if (gnss.Receiver is not { } receiver || IsBusy)
+            if (gnss.Receiver is not GnssReceiver receiver || IsBusy)
             {
                 return;
             }
@@ -171,7 +206,7 @@ namespace GeoMap.App.ViewModels
                 (ReceiverModel.Unicore, "Unicore UM980 / UM982"),
             };
             var guess = ReceiverSetup.GuessModel(gnss.DeviceName)
-                        ?? (Enum.TryParse<ReceiverModel>(Preferences.Default.Get(SetupModelKey, ""), out var last) ? last : (ReceiverModel?)null);
+                        ?? (Enum.TryParse<ReceiverModel>(Preferences.Default.Get(SetupModelKey, string.Empty), out var last) ? last : (ReceiverModel?)null);
             var labels = models.Select(m => m.Model == guess ? m.Text + "  ✓" : m.Text).ToArray();
             var pickedModel = await Shell.Current.DisplayActionSheetAsync($"Тип на приемника „{gnss.DeviceName}“", "Отказ", null, labels);
             var mi = Array.IndexOf(labels, pickedModel);
@@ -196,8 +231,11 @@ namespace GeoMap.App.ViewModels
                 return;
             }
 
-            var save = await Shell.Current.DisplayAlertAsync("Запазване",
-                "Да запиша ли настройките в паметта на приемника, за да останат след изключване?", "Запиши", "Само до изключване");
+            var save = await Shell.Current.DisplayAlertAsync(
+                "Запазване",
+                "Да запиша ли настройките в паметта на приемника, за да останат след изключване?",
+                "Запиши",
+                "Само до изключване");
 
             Preferences.Default.Set(SetupModelKey, model.ToString());
             IsBusy = true;
@@ -213,7 +251,7 @@ namespace GeoMap.App.ViewModels
                     SetupOutcome.Ok => "✓ ",
                     SetupOutcome.Refused => "✗ отказано: ",
                     _ => "? няма отговор: ",
-                }) + r.Step.Description + (r.Step.Optional && r.Outcome != SetupOutcome.Ok ? " (не е нужно)" : "")).ToList();
+                }) + r.Step.Description + (r.Step.Optional && r.Outcome != SetupOutcome.Ok ? " (не е нужно)" : string.Empty)).ToList();
                 if (results.Any(r => r.UsedFallback))
                 {
                     lines.Add("Приемникът не прие запис във Flash; настройките са запазени в паметта с батерия.");
@@ -230,8 +268,10 @@ namespace GeoMap.App.ViewModels
                     lines.Add("Точността (GST) ще се покаже до няколко секунди.");
                 }
 
-                await Shell.Current.DisplayAlertAsync(failed.Count == 0 ? "Приемникът е настроен" : "Настройката не е пълна",
-                    string.Join("\n", lines), "OK");
+                await Shell.Current.DisplayAlertAsync(
+                    failed.Count == 0 ? "Приемникът е настроен" : "Настройката не е пълна",
+                    string.Join(Environment.NewLine, lines),
+                    "OK");
             }
             catch (Exception ex)
             {
@@ -251,7 +291,7 @@ namespace GeoMap.App.ViewModels
         {
             pending.Clear();
             log.Clear();
-            LogText = "";
+            LogText = string.Empty;
         }
 
         /// <summary>Shows the link state.</summary>
@@ -262,12 +302,13 @@ namespace GeoMap.App.ViewModels
             {
                 ConnectionState.Connected => $"Свързан с {gnss.DeviceName}",
                 ConnectionState.Connecting => $"Свързване с {gnss.DeviceName}…",
-                _ when gnss.LastError is { } error => error,
+                _ when gnss.LastError is string error => error,
                 _ => "Изберете приемник.",
             };
         }
 
         /// <summary>Counts a sentence by its type ("$GNGGA" counts as GGA).</summary>
+        /// <param name="line">The NMEA line.</param>
         private void CountSentence(string line)
         {
             var comma = line.IndexOf(',');
@@ -275,6 +316,7 @@ namespace GeoMap.App.ViewModels
             {
                 return;
             }
+
             // "$GNGGA" -> "GGA"; proprietary "$PUBX" / "$command" keep their name.
             var type = line[1] == 'P' || comma != 6 ? line[1..comma] : line[3..comma];
             lock (typeCounts)
@@ -294,16 +336,13 @@ namespace GeoMap.App.ViewModels
 
             lock (typeCounts)
             {
-                static int Order(string t)
-                {
-                    return t switch { "GGA" => 0, "RMC" => 1, "GST" => 2, "GSA" => 3, "GSV" => 4, _ => 5 };
-                }
-
                 SentenceStats = typeCounts.Count == 0
                     ? "Няма данни от приемника."
-                    : string.Join(" · ", typeCounts.OrderBy(kv => Order(kv.Key)).ThenBy(kv => kv.Key)
-                          .Select(kv => $"{kv.Key} {kv.Value / seconds:0.#}/s")) +
-                      (typeCounts.ContainsKey("GST") ? "" : "\nНяма GST: точността не се знае. Бутон „Настрой“ го включва.");
+                    : string.Join(
+                        " · ",
+                        typeCounts.OrderBy(kv => SentenceOrder(kv.Key)).ThenBy(kv => kv.Key)
+                              .Select(kv => $"{kv.Key} {kv.Value / seconds:0.#}/s")) +
+                      (typeCounts.ContainsKey("GST") ? string.Empty : $"{Environment.NewLine}Няма GST: точността не се знае. Бутон „Настрой“ го включва.");
                 typeCounts.Clear();
                 countStart = DateTime.UtcNow;
             }
@@ -327,7 +366,7 @@ namespace GeoMap.App.ViewModels
                 }
             }
 
-            LogText = string.Join('\n', log);
+            LogText = string.Join(Environment.NewLine, log);
         }
     }
 }

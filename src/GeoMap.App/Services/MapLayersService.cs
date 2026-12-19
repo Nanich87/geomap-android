@@ -1,83 +1,12 @@
-using System;
-using System.Collections.Generic;
-using System.Net.Http;
-using System.Net.Http.Headers;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using GeoMap.Core.Ogc;
-using Microsoft.Maui.Storage;
-
 namespace GeoMap.App.Services
 {
-    /// <summary>The base maps to choose from.</summary>
-    public enum Basemap
-    {
-        Osm,
-        Imagery,
-        Topo,
-        None,
-    }
-
-    /// <summary>A layer from an external WMS or WFS service, as saved in preferences.</summary>
-    public sealed record MapOverlay
-    {
-        /// <summary>A unique id, also the key of the layer's tile cache.</summary>
-        public string Id { get; init; } = Guid.NewGuid().ToString("N");
-
-        /// <summary>WMS or WFS.</summary>
-        public OgcServiceKind Kind { get; init; }
-
-        /// <summary>The GetMap or GetFeature address from the capabilities (or the address the user gave).</summary>
-        public string Url { get; init; } = "";
-
-        /// <summary>The service version from the capabilities, e.g. "1.3.0".</summary>
-        public string Version { get; init; } = "";
-
-        /// <summary>The service's title, shown under the layer name.</summary>
-        public string ServiceTitle { get; init; } = "";
-
-        /// <summary>The layer or feature type name to request.</summary>
-        public string LayerName { get; init; } = "";
-
-        /// <summary>The layer's title for the user.</summary>
-        public string Title { get; init; } = "";
-
-        /// <summary>WMS: the Web Mercator CRS name the service uses. WFS: unused.</summary>
-        public string? Crs { get; init; }
-
-        /// <summary>WMS image format, or WFS output format (null = GML).</summary>
-        public string? Format { get; init; }
-
-        /// <summary>WFS: the default CRS of the feature type.</summary>
-        public string? DefaultCrs { get; init; }
-
-        /// <summary>The CRS codes the layer offers, as the service wrote them.</summary>
-        public IReadOnlyList<string> CrsList { get; init; } = [];
-
-        /// <summary>An imported MBTiles file (in AppData/mbtiles) instead of a service.</summary>
-        public string? MbTilesPath { get; init; }
-
-        /// <summary>Whether the layer is shown on the map.</summary>
-        public bool Visible { get; init; } = true;
-
-        /// <summary>The layer's opacity, 0.1–1.</summary>
-        public double Opacity { get; init; } = 1.0;
-
-        /// <summary>Whether the layer is an imported MBTiles file.</summary>
-        [JsonIgnore] public bool IsMbTiles => MbTilesPath is not null;
-
-        /// <summary>Whether the layer is a WMS service.</summary>
-        [JsonIgnore] public bool IsWms => !IsMbTiles && Kind == OgcServiceKind.Wms;
-
-        /// <summary>Whether the layer is a WFS service.</summary>
-        [JsonIgnore] public bool IsWfs => !IsMbTiles && Kind == OgcServiceKind.Wfs;
-
-        /// <summary>The layer as the OGC classes describe it, for requests.</summary>
-        public OgcLayer AsOgcLayer()
-        {
-            return new(LayerName, Title, CrsList, DefaultCrs);
-        }
-    }
+    using System;
+    using System.Collections.Generic;
+    using System.Net.Http;
+    using System.Net.Http.Headers;
+    using System.Text.Json;
+    using GeoMap.Core.Ogc;
+    using Microsoft.Maui.Storage;
 
     /// <summary>The base map and the external WMS/WFS layers. All calls on the main thread.</summary>
     public sealed class MapLayersService
@@ -95,7 +24,7 @@ namespace GeoMap.App.Services
             Basemap = (Basemap)Preferences.Default.Get(BasemapKey, (int)Basemap.Osm);
             try
             {
-                if (JsonSerializer.Deserialize(Preferences.Default.Get(OverlaysKey, "[]"), OverlayJson.Default.ListMapOverlay) is { } saved)
+                if (JsonSerializer.Deserialize(Preferences.Default.Get(OverlaysKey, "[]"), OverlayJson.Default.ListMapOverlay) is List<MapOverlay> saved)
                 {
                     overlays.AddRange(saved);
                 }
@@ -131,12 +60,16 @@ namespace GeoMap.App.Services
         public IReadOnlyList<MapOverlay> Overlays => overlays;
 
         /// <summary>A layer's status line (loading, errors, download progress); null when there is none.</summary>
+        /// <param name="id">The layer's ID.</param>
+        /// <returns>The status, or null.</returns>
         public string? Status(string id)
         {
             return status.GetValueOrDefault(id);
         }
 
         /// <summary>Sets or clears (null) a layer's status line and raises <see cref="StatusChanged"/>.</summary>
+        /// <param name="id">The layer's ID.</param>
+        /// <param name="text">The status, or null to clear it.</param>
         public void SetStatus(string id, string? text)
         {
             if (text is null)
@@ -152,6 +85,7 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Chooses the base map and remembers it.</summary>
+        /// <param name="basemap">The base map.</param>
         public void SetBasemap(Basemap basemap)
         {
             if (basemap == Basemap)
@@ -165,6 +99,7 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Adds a layer on top and remembers it.</summary>
+        /// <param name="overlay">The layer.</param>
         public void Add(MapOverlay overlay)
         {
             overlays.Add(overlay);
@@ -172,6 +107,7 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Removes a layer.</summary>
+        /// <param name="id">The layer's ID.</param>
         public void Remove(string id)
         {
             overlays.RemoveAll(o => o.Id == id);
@@ -180,18 +116,24 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Shows or hides a layer.</summary>
+        /// <param name="id">The layer's ID.</param>
+        /// <param name="visible">Whether to show it.</param>
         public void SetVisible(string id, bool visible)
         {
             Update(id, o => o with { Visible = visible });
         }
 
         /// <summary>Sets a layer's opacity (kept within 0.1–1).</summary>
+        /// <param name="id">The layer's ID.</param>
+        /// <param name="opacity">The opacity, 0.1 to 1.</param>
         public void SetOpacity(string id, double opacity)
         {
             Update(id, o => o with { Opacity = Math.Clamp(opacity, 0.1, 1) });
         }
 
         /// <summary>Moves a layer one place up (drawn later, on top) or down.</summary>
+        /// <param name="id">The layer's ID.</param>
+        /// <param name="delta">+1 to move it up, −1 to move it down.</param>
         public void Move(string id, int delta)
         {
             var i = overlays.FindIndex(o => o.Id == id);
@@ -206,6 +148,8 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Replaces a layer with a changed copy and saves.</summary>
+        /// <param name="id">The layer's ID.</param>
+        /// <param name="change">Makes the changed copy.</param>
         private void Update(string id, Func<MapOverlay, MapOverlay> change)
         {
             var i = overlays.FindIndex(o => o.Id == id);
@@ -225,8 +169,4 @@ namespace GeoMap.App.Services
             Changed?.Invoke(this, EventArgs.Empty);
         }
     }
-
-    /// <summary>Source-generated, so it survives trimming in release builds.</summary>
-    [JsonSerializable(typeof(List<MapOverlay>))]
-    internal sealed partial class OverlayJson : JsonSerializerContext;
 }

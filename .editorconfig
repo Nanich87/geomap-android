@@ -112,8 +112,9 @@ dotnet_diagnostic.IDE0036.severity = warning
 # Namespaces in braces: namespace GeoMap.Core { ... } (IDE0160).
 csharp_style_namespace_declarations = block_scoped:warning
 dotnet_diagnostic.IDE0160.severity = warning
-# Usings at the top of the file, outside the namespace. No global or implicit usings (Directory.Build.props).
-csharp_using_directive_placement = outside_namespace:warning
+# Usings inside the namespace braces, at the top. No global or implicit usings (Directory.Build.props).
+csharp_using_directive_placement = inside_namespace:warning
+dotnet_diagnostic.IDE0065.severity = warning
 dotnet_sort_system_directives_first = true
 dotnet_separate_import_directive_groups = false
 # Unused usings (IDE0005 needs the documentation file, see Directory.Build.props).
@@ -195,10 +196,22 @@ dotnet_diagnostic.CS1573.severity = none
 
 # GM0002: a blank line between members; single-line fields and properties may be grouped.
 dotnet_diagnostic.GM0002.severity = warning
+# GM0003: braces around every if, else, loop, using, lock and fixed body and every switch case.
+dotnet_diagnostic.GM0003.severity = warning
+# GM0004: no local functions; helpers are private methods.
+dotnet_diagnostic.GM0004.severity = warning
+# GM0005: a blank line after every closing brace, before the next statement or case.
+dotnet_diagnostic.GM0005.severity = warning
+# GM0006: documented members describe their parameters (<param>, <typeparam>) and result (<returns>).
+dotnet_diagnostic.GM0006.severity = warning
+# GM0007: string.Empty instead of "" (also where SA1122 does not look, e.g. partial property initializers).
+dotnet_diagnostic.GM0007.severity = warning
+# GM0008: null checks name the type: is double d, not is { } d; is not null, not is { }.
+dotnet_diagnostic.GM0008.severity = warning
 
-#### Member order (StyleCop) ####
+#### StyleCop ####
 
-# Only StyleCop's ordering rules are on; the rest of the style is set above.
+# Only the StyleCop rules listed below are on; the rest of the style is set above.
 dotnet_analyzer_diagnostic.category-StyleCop.CSharp.DocumentationRules.severity = none
 dotnet_analyzer_diagnostic.category-StyleCop.CSharp.LayoutRules.severity = none
 dotnet_analyzer_diagnostic.category-StyleCop.CSharp.MaintainabilityRules.severity = none
@@ -217,6 +230,50 @@ dotnet_diagnostic.SA1202.severity = warning
 dotnet_diagnostic.SA1203.severity = warning
 dotnet_diagnostic.SA1204.severity = warning
 dotnet_diagnostic.SA1214.severity = warning
+
+# Readability.
+# string.Empty instead of "" (SA1122); int, string instead of Int32, String (SA1121).
+dotnet_diagnostic.SA1122.severity = warning
+dotnet_diagnostic.SA1121.severity = warning
+# Arguments all on one line or each on its own line (SA1116, SA1117); no argument spans several lines (SA1118).
+dotnet_diagnostic.SA1116.severity = warning
+dotnet_diagnostic.SA1117.severity = warning
+dotnet_diagnostic.SA1118.severity = warning
+# Generic constraints (SA1127) and constructor initializers (SA1128) on their own line.
+dotnet_diagnostic.SA1127.severity = warning
+dotnet_diagnostic.SA1128.severity = warning
+# The constant on the right of a comparison: x == 0 (SA1131).
+dotnet_diagnostic.SA1131.severity = warning
+# Each attribute in its own brackets (SA1133).
+dotnet_diagnostic.SA1133.severity = warning
+
+# Maintainability.
+# Access modifiers always written (SA1400).
+dotnet_diagnostic.SA1400.severity = warning
+# One type per file, named like the file (SA1402, SA1649).
+dotnet_diagnostic.SA1402.severity = warning
+dotnet_diagnostic.SA1649.severity = warning
+# Parentheses where arithmetic (SA1407) or && and || (SA1408) are mixed.
+dotnet_diagnostic.SA1407.severity = warning
+dotnet_diagnostic.SA1408.severity = warning
+# A trailing comma after the last element of a multi-line initializer (SA1413).
+dotnet_diagnostic.SA1413.severity = warning
+
+# Layout.
+# Braces on their own lines (SA1500); no statement or element on a single line with its braces (SA1501, SA1502).
+dotnet_diagnostic.SA1500.severity = warning
+dotnet_diagnostic.SA1501.severity = warning
+dotnet_diagnostic.SA1502.severity = warning
+# No blank line after { (SA1505) or before } (SA1508); no two blank lines in a row (SA1507).
+dotnet_diagnostic.SA1505.severity = warning
+dotnet_diagnostic.SA1507.severity = warning
+dotnet_diagnostic.SA1508.severity = warning
+# A blank line after } (SA1513) and before a comment (SA1515).
+dotnet_diagnostic.SA1513.severity = warning
+dotnet_diagnostic.SA1515.severity = warning
+
+# Documentation text ends with a period (SA1629).
+dotnet_diagnostic.SA1629.severity = warning
 
 # Tests: method names describe the case; no summaries needed there.
 [tests/**.cs]

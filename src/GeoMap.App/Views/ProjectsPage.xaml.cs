@@ -1,14 +1,15 @@
-using GeoMap.App.ViewModels;
-using Microsoft.Maui.Controls;
-
 namespace GeoMap.App.Views
 {
+    using GeoMap.App.ViewModels;
+    using Microsoft.Maui.Controls;
+
     /// <summary>The projects page.</summary>
     public partial class ProjectsPage : ContentPage
     {
         private readonly ProjectsViewModel viewModel;
 
         /// <summary>Creates the page with its view model.</summary>
+        /// <param name="viewModel">The page's view model.</param>
         public ProjectsPage(ProjectsViewModel viewModel)
         {
             InitializeComponent();

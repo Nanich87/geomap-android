@@ -1,13 +1,13 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using GeoMap.Core.Gnss;
-using GeoMap.Core.Gnss.Messages;
-using Xunit;
-
 namespace GeoMap.Core.Tests
 {
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Text;
+    using GeoMap.Core.Gnss;
+    using GeoMap.Core.Gnss.Messages;
+    using Xunit;
+
     public class NmeaTests
     {
         [Fact]
@@ -39,8 +39,8 @@ namespace GeoMap.Core.Tests
             var gga = Assert.IsType<GgaMessage>(Decode(line));
 
             Assert.Equal(new TimeOnly(9, 27, 50), gga.UtcTime);
-            Assert.Equal(42 + 41.862 / 60, gga.Latitude!.Value, 1e-12);
-            Assert.Equal(23 + 19.314 / 60, gga.Longitude!.Value, 1e-12);
+            Assert.Equal(42 + (41.862 / 60), gga.Latitude!.Value, 1e-12);
+            Assert.Equal(23 + (19.314 / 60), gga.Longitude!.Value, 1e-12);
             Assert.Equal(FixQuality.RtkFixed, gga.Quality);
             Assert.Equal(24, gga.SatellitesUsed);
             Assert.Equal(0.6, gga.Hdop);
@@ -131,6 +131,7 @@ namespace GeoMap.Core.Tests
 
             var splitter = new NmeaLineSplitter();
             var lines = new List<string>();
+
             // Feed in small chunks, as Bluetooth delivers them.
             foreach (var chunk in bytes.Chunk(7))
             {

@@ -1,16 +1,16 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
-using System.Net.Http;
-using System.Threading;
-using System.Threading.Tasks;
-using GeoMap.Core.Coordinates;
-using GeoMap.Core.Ogc;
-using Xunit;
-
 namespace GeoMap.Core.Tests
 {
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Net;
+    using System.Net.Http;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using GeoMap.Core.Coordinates;
+    using GeoMap.Core.Ogc;
+    using Xunit;
+
     public class OgcTests
     {
         private const string Wms130 = """
@@ -209,7 +209,8 @@ namespace GeoMap.Core.Tests
         [Fact]
         public void Url_keeps_service_parameters_and_replaces_ours()
         {
-            Assert.Equal("https://host/ows?map=a.map&SERVICE=WMS&REQUEST=GetCapabilities",
+            Assert.Equal(
+                "https://host/ows?map=a.map&SERVICE=WMS&REQUEST=GetCapabilities",
                 OgcUrl.Capabilities(OgcUrl.Normalize(" host/ows?map=a.map&service=wfs&request=GetCapabilities&version=1.1.0 "), OgcServiceKind.Wms));
             Assert.Throws<OgcException>(() => OgcUrl.Normalize("ftp://x"));
         }
@@ -222,7 +223,7 @@ namespace GeoMap.Core.Tests
             Assert.Equal("p.1", f[0].Id);
             Assert.Equal("Т1", f[0].Attributes["name"]);
             Assert.Equal("600.5", f[0].Attributes["h"]);
-            Assert.Equal("", f[0].Attributes["n"]);
+            Assert.Equal(string.Empty, f[0].Attributes["n"]);
             Assert.Equal((23.32, 42.69), f[0].Geometries[0].Parts[0][0]);
             Assert.Equal(2, f[1].Geometries.Count);
             Assert.Equal(2, f[1].Geometries[0].Parts.Count); // exterior + hole
@@ -288,6 +289,7 @@ namespace GeoMap.Core.Tests
             Assert.Contains("SRSNAME=EPSG%3A7801", list[0].Url);
             Assert.Contains("MAXFEATURES=500", list[0].Url);
             Assert.Contains("OUTPUTFORMAT=application%2Fjson", list[0].Url);
+
             // Then 2.0.0 in EPSG:4326 (urn: lat/lon bbox with its CRS).
             Assert.Equal(4326, list[1].Epsg);
             Assert.Contains("VERSION=2.0.0", list[1].Url);
@@ -319,16 +321,12 @@ namespace GeoMap.Core.Tests
         [Fact]
         public void Wms_crs_choice_prefers_mercator_then_geographic()
         {
-            OgcLayer L(params string[] crs)
-            {
-                return new("0", "t", crs, null);
-            }
+            Assert.Equal("EPSG:3857", OgcCrs.WmsCrsName(LayerWithCrs("EPSG:7801", "EPSG:4326", "EPSG:3857")));
 
-            Assert.Equal("EPSG:3857", OgcCrs.WmsCrsName(L("EPSG:7801", "EPSG:4326", "EPSG:3857")));
             // АГКК INSPIRE CP.CadastralParcel: no Web Mercator
-            Assert.Equal("CRS:84", OgcCrs.WmsCrsName(L("CRS:84", "EPSG:4326", "EPSG:4258", "EPSG:7801", "EPSG:32635")));
-            Assert.Equal("EPSG:4258", OgcCrs.WmsCrsName(L("EPSG:4326", "EPSG:4258")));
-            Assert.Null(OgcCrs.WmsCrsName(L("EPSG:7801", "EPSG:32635")));
+            Assert.Equal("CRS:84", OgcCrs.WmsCrsName(LayerWithCrs("CRS:84", "EPSG:4326", "EPSG:4258", "EPSG:7801", "EPSG:32635")));
+            Assert.Equal("EPSG:4258", OgcCrs.WmsCrsName(LayerWithCrs("EPSG:4326", "EPSG:4258")));
+            Assert.Null(OgcCrs.WmsCrsName(LayerWithCrs("EPSG:7801", "EPSG:32635")));
         }
 
         [Theory]
@@ -376,12 +374,20 @@ namespace GeoMap.Core.Tests
         [Fact]
         public async Task Client_reports_http_errors_and_wrong_service_kind()
         {
-            var client = new OgcClient(new HttpClient(new FakeHandler(_ => (HttpStatusCode.Unauthorized, ""))));
+            var client = new OgcClient(new HttpClient(new FakeHandler(_ => (HttpStatusCode.Unauthorized, string.Empty))));
             var ex = await Assert.ThrowsAsync<OgcException>(() => client.GetCapabilitiesAsync("https://x/wms", OgcServiceKind.Wms));
             Assert.Contains("401", ex.Message);
 
             var wrong = new OgcClient(new HttpClient(new FakeHandler(_ => (HttpStatusCode.OK, Wfs200))));
             await Assert.ThrowsAsync<OgcException>(() => wrong.GetCapabilitiesAsync("https://x/wms", OgcServiceKind.Wms));
+        }
+
+        /// <summary>A WMS layer that offers these coordinate systems.</summary>
+        /// <param name="crs">The CRS names, e.g. "EPSG:3857".</param>
+        /// <returns>The layer.</returns>
+        private static OgcLayer LayerWithCrs(params string[] crs)
+        {
+            return new("0", "t", crs, null);
         }
 
         private sealed class FakeHandler(Func<string, (HttpStatusCode, string)> respond) : HttpMessageHandler

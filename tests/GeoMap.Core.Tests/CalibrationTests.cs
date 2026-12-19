@@ -1,11 +1,11 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using GeoMap.Core.Calibration;
-using Xunit;
-
 namespace GeoMap.Core.Tests
 {
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using GeoMap.Core.Calibration;
+    using Xunit;
+
     public class CalibrationTests
     {
         private const double ScalePpm = 25;
@@ -86,13 +86,8 @@ namespace GeoMap.Core.Tests
         [Fact]
         public void Affine_fits_different_axis_scales()
         {
-            (double, double) Affine(double x, double y)
-            {
-                return (100 + 1.0001 * x + 0.00002 * y, -50 - 0.00001 * x + 0.9998 * y);
-            }
-
-            var helmert = SiteCalibration.Compute(Points(Affine));
-            var affine = SiteCalibration.Compute(Points(Affine), new CalibrationOptions { Horizontal = HorizontalMethod.Affine });
+            var helmert = SiteCalibration.Compute(Points(AffineGrid));
+            var affine = SiteCalibration.Compute(Points(AffineGrid), new CalibrationOptions { Horizontal = HorizontalMethod.Affine });
 
             Assert.True(helmert.HorizontalSigma > 0.01);
             Assert.Equal(HorizontalMethod.Affine, affine.Horizontal);
@@ -102,19 +97,13 @@ namespace GeoMap.Core.Tests
         [Fact]
         public void Inclined_plane_recovers_slopes()
         {
-            const double x0 = 4731500, y0 = 321800;
-            double Vertical(double x, double y, double h)
-            {
-                return h - 38.5 + 20e-6 * (x - x0) - 5e-6 * (y - y0);
-            }
-
-            var r = SiteCalibration.Compute(Points(Helmert, Vertical));
+            var r = SiteCalibration.Compute(Points(Helmert, InclinedHeight));
 
             Assert.Equal(VerticalMethod.InclinedPlane, r.Vertical);
             Assert.Equal(20, r.SlopePpm.X, 1e-6);
             Assert.Equal(-5, r.SlopePpm.Y, 1e-6);
             Assert.True(r.VerticalSigma < 1e-9);
-            Assert.Equal(Vertical(4731600, 321700, 600), r.TransformHeight(4731600, 321700, 600)!.Value, 1e-9);
+            Assert.Equal(InclinedHeight(4731600, 321700, 600), r.TransformHeight(4731600, 321700, 600)!.Value, 1e-9);
         }
 
         [Fact]
@@ -172,14 +161,39 @@ namespace GeoMap.Core.Tests
             Assert.Contains(r.Warnings, w => w.Contains("Мащабът"));
         }
 
+        /// <summary>A local grid with different scales on the two axes and a slight skew.</summary>
+        /// <param name="x">The source X.</param>
+        /// <param name="y">The source Y.</param>
+        /// <returns>The local X and Y.</returns>
+        private static (double, double) AffineGrid(double x, double y)
+        {
+            return (100 + (1.0001 * x) + (0.00002 * y), -50 - (0.00001 * x) + (0.9998 * y));
+        }
+
+        /// <summary>Local heights on a plane tilted by 20 ppm along X and -5 ppm along Y around (4731500, 321800).</summary>
+        /// <param name="x">The source X.</param>
+        /// <param name="y">The source Y.</param>
+        /// <param name="h">The source height.</param>
+        /// <returns>The local height.</returns>
+        private static double InclinedHeight(double x, double y, double h)
+        {
+            const double x0 = 4731500;
+            const double y0 = 321800;
+            return h - 38.5 + (20e-6 * (x - x0)) - (5e-6 * (y - y0));
+        }
+
         /// <summary>Local = Helmert(grid) with known parameters, about the origin.</summary>
+        /// <param name="x">The grid X.</param>
+        /// <param name="y">The grid Y.</param>
+        /// <returns>The local X and Y.</returns>
         private static (double X, double Y) Helmert(double x, double y)
         {
-            var s = 1 + ScalePpm * 1e-6;
+            var s = 1 + (ScalePpm * 1e-6);
             var c = Math.Cos(Rotation) * s;
             var n = Math.Sin(Rotation) * s;
+
             // Clockwise on the map: north (X) turns towards east (Y).
-            return (Tx + c * x - n * y, Ty + n * x + c * y);
+            return (Tx + (c * x) - (n * y), Ty + (n * x) + (c * y));
         }
 
         private static List<ControlPoint> Points(Func<double, double, (double, double)> horizontal, Func<double, double, double, double>? vertical = null, int count = 5)

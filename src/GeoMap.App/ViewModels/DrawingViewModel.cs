@@ -1,16 +1,16 @@
-using System;
-using System.Globalization;
-using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using GeoMap.App.Services;
-using GeoMap.Core.Survey;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.Devices;
-using Microsoft.Maui.Storage;
-
 namespace GeoMap.App.ViewModels
 {
+    using System;
+    using System.Globalization;
+    using System.Threading.Tasks;
+    using CommunityToolkit.Mvvm.ComponentModel;
+    using CommunityToolkit.Mvvm.Input;
+    using GeoMap.App.Services;
+    using GeoMap.Core.Survey;
+    using Microsoft.Maui.Controls;
+    using Microsoft.Maui.Devices;
+    using Microsoft.Maui.Storage;
+
     /// <summary>The drawing toolbar over the map: new line or polygon, vertices, live length and area, finish.</summary>
     public sealed partial class DrawingViewModel : ObservableObject
     {
@@ -21,16 +21,10 @@ namespace GeoMap.App.ViewModels
         private readonly ProjectService projects;
         private readonly CalibrationService calibration;
 
-        [ObservableProperty] private bool isActive;
-        [ObservableProperty] private string titleText = "";
-        [ObservableProperty] private string measureText = "";
-        [ObservableProperty] private string hintText = "";
-        [ObservableProperty] private string warningText = "";
-        [ObservableProperty] private bool canFinish;
-        [ObservableProperty] private bool canUndo;
-        [ObservableProperty] private bool hasProject;
-
         /// <summary>Creates the view model and follows the drawing.</summary>
+        /// <param name="drawing">The drawing.</param>
+        /// <param name="projects">The projects, for the names.</param>
+        /// <param name="calibration">The calibration, for local measurements.</param>
         public DrawingViewModel(DrawingService drawing, ProjectService projects, CalibrationService calibration)
         {
             this.drawing = drawing;
@@ -41,7 +35,41 @@ namespace GeoMap.App.ViewModels
             Update();
         }
 
+        /// <summary>Whether a line or polygon is being drawn.</summary>
+        [ObservableProperty]
+        public partial bool IsActive { get; set; }
+
+        /// <summary>What is being drawn, e.g. "New polygon".</summary>
+        [ObservableProperty]
+        public partial string TitleText { get; set; } = string.Empty;
+
+        /// <summary>The live length or area of the drawing.</summary>
+        [ObservableProperty]
+        public partial string MeasureText { get; set; } = string.Empty;
+
+        /// <summary>What to do next, e.g. how many vertices are still needed.</summary>
+        [ObservableProperty]
+        public partial string HintText { get; set; } = string.Empty;
+
+        /// <summary>A warning about the drawing, e.g. crossing sides; empty when there is none.</summary>
+        [ObservableProperty]
+        public partial string WarningText { get; set; } = string.Empty;
+
+        /// <summary>Whether the drawing has enough vertices to be saved.</summary>
+        [ObservableProperty]
+        public partial bool CanFinish { get; set; }
+
+        /// <summary>Whether there is a vertex to remove.</summary>
+        [ObservableProperty]
+        public partial bool CanUndo { get; set; }
+
+        /// <summary>Whether a project is open, so drawings can be saved.</summary>
+        [ObservableProperty]
+        public partial bool HasProject { get; set; }
+
         /// <summary>m², plus decares (1 дка = 1000 m², the usual unit for land in Bulgaria) for larger areas.</summary>
+        /// <param name="a">The area in square metres.</param>
+        /// <returns>The area as text, e.g. "1234.5 m² (1.235 дка)"; decares from 500 m² up.</returns>
         internal static string Area(double a)
         {
             return a >= 500 ? $"{a.ToString("0.0", Num)} m² ({(a / 1000).ToString("0.000", Num)} дка)" : $"{a.ToString("0.0", Num)} m²";
@@ -93,28 +121,41 @@ namespace GeoMap.App.ViewModels
         [RelayCommand]
         private async Task FinishAsync()
         {
-            if (!drawing.CanFinish || drawing.Kind is not { } kind)
+            if (!drawing.CanFinish || drawing.Kind is not FeatureKind kind)
             {
                 return;
             }
 
             var (_, _, crossing) = drawing.Measure();
-            if (crossing && !await Shell.Current.DisplayAlertAsync("Пресичащ се полигон",
-                    "Страните на полигона се пресичат и площта няма да е вярна. Проверете реда на върховете.", "Запази все пак", "Назад"))
+            if (crossing && !await Shell.Current.DisplayAlertAsync(
+                "Пресичащ се полигон",
+                "Страните на полигона се пресичат и площта няма да е вярна. Проверете реда на върховете.",
+                "Запази все пак",
+                "Назад"))
             {
                 return;
             }
 
             var title = kind == FeatureKind.Polygon ? "Запази полигона" : "Запази линията";
-            var name = await Shell.Current.DisplayPromptAsync(title, "Име:", "Напред", "Отказ",
-                initialValue: projects.NextFeatureName(kind), maxLength: 80);
+            var name = await Shell.Current.DisplayPromptAsync(
+                title,
+                "Име:",
+                "Напред",
+                "Отказ",
+                initialValue: projects.NextFeatureName(kind),
+                maxLength: 80);
             if (string.IsNullOrWhiteSpace(name))
             {
                 return;
             }
 
-            var code = await Shell.Current.DisplayPromptAsync(title, "Код (по избор), напр. ОГР, СГР, ПЪТ:", "Запази", "Отказ",
-                initialValue: Preferences.Default.Get(LastCodeKey, ""), maxLength: 40);
+            var code = await Shell.Current.DisplayPromptAsync(
+                title,
+                "Код (по избор), напр. ОГР, СГР, ПЪТ:",
+                "Запази",
+                "Отказ",
+                initialValue: Preferences.Default.Get(LastCodeKey, string.Empty),
+                maxLength: 40);
             if (code is null)
             {
                 return;
@@ -144,7 +185,7 @@ namespace GeoMap.App.ViewModels
         {
             HasProject = projects.Current is not null;
             IsActive = drawing.IsActive;
-            if (drawing.Kind is not { } kind)
+            if (drawing.Kind is not FeatureKind kind)
             {
                 return;
             }
@@ -156,13 +197,13 @@ namespace GeoMap.App.ViewModels
             CanUndo = n > 0;
 
             var (length, area, crossing) = drawing.Measure();
-            var local = calibration.IsApplied && calibration.Result?.HasHorizontal == true ? " (лок.)" : "";
+            var local = calibration.IsApplied && calibration.Result?.HasHorizontal == true ? " (лок.)" : string.Empty;
             MeasureText = n < 2
-                ? ""
-                : area is { } a && n >= 3
+                ? string.Empty
+                : area is double a && n >= 3
                     ? $"{Area(a)} · P {length.ToString("0.00", Num)} m{local}"
                     : $"{length.ToString("0.00", Num)} m{local}";
-            WarningText = crossing ? "Страните се пресичат" : "";
+            WarningText = crossing ? "Страните се пресичат" : string.Empty;
             HintText = n < min
                 ? $"Измерете точка с ＋ или докоснете съществуваща. Нужни са поне {min}."
                 : "Продължете с още върхове или запазете.";

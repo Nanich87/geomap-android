@@ -1,12 +1,12 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using GeoMap.Core.Gnss;
-using Xunit;
-
 namespace GeoMap.Core.Tests
 {
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using System.Text;
+    using GeoMap.Core.Gnss;
+    using Xunit;
+
     public class ReceiverSetupTests
     {
         [Fact]
@@ -19,7 +19,8 @@ namespace GeoMap.Core.Tests
         public void ValSet_encodes_key_sizes()
         {
             // Reference computed independently: CFG-RATE-MEAS = 200 ms in RAM.
-            Assert.Equal("B562068A0A0000010000010021 30C800B581".Replace(" ", ""),
+            Assert.Equal(
+                "B562068A0A0000010000010021 30C800B581".Replace(" ", string.Empty),
                 Hex(ReceiverSetup.ValSet(ReceiverSetup.LayerRam, [(ReceiverSetup.F9Keys.RateMeas, 200)])));
         }
 
@@ -114,6 +115,7 @@ namespace GeoMap.Core.Tests
             Assert.Empty(p.Push([.. nmea, .. ack[..4]]));
             Assert.Equal([(0x06, 0x8A, true)], p.Push([.. ack[4..], .. nmea]).Select(x => ((int)x.Class, (int)x.Id, x.Ack)));
             Assert.Equal([(0x06, 0x01, false)], p.Push(nak).Select(x => ((int)x.Class, (int)x.Id, x.Ack)));
+
             // A frame with a wrong checksum is ignored.
             Assert.Empty(p.Push([0xB5, 0x62, 0x05, 0x01, 0x02, 0x00, 0x06, 0x8A, 0x00, 0x00]));
         }

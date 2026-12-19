@@ -1,38 +1,12 @@
-using System;
-using GeoMap.Core.Coordinates;
-using GeoMap.Core.Gnss;
-using GeoMap.Core.Stakeout;
-using GeoMap.Core.Survey;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Storage;
-
 namespace GeoMap.App.Services
 {
-    /// <summary>Where the walking direction for forward/right offsets comes from.</summary>
-    public enum HeadingSource
-    {
-        None,
-        DualAntenna,
-        Course,
-        Compass,
-    }
-
-    /// <summary>
-    /// A stakeout target, kept in grid (CCS2005) terms plus whatever heights are known for it.
-    /// <see cref="LocalH"/> is set when the target was typed in the calibrated local system.
-    /// </summary>
-    public sealed record StakeTarget(string Name, double GridX, double GridY, double? EllipsoidalH, double? ReceiverH, double? LocalH);
-
-    /// <summary>
-    /// The stakeout state for the UI: the solution, its system, heights and where the heading came from.
-    /// </summary>
-    public sealed record StakeoutState(
-        StakeoutSolution Solution,
-        bool InLocalSystem,
-        HeadingSource HeadingSource,
-        GnssSnapshot Snapshot,
-        double CurrentGridX,
-        double CurrentGridY);
+    using System;
+    using GeoMap.Core.Coordinates;
+    using GeoMap.Core.Gnss;
+    using GeoMap.Core.Stakeout;
+    using GeoMap.Core.Survey;
+    using Microsoft.Maui.ApplicationModel;
+    using Microsoft.Maui.Storage;
 
     /// <summary>
     /// Current stakeout target and the live solution towards it. Works in the local system when a calibration is
@@ -47,6 +21,8 @@ namespace GeoMap.App.Services
         private readonly CalibrationService calibration;
 
         /// <summary>Creates the service; it recomputes on every epoch while there is a target.</summary>
+        /// <param name="gnss">The receiver, for the current position.</param>
+        /// <param name="calibration">The calibration, for local targets and values.</param>
         public StakeoutService(GnssService gnss, CalibrationService calibration)
         {
             this.gnss = gnss;
@@ -77,12 +53,18 @@ namespace GeoMap.App.Services
         public double AntennaHeight => Preferences.Default.Get("record.antennaHeight", 1.8);
 
         /// <summary>Stakes out a project point.</summary>
+        /// <param name="p">The point.</param>
         public void SetTarget(SurveyPoint p)
         {
             SetTarget(new StakeTarget(p.Name, p.X, p.Y, p.EllipsoidalHeight, p.H, null));
         }
 
         /// <summary>A typed target. In the local system it is converted to grid with the inverse calibration.</summary>
+        /// <param name="name">The target's name.</param>
+        /// <param name="x">The X.</param>
+        /// <param name="y">The Y.</param>
+        /// <param name="h">The height, if any.</param>
+        /// <param name="local">Whether the values are in the local system rather than CCS2005.</param>
         public void SetTarget(string name, double x, double y, double? h, bool local)
         {
             if (local && calibration.Result is { HasHorizontal: true } r && calibration.IsApplied)
@@ -97,6 +79,7 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Sets the target, or clears it with null.</summary>
+        /// <param name="target">The target, or null.</param>
         public void SetTarget(StakeTarget? target)
         {
             Target = target;
@@ -113,9 +96,10 @@ namespace GeoMap.App.Services
         /// <summary>
         /// Computes where to go from the epoch <paramref name="s"/> and raises <see cref="StateChanged"/>.
         /// </summary>
+        /// <param name="s">The latest epoch.</param>
         private void Recompute(GnssSnapshot s)
         {
-            if (Target is not { } t || !s.HasPosition)
+            if (Target is not StakeTarget t || !s.HasPosition)
             {
                 State = null;
                 StateChanged?.Invoke(this, EventArgs.Empty);
@@ -133,10 +117,10 @@ namespace GeoMap.App.Services
 
             // Heights in one consistent model: calibrated local heights if available, else receiver (MSL) heights.
             double? currentH, targetH;
-            if (groundEll is { } ge && calibration.ToLocalHeight(gx, gy, ge) is { } lh)
+            if (groundEll is double ge && calibration.ToLocalHeight(gx, gy, ge) is double lh)
             {
                 currentH = lh;
-                targetH = t.LocalH ?? (t.EllipsoidalH is { } te ? calibration.ToLocalHeight(t.GridX, t.GridY, te) : null);
+                targetH = t.LocalH ?? (t.EllipsoidalH is double te ? calibration.ToLocalHeight(t.GridX, t.GridY, te) : null);
             }
             else
             {
@@ -147,27 +131,27 @@ namespace GeoMap.App.Services
             // Heading: dual antenna, else GNSS course when moving, else the phone compass. All turned into the working plane.
             double? trueHeading = null;
             var source = HeadingSource.None;
-            if (s.HeadingDegrees is { } hdt)
+            if (s.HeadingDegrees is double hdt)
             {
                 trueHeading = hdt;
                 source = HeadingSource.DualAntenna;
             }
-            else if (s.CourseDegrees is { } cog && s.SpeedMetresPerSecond >= MinSpeedForCourse)
+            else if (s.CourseDegrees is double cog && s.SpeedMetresPerSecond >= MinSpeedForCourse)
             {
                 trueHeading = cog;
                 source = HeadingSource.Course;
             }
-            else if (CompassHeading is { } mag)
+            else if (CompassHeading is double mag)
             {
                 trueHeading = mag + MagneticDeclination;
                 source = HeadingSource.Compass;
             }
 
             double? heading = null;
-            if (trueHeading is { } th)
+            if (trueHeading is double th)
             {
                 var grid = th + Ccs2005.TrueNorthGridAzimuth(s.Latitude!.Value, s.Longitude!.Value);
-                if (local && calibration.Result is { } r)
+                if (local && calibration.Result is Core.Calibration.CalibrationResult r)
                 {
                     grid += r.Rotation * 180 / Math.PI;
                 }

@@ -1,62 +1,20 @@
-using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
-using System.Globalization;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using GeoMap.App.Services;
-using GeoMap.Core.Ntrip;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.Dispatching;
-using Microsoft.Maui.Graphics;
-
 namespace GeoMap.App.ViewModels
 {
-    /// <summary>One mountpoint in the list, with its distance from the receiver when known.</summary>
-    public sealed record MountpointItem(SourcetableEntry Entry, double? DistanceKm)
-    {
-        /// <summary>The mountpoint name.</summary>
-        public string Name => Entry.Mountpoint;
-
-        /// <summary>Format, constellations, place and distance as the row's second line.</summary>
-        public string Details
-        {
-            get
-            {
-                var parts = new List<string>();
-                if (DistanceKm is { } d)
-                {
-                    parts.Add(d < 10 ? $"{d.ToString("0.0", CultureInfo.InvariantCulture)} km" : $"{d:0} km");
-                }
-
-                if (Entry.IsNetwork || Entry.NeedsGga)
-                {
-                    parts.Add("мрежа");
-                }
-
-                if (Entry.Format.Length > 0)
-                {
-                    parts.Add(Entry.Format);
-                }
-
-                if (Entry.NavSystem.Length > 0)
-                {
-                    parts.Add(Entry.NavSystem);
-                }
-
-                if (Entry.Identifier.Length > 0)
-                {
-                    parts.Add(Entry.Identifier);
-                }
-
-                return string.Join(" · ", parts);
-            }
-        }
-    }
+    using System;
+    using System.Collections.Generic;
+    using System.Collections.ObjectModel;
+    using System.Globalization;
+    using System.Linq;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using CommunityToolkit.Mvvm.ComponentModel;
+    using CommunityToolkit.Mvvm.Input;
+    using GeoMap.App.Services;
+    using GeoMap.Core.Ntrip;
+    using Microsoft.Maui.ApplicationModel;
+    using Microsoft.Maui.Controls;
+    using Microsoft.Maui.Dispatching;
+    using Microsoft.Maui.Graphics;
 
     /// <summary>The NTRIP page: caster settings, mountpoint list, connection and statistics.</summary>
     public sealed partial class NtripViewModel : ObservableObject
@@ -67,45 +25,102 @@ namespace GeoMap.App.ViewModels
         private readonly GnssService gnss;
         private IDispatcherTimer? timer;
 
-        [ObservableProperty] private string host;
-        [ObservableProperty] private string port;
-        [ObservableProperty] private string mountpoint;
-        [ObservableProperty] private string username;
-        [ObservableProperty] private string password = "";
-        [ObservableProperty] private int versionIndex;
-        [ObservableProperty] private bool sendGga;
-        [ObservableProperty] private string ggaInterval;
-        [ObservableProperty] private bool autoConnect;
-
-        [ObservableProperty] private bool isRunning;
-        [ObservableProperty] private bool isBusy;
-        [ObservableProperty] private string stateText = "";
-        [ObservableProperty] private Color stateColor = Colors.Gray;
-        [ObservableProperty] private string errorText = "";
-        [ObservableProperty] private string statsText = "";
-        [ObservableProperty] private string messagesText = "";
-        [ObservableProperty] private string stationText = "";
-        [ObservableProperty] private string warningText = "";
-        [ObservableProperty] private bool hasMountpoints;
-
         /// <summary>Creates the view model with the saved settings.</summary>
+        /// <param name="ntrip">The NTRIP client.</param>
+        /// <param name="gnss">The receiver connection, for the distances to the mountpoints.</param>
         public NtripViewModel(NtripService ntrip, GnssService gnss)
         {
             this.ntrip = ntrip;
             this.gnss = gnss;
             var s = ntrip.Settings;
-            host = s.Host;
-            port = s.Port.ToString(Num);
-            mountpoint = s.Mountpoint;
-            username = s.Username;
-            versionIndex = (int)s.Version;
-            sendGga = s.SendGga;
-            ggaInterval = ((int)s.GgaInterval.TotalSeconds).ToString(Num);
-            autoConnect = ntrip.AutoConnect;
+            Host = s.Host;
+            Port = s.Port.ToString(Num);
+            Mountpoint = s.Mountpoint;
+            Username = s.Username;
+            VersionIndex = (int)s.Version;
+            SendGga = s.SendGga;
+            GgaInterval = ((int)s.GgaInterval.TotalSeconds).ToString(Num);
+            AutoConnect = ntrip.AutoConnect;
             this.ntrip.Changed += (_, _) => MainThread.BeginInvokeOnMainThread(Update);
             this.gnss.StateChanged += (_, _) => MainThread.BeginInvokeOnMainThread(Update);
             Update();
         }
+
+        /// <summary>The caster's host name.</summary>
+        [ObservableProperty]
+        public partial string Host { get; set; }
+
+        /// <summary>The caster's port, as typed.</summary>
+        [ObservableProperty]
+        public partial string Port { get; set; }
+
+        /// <summary>The mountpoint to stream from.</summary>
+        [ObservableProperty]
+        public partial string Mountpoint { get; set; }
+
+        /// <summary>The user name.</summary>
+        [ObservableProperty]
+        public partial string Username { get; set; }
+
+        /// <summary>The password; kept in secure storage.</summary>
+        [ObservableProperty]
+        public partial string Password { get; set; } = string.Empty;
+
+        /// <summary>The protocol version, as the picker index of <see cref="NtripVersion"/>.</summary>
+        [ObservableProperty]
+        public partial int VersionIndex { get; set; }
+
+        /// <summary>Whether the position is sent to the caster as GGA (needed by network RTK).</summary>
+        [ObservableProperty]
+        public partial bool SendGga { get; set; }
+
+        /// <summary>How often GGA is sent, in seconds, as typed.</summary>
+        [ObservableProperty]
+        public partial string GgaInterval { get; set; }
+
+        /// <summary>Whether the client starts when a receiver connects.</summary>
+        [ObservableProperty]
+        public partial bool AutoConnect { get; set; }
+
+        /// <summary>Whether the client runs.</summary>
+        [ObservableProperty]
+        public partial bool IsRunning { get; set; }
+
+        /// <summary>Whether the sourcetable is being read.</summary>
+        [ObservableProperty]
+        public partial bool IsBusy { get; set; }
+
+        /// <summary>The client's state, e.g. "Connected".</summary>
+        [ObservableProperty]
+        public partial string StateText { get; set; } = string.Empty;
+
+        /// <summary>The colour of the state: green when corrections arrive, amber while waiting for them, red on an error, gray when stopped.</summary>
+        [ObservableProperty]
+        public partial Color StateColor { get; set; } = Colors.Gray;
+
+        /// <summary>The last error; empty when there is none.</summary>
+        [ObservableProperty]
+        public partial string ErrorText { get; set; } = string.Empty;
+
+        /// <summary>The amount of data received and the data rate.</summary>
+        [ObservableProperty]
+        public partial string StatsText { get; set; } = string.Empty;
+
+        /// <summary>The RTCM message types received and how often.</summary>
+        [ObservableProperty]
+        public partial string MessagesText { get; set; } = string.Empty;
+
+        /// <summary>The reference station's ID and position from the corrections, and the baseline to it.</summary>
+        [ObservableProperty]
+        public partial string StationText { get; set; } = string.Empty;
+
+        /// <summary>A warning about the stream, e.g. no corrections for a while; empty when there is none.</summary>
+        [ObservableProperty]
+        public partial string WarningText { get; set; } = string.Empty;
+
+        /// <summary>Whether the sourcetable was read, so the mountpoint list is shown.</summary>
+        [ObservableProperty]
+        public partial bool HasMountpoints { get; set; }
 
         /// <summary>The protocol versions for the picker, in the order of <see cref="NtripVersion"/>.</summary>
         public IReadOnlyList<string> Versions { get; } = ["NTRIP 1.0 (по-съвместим)", "NTRIP 2.0"];
@@ -133,12 +148,14 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Saves the auto-connect switch.</summary>
+        /// <param name="value">Whether to connect by itself.</param>
         partial void OnAutoConnectChanged(bool value)
         {
             ntrip.AutoConnect = value;
         }
 
         /// <summary>A timer that refreshes the statistics every second.</summary>
+        /// <returns>The timer, not started.</returns>
         private IDispatcherTimer CreateTimer()
         {
             var t = Application.Current!.Dispatcher.CreateTimer();
@@ -148,10 +165,12 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Checks the typed settings; false with <see cref="ErrorText"/> set when one is wrong.</summary>
+        /// <param name="settings">The settings from the form.</param>
+        /// <returns>True when every field is valid.</returns>
         private bool TryBuildSettings(out NtripSettings settings)
         {
             settings = ntrip.Settings;
-            ErrorText = "";
+            ErrorText = string.Empty;
             if (string.IsNullOrWhiteSpace(Host))
             {
                 ErrorText = "Въведете адрес на кастера.";
@@ -185,6 +204,8 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Accepts "http://host:port/" pasted from a provider's page.</summary>
+        /// <param name="text">The typed host.</param>
+        /// <returns>The host name alone.</returns>
         private string CleanHost(string text)
         {
             var h = text.Trim();
@@ -255,6 +276,7 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Takes a mountpoint from the list and suggests GGA for network ones.</summary>
+        /// <param name="item">The list row.</param>
         [RelayCommand]
         private void SelectMountpoint(MountpointItem? item)
         {
@@ -319,13 +341,13 @@ namespace GeoMap.App.ViewModels
                 _ => ("Изключен", Colors.Gray),
             };
 
-            if (state is NtripState.Failed or NtripState.Retrying && st.Error is { } err)
+            if (state is NtripState.Failed or NtripState.Retrying && st.Error is string err)
             {
                 ErrorText = err;
             }
             else if (state is NtripState.Receiving)
             {
-                ErrorText = "";
+                ErrorText = string.Empty;
             }
 
             if (!IsRunning && st.Bytes > 0)
@@ -338,35 +360,38 @@ namespace GeoMap.App.ViewModels
                 var kb = st.Bytes / 1024.0;
                 StatsText = $"{(kb < 1024 ? $"{kb.ToString("0.0", Num)} KB" : $"{(kb / 1024).ToString("0.00", Num)} MB")}" +
                             $" · {(st.BytesPerSecond * 8 / 1000).ToString("0.0", Num)} kbit/s" +
-                            (st.LastGgaSentAt is { } g ? $" · GGA преди {(DateTimeOffset.UtcNow - g).TotalSeconds:0} s" : "") +
-                            (st.Reconnects > 0 ? $" · повторни: {st.Reconnects}" : "") +
-                            (st.CrcErrors > 0 ? $" · CRC грешки: {st.CrcErrors}" : "");
+                            (st.LastGgaSentAt is DateTimeOffset g ? $" · GGA преди {(DateTimeOffset.UtcNow - g).TotalSeconds:0} s" : string.Empty) +
+                            (st.Reconnects > 0 ? $" · повторни: {st.Reconnects}" : string.Empty) +
+                            (st.CrcErrors > 0 ? $" · CRC грешки: {st.CrcErrors}" : string.Empty);
             }
             else
             {
-                StatsText = "";
+                StatsText = string.Empty;
             }
 
             MessagesText = st.Messages.Count == 0
-                ? ""
-                : string.Join("  ", st.Messages.Select(m =>
-                {
-                    var d = Rtcm3.Describe(m.Type);
-                    return d.Length > 0 ? $"{m.Type} {d} ({m.Count})" : $"{m.Type} ({m.Count})";
-                }));
+                ? string.Empty
+                : string.Join(
+                    "  ",
+                    st.Messages.Select(m =>
+                    {
+                        var d = Rtcm3.Describe(m.Type);
+                        return d.Length > 0 ? $"{m.Type} {d} ({m.Count})" : $"{m.Type} ({m.Count})";
+                    }));
 
-            if (st.Station is { } station)
+            if (st.Station is RtcmStation station)
             {
                 var (lat, lon, h) = station.Geodetic;
                 StationText = $"База {station.StationId}: {lat.ToString("0.00000", Num)}, {lon.ToString("0.00000", Num)}, h {h.ToString("0.0", Num)} m" +
-                              (st.BaselineKm is { } b ? $"\nБазова линия {(b < 10 ? b.ToString("0.00", Num) : b.ToString("0.0", Num))} km" : "");
+                              (st.BaselineKm is double b ? $"{Environment.NewLine}Базова линия {(b < 10 ? b.ToString("0.00", Num) : b.ToString("0.0", Num))} km" : string.Empty);
+
                 // Single-base RTK degrades past ~30-40 km.
-                WarningText = st.BaselineKm > 35 ? "Базовата линия е дълга: очаквайте по-бавно и по-неточно фиксирано решение." : "";
+                WarningText = st.BaselineKm > 35 ? "Базовата линия е дълга: очаквайте по-бавно и по-неточно фиксирано решение." : string.Empty;
             }
             else
             {
-                StationText = "";
-                WarningText = "";
+                StationText = string.Empty;
+                WarningText = string.Empty;
             }
 
             if (IsRunning && gnss.State != ConnectionState.Connected)

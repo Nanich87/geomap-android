@@ -1,9 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-
 namespace GeoMap.Core.Gnss
 {
+    using System;
+    using System.Collections.Generic;
+    using System.Globalization;
+
     /// <summary>
     /// One NMEA 0183 sentence split into its address and data fields.
     /// Example: <c>$GNGGA,123519.00,4807.038,N,...*47</c> gives talker <c>GN</c>, type <c>GGA</c>.
@@ -11,6 +11,10 @@ namespace GeoMap.Core.Gnss
     public sealed class NmeaSentence
     {
         /// <summary>Creates a parsed sentence; use <see cref="TryParse"/>.</summary>
+        /// <param name="talker">The talker ID, e.g. "GN".</param>
+        /// <param name="type">The sentence type, e.g. "GGA".</param>
+        /// <param name="fields">The fields after the address.</param>
+        /// <param name="raw">The line as received.</param>
         private NmeaSentence(string talker, string type, string[] fields, string raw)
         {
             Talker = talker;
@@ -32,12 +36,16 @@ namespace GeoMap.Core.Gnss
         public string Raw { get; }
 
         /// <summary>Gets a field, or an empty string if the sentence is shorter.</summary>
+        /// <param name="index">The field's position, from 0 after the address.</param>
         public string this[int index] => index < Fields.Count ? Fields[index] : string.Empty;
 
         /// <summary>
         /// Parses one line. A line with a checksum is accepted only if the checksum matches.
         /// A line without a checksum is accepted, because some receivers and bridges drop it.
         /// </summary>
+        /// <param name="line">The line, with or without CR/LF.</param>
+        /// <param name="sentence">The parsed sentence, or null.</param>
+        /// <returns>True when the line is a valid sentence.</returns>
         public static bool TryParse(string? line, out NmeaSentence? sentence)
         {
             sentence = null;
@@ -99,6 +107,8 @@ namespace GeoMap.Core.Gnss
         }
 
         /// <summary>XOR of all characters between '$' and '*'.</summary>
+        /// <param name="body">The text between '$' and '*'.</param>
+        /// <returns>The checksum.</returns>
         public static byte ComputeChecksum(ReadOnlySpan<char> body)
         {
             byte sum = 0;
@@ -111,6 +121,8 @@ namespace GeoMap.Core.Gnss
         }
 
         /// <summary>Builds a full sentence, adding '$' and the checksum. Useful for commands and tests.</summary>
+        /// <param name="body">The text between '$' and '*'.</param>
+        /// <returns>The sentence, e.g. "$GPGGA,…*4F".</returns>
         public static string Build(string body)
         {
             return $"${body}*{ComputeChecksum(body):X2}";

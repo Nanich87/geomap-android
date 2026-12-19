@@ -1,19 +1,19 @@
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using Android;
-using Android.Bluetooth;
-using Android.Content;
-using GeoMap.App.Services;
-using GeoMap.Core.Gnss;
-using Java.Util;
-using Microsoft.Maui.ApplicationModel;
-
 namespace GeoMap.App.Droid
 {
+    using System;
+    using System.Collections.Generic;
+    using System.IO;
+    using System.Linq;
+    using System.Threading;
+    using System.Threading.Tasks;
+    using Android;
+    using Android.Bluetooth;
+    using Android.Content;
+    using GeoMap.App.Services;
+    using GeoMap.Core.Gnss;
+    using Java.Util;
+    using Microsoft.Maui.ApplicationModel;
+
     /// <summary>Bluetooth Classic serial port (SPP) connections to receivers on Android.</summary>
     public sealed class AndroidBluetoothConnector : IBluetoothConnector
     {
@@ -125,6 +125,7 @@ namespace GeoMap.App.Droid
         /// <summary>
         /// Whether the app may stop discovery (it slows a connection); Android 12+ needs BLUETOOTH_SCAN for that.
         /// </summary>
+        /// <returns>True when the app may cancel discovery.</returns>
         private static bool CanControlDiscovery()
         {
             return !OperatingSystem.IsAndroidVersionAtLeast(31) ||
@@ -132,6 +133,8 @@ namespace GeoMap.App.Droid
         }
 
         /// <summary>An open RFCOMM socket as a receiver connection.</summary>
+        /// <param name="name">The receiver's name.</param>
+        /// <param name="socket">The connected socket.</param>
         private sealed class BluetoothGnssConnection(string name, BluetoothSocket socket) : IGnssConnection
         {
             /// <inheritdoc />
@@ -160,15 +163,5 @@ namespace GeoMap.App.Droid
                 return ValueTask.CompletedTask;
             }
         }
-    }
-
-    /// <summary>BLUETOOTH_CONNECT is a runtime permission from Android 12 (API 31).</summary>
-    public sealed class BluetoothConnectPermission : Permissions.BasePlatformPermission
-    {
-        /// <summary>BLUETOOTH_CONNECT on Android 12+, the old BLUETOOTH and BLUETOOTH_ADMIN before.</summary>
-        public override (string androidPermission, bool isRuntime)[] RequiredPermissions =>
-            OperatingSystem.IsAndroidVersionAtLeast(31)
-                ? [(Manifest.Permission.BluetoothConnect, true)]
-                : [(Manifest.Permission.Bluetooth, false)];
     }
 }

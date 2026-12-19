@@ -1,150 +1,28 @@
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
-using System.Net.Sockets;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
-
 namespace GeoMap.Core.Ntrip
 {
-    /// <summary>The NTRIP protocol version to talk to the caster.</summary>
-    public enum NtripVersion
-    {
-        /// <summary>NTRIP 1.0: "ICY 200 OK", raw stream. The most compatible choice.</summary>
-        V1,
-        /// <summary>NTRIP 2.0: HTTP/1.1, chunked transfer.</summary>
-        V2,
-    }
-
-    /// <summary>Where the client is in its connection cycle.</summary>
-    public enum NtripState
-    {
-        Stopped,
-        Connecting,
-        /// <summary>Connected, waiting for the first data (some casters wait for GGA).</summary>
-        Connected,
-        Receiving,
-        /// <summary>Waiting before reconnecting.</summary>
-        Retrying,
-        /// <summary>Stopped on an error retrying would not fix.</summary>
-        Failed,
-    }
-
-    /// <summary>Where and how to connect: caster, mountpoint, credentials and GGA reporting.</summary>
-    public sealed record NtripSettings
-    {
-        /// <summary>The caster's host name or IP address.</summary>
-        public string Host { get; init; } = "";
-
-        /// <summary>The caster's TCP port, usually 2101.</summary>
-        public int Port { get; init; } = 2101;
-
-        /// <summary>The mountpoint (stream) to receive corrections from.</summary>
-        public string Mountpoint { get; init; } = "";
-
-        /// <summary>The user name; empty for open casters.</summary>
-        public string Username { get; init; } = "";
-
-        /// <summary>The password, sent with HTTP Basic authentication.</summary>
-        public string Password { get; init; } = "";
-
-        /// <summary>The protocol version; 1.0 works with nearly every caster.</summary>
-        public NtripVersion Version { get; init; } = NtripVersion.V1;
-
-        /// <summary>Send the receiver's GGA to the caster. Required by network (VRS/nearest) mountpoints.</summary>
-        public bool SendGga { get; init; } = true;
-
-        /// <summary>How often the receiver's GGA is sent to the caster.</summary>
-        public TimeSpan GgaInterval { get; init; } = TimeSpan.FromSeconds(10);
-
-        /// <summary>The User-Agent sent to the caster; NTRIP 1.0 casters want it to start with "NTRIP".</summary>
-        public string UserAgent { get; init; } = "NTRIP GeoMap/0.1";
-    }
-
-    /// <summary>One STR line of a caster's sourcetable: a mountpoint and what it sends.</summary>
-    public sealed record SourcetableEntry
-    {
-        /// <summary>The mountpoint name to connect to.</summary>
-        public required string Mountpoint { get; init; }
-
-        /// <summary>The source's description, often the place.</summary>
-        public string Identifier { get; init; } = "";
-
-        /// <summary>The data format, e.g. "RTCM 3.2".</summary>
-        public string Format { get; init; } = "";
-
-        /// <summary>The messages and their rates, e.g. "1005(10),1077(1)".</summary>
-        public string FormatDetails { get; init; } = "";
-
-        /// <summary>The constellations, e.g. "GPS+GLO+GAL+BDS".</summary>
-        public string NavSystem { get; init; } = "";
-
-        /// <summary>The network the station belongs to.</summary>
-        public string Network { get; init; } = "";
-
-        /// <summary>The three-letter country code.</summary>
-        public string Country { get; init; } = "";
-
-        /// <summary>The station's approximate latitude, degrees.</summary>
-        public double? Latitude { get; init; }
-
-        /// <summary>The station's approximate longitude, degrees.</summary>
-        public double? Longitude { get; init; }
-
-        /// <summary>The caster wants the rover's GGA (network solution).</summary>
-        public bool NeedsGga { get; init; }
-
-        /// <summary>
-        /// Whether the caster wants the rover's GGA (a network solution such as VRS or the nearest station).
-        /// </summary>
-        public bool IsNetwork { get; init; }
-
-        /// <summary>Authentication: N none, B basic, D digest.</summary>
-        public string Authentication { get; init; } = "";
-
-        /// <summary>The stream's bit rate, bits per second, when given.</summary>
-        public int? Bitrate { get; init; }
-
-        /// <summary>Great-circle distance to a point, kilometres; null without a position.</summary>
-        public double? DistanceKm(double lat, double lon)
-        {
-            if (Latitude is not { } la || Longitude is not { } lo || (la == 0 && lo == 0))
-            {
-                return null;
-            }
-
-            const double r = 6371.0;
-            double Rad(double d)
-            {
-                return d * Math.PI / 180;
-            }
-
-            var dLat = Rad(la - lat);
-            var dLon = Rad(lo - lon);
-            var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) + Math.Cos(Rad(lat)) * Math.Cos(Rad(la)) * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
-            return 2 * r * Math.Asin(Math.Min(1, Math.Sqrt(a)));
-        }
-    }
-
-    /// <summary>An error the user has to fix (wrong password, unknown mountpoint): retrying will not help.</summary>
-    public sealed class NtripException(string message, bool fatal) : Exception(message)
-    {
-        /// <summary>Whether retrying cannot help.</summary>
-        public bool IsFatal { get; } = fatal;
-    }
+    using System;
+    using System.Collections.Generic;
+    using System.Globalization;
+    using System.IO;
+    using System.Net.Sockets;
+    using System.Text;
+    using System.Threading;
+    using System.Threading.Tasks;
 
     /// <summary>
     /// NTRIP client (rev 1 and rev 2) over plain TCP. Not thread-safe: one <see cref="RunAsync"/> at a time.
     /// </summary>
     public sealed class NtripClient
     {
+        /// <summary>The line end that HTTP headers and NMEA sentences require, whatever the platform.</summary>
+        private const string CrLf = "\r\n";
+
         private readonly Func<string, int, CancellationToken, Task<Stream>> connect;
 
         /// <summary>
         /// Creates a client; <paramref name="connect"/> opens the TCP stream (a fake caster in tests).
         /// </summary>
+        /// <param name="connect">Opens a stream to a host and port; a TCP connection when null.</param>
         public NtripClient(Func<string, int, CancellationToken, Task<Stream>>? connect = null)
         {
             this.connect = connect ?? ConnectTcpAsync;
@@ -157,6 +35,9 @@ namespace GeoMap.Core.Ntrip
         internal interface IBodyReader
         {
             /// <summary>Reads body bytes into <paramref name="buffer"/>; 0 at the end of the stream.</summary>
+            /// <param name="buffer">Where to put the bytes.</param>
+            /// <param name="ct">Cancels the read.</param>
+            /// <returns>The number of bytes read.</returns>
             public ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct);
         }
 
@@ -179,6 +60,8 @@ namespace GeoMap.Core.Ntrip
         public int Reconnects { get; private set; }
 
         /// <summary>Reads the STR lines of a sourcetable; other lines are skipped.</summary>
+        /// <param name="text">The sourcetable.</param>
+        /// <returns>The mountpoints.</returns>
         public static IReadOnlyList<SourcetableEntry> ParseSourcetable(string text)
         {
             var list = new List<SourcetableEntry>();
@@ -191,36 +74,26 @@ namespace GeoMap.Core.Ntrip
                 }
 
                 var f = line.Split(';');
-                string F(int i)
-                {
-                    return i < f.Length ? f[i].Trim() : "";
-                }
-
-                double? D(int i)
-                {
-                    return double.TryParse(F(i), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
-                }
-
-                if (F(1).Length == 0)
+                if (Field(f, 1).Length == 0)
                 {
                     continue;
                 }
 
                 list.Add(new SourcetableEntry
                 {
-                    Mountpoint = F(1),
-                    Identifier = F(2),
-                    Format = F(3),
-                    FormatDetails = F(4),
-                    NavSystem = F(6),
-                    Network = F(7),
-                    Country = F(8),
-                    Latitude = D(9),
-                    Longitude = D(10),
-                    NeedsGga = F(11) == "1",
-                    IsNetwork = F(12) == "1",
-                    Authentication = F(15),
-                    Bitrate = int.TryParse(F(17), out var b) ? b : null,
+                    Mountpoint = Field(f, 1),
+                    Identifier = Field(f, 2),
+                    Format = Field(f, 3),
+                    FormatDetails = Field(f, 4),
+                    NavSystem = Field(f, 6),
+                    Network = Field(f, 7),
+                    Country = Field(f, 8),
+                    Latitude = NumberField(f, 9),
+                    Longitude = NumberField(f, 10),
+                    NeedsGga = Field(f, 11) == "1",
+                    IsNetwork = Field(f, 12) == "1",
+                    Authentication = Field(f, 15),
+                    Bitrate = int.TryParse(Field(f, 17), out var b) ? b : null,
                 });
             }
 
@@ -233,6 +106,8 @@ namespace GeoMap.Core.Ntrip
         /// </summary>
         /// <param name="onData">Correction bytes, in order. Exceptions from it end the session (and it is retried).</param>
         /// <param name="getGga">Latest GGA sentence (with or without CRLF), or null if none yet.</param>
+        /// <param name="settings">The caster, mountpoint and credentials.</param>
+        /// <param name="ct">Stops the client.</param>
         public async Task RunAsync(
             NtripSettings settings,
             Func<ReadOnlyMemory<byte>, CancellationToken, ValueTask> onData,
@@ -286,6 +161,9 @@ namespace GeoMap.Core.Ntrip
         }
 
         /// <summary>Downloads and parses the caster's sourcetable (mountpoint list). Works without credentials on most casters.</summary>
+        /// <param name="settings">The caster and credentials.</param>
+        /// <param name="ct">Cancels the download.</param>
+        /// <returns>The mountpoints.</returns>
         public async Task<IReadOnlyList<SourcetableEntry>> GetSourcetableAsync(NtripSettings settings, CancellationToken ct)
         {
             if (string.IsNullOrWhiteSpace(settings.Host))
@@ -298,7 +176,7 @@ namespace GeoMap.Core.Ntrip
             try
             {
                 await using var stream = await connect(settings.Host, settings.Port, timeout.Token).ConfigureAwait(false);
-                await stream.WriteAsync(Encoding.ASCII.GetBytes(BuildRequest(settings, "", null)), timeout.Token).ConfigureAwait(false);
+                await stream.WriteAsync(Encoding.ASCII.GetBytes(BuildRequest(settings, string.Empty, null)), timeout.Token).ConfigureAwait(false);
 
                 var reader = new BufferedReader(stream);
                 var response = await ReadResponseHeaderAsync(reader, timeout.Token).ConfigureAwait(false);
@@ -328,6 +206,7 @@ namespace GeoMap.Core.Ntrip
                     {
                         break;
                     }
+
                     // Many casters keep the socket open after the table.
                     if (EndsWithEndSourcetable(ms))
                     {
@@ -350,39 +229,49 @@ namespace GeoMap.Core.Ntrip
         /// <summary>
         /// The HTTP request for a mountpoint (or the sourcetable for an empty one), with the GGA header in NTRIP 2.0.
         /// </summary>
+        /// <param name="s">The settings.</param>
+        /// <param name="mountpoint">The mountpoint; empty for the sourcetable.</param>
+        /// <param name="gga">The position to send, if any.</param>
+        /// <returns>The request text.</returns>
         internal static string BuildRequest(NtripSettings s, string mountpoint, string? gga)
         {
             var sb = new StringBuilder();
             var path = "/" + Uri.EscapeDataString(mountpoint.Trim().TrimStart('/'));
             if (s.Version == NtripVersion.V2)
             {
-                sb.Append("GET ").Append(path).Append(" HTTP/1.1\r\n");
-                sb.Append("Host: ").Append(s.Host).Append(':').Append(s.Port.ToString(CultureInfo.InvariantCulture)).Append("\r\n");
-                sb.Append("Ntrip-Version: Ntrip/2.0\r\n");
+                sb.Append("GET ").Append(path).Append(" HTTP/1.1").Append(CrLf);
+                sb.Append("Host: ").Append(s.Host).Append(':').Append(s.Port.ToString(CultureInfo.InvariantCulture)).Append(CrLf);
+                sb.Append("Ntrip-Version: Ntrip/2.0").Append(CrLf);
             }
             else
             {
-                sb.Append("GET ").Append(path).Append(" HTTP/1.0\r\n");
+                sb.Append("GET ").Append(path).Append(" HTTP/1.0").Append(CrLf);
             }
 
-            sb.Append("User-Agent: ").Append(s.UserAgent).Append("\r\n");
+            sb.Append("User-Agent: ").Append(s.UserAgent).Append(CrLf);
             if (!string.IsNullOrEmpty(s.Username) || !string.IsNullOrEmpty(s.Password))
             {
                 var token = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{s.Username}:{s.Password}"));
-                sb.Append("Authorization: Basic ").Append(token).Append("\r\n");
+                sb.Append("Authorization: Basic ").Append(token).Append(CrLf);
             }
 
             if (gga is not null)
             {
-                sb.Append("Ntrip-GGA: ").Append(gga.TrimEnd()).Append("\r\n");
+                sb.Append("Ntrip-GGA: ").Append(gga.TrimEnd()).Append(CrLf);
             }
 
-            sb.Append("Accept: */*\r\n");
-            sb.Append("Connection: close\r\n\r\n");
+            sb.Append("Accept: */*").Append(CrLf);
+            sb.Append("Connection: close").Append(CrLf);
+
+            // An empty line ends the headers.
+            sb.Append(CrLf);
             return sb.ToString();
         }
 
         /// <summary>Reads the status line and headers of a caster response.</summary>
+        /// <param name="reader">The connection's reader.</param>
+        /// <param name="ct">Cancels the read.</param>
+        /// <returns>The status and the headers that matter.</returns>
         internal static async Task<ResponseHeader> ReadResponseHeaderAsync(BufferedReader reader, CancellationToken ct)
         {
             var status = await reader.ReadLineAsync(ct).ConfigureAwait(false)
@@ -427,15 +316,37 @@ namespace GeoMap.Core.Ntrip
             return new ResponseHeader(status, ParseStatus(status), sourcetable, chunked);
         }
 
+        /// <summary>One field of a sourcetable line, trimmed; empty when the line is shorter.</summary>
+        /// <param name="fields">The line split at ';'.</param>
+        /// <param name="index">The field's position.</param>
+        /// <returns>The field's text.</returns>
+        private static string Field(string[] fields, int index)
+        {
+            return index < fields.Length ? fields[index].Trim() : string.Empty;
+        }
+
+        /// <summary>One numeric field of a sourcetable line; null when it is missing or not a number.</summary>
+        /// <param name="fields">The line split at ';'.</param>
+        /// <param name="index">The field's position.</param>
+        /// <returns>The number, or null.</returns>
+        private static double? NumberField(string[] fields, int index)
+        {
+            return double.TryParse(Field(fields, index), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : null;
+        }
+
         /// <summary>
         /// Waits up to <paramref name="timeout"/> for the receiver's first GGA; null when none comes.
         /// </summary>
+        /// <param name="getGga">Gives the latest GGA, or null.</param>
+        /// <param name="timeout">How long to wait.</param>
+        /// <param name="ct">Cancels the wait.</param>
+        /// <returns>The GGA sentence, or null.</returns>
         private static async Task<string?> WaitForGgaAsync(Func<string?> getGga, TimeSpan timeout, CancellationToken ct)
         {
             var until = DateTime.UtcNow + timeout;
             while (true)
             {
-                if (getGga() is { } g)
+                if (getGga() is string g)
                 {
                     return g.TrimEnd();
                 }
@@ -450,6 +361,8 @@ namespace GeoMap.Core.Ntrip
         }
 
         /// <summary>Whether the sourcetable received so far ends with ENDSOURCETABLE.</summary>
+        /// <param name="ms">The bytes received.</param>
+        /// <returns>True when the sourcetable is complete.</returns>
         private static bool EndsWithEndSourcetable(MemoryStream ms)
         {
             var tail = Encoding.ASCII.GetString(ms.GetBuffer(), (int)Math.Max(0, ms.Length - 32), (int)Math.Min(32, ms.Length));
@@ -459,6 +372,8 @@ namespace GeoMap.Core.Ntrip
         /// <summary>
         /// The status code of "ICY 200 OK", "HTTP/1.1 401 Unauthorized" and the like; 0 when unreadable.
         /// </summary>
+        /// <param name="line">The status line.</param>
+        /// <returns>The status code.</returns>
         private static int ParseStatus(string line)
         {
             var parts = line.Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
@@ -468,6 +383,8 @@ namespace GeoMap.Core.Ntrip
         /// <summary>
         /// Throws <see cref="NtripException"/> with a user message for anything but a stream of corrections.
         /// </summary>
+        /// <param name="r">The response header.</param>
+        /// <param name="mountpoint">The mountpoint asked for, for the message.</param>
         private static void CheckStatus(ResponseHeader r, string mountpoint)
         {
             if (r.IsSourcetable)
@@ -478,21 +395,39 @@ namespace GeoMap.Core.Ntrip
             switch (r.Status)
             {
                 case 200:
+                {
                     return;
+                }
+
                 case 401:
+                {
                     throw new NtripException("Грешен потребител или парола.", fatal: true);
+                }
+
                 case 403:
+                {
                     throw new NtripException("Достъпът е отказан (403). Проверете абонамента.", fatal: true);
+                }
+
                 case 404:
+                {
                     throw new NtripException($"Няма точка за достъп „{mountpoint}“.", fatal: true);
+                }
+
                 case 409:
+                {
                     throw new NtripException("Потребителят вече е свързан от друго устройство (409).", fatal: false);
+                }
+
                 default:
+                {
                     throw new NtripException($"Кастерът отговори: {r.StatusLine}", fatal: r.Status is >= 400 and < 500);
+                }
             }
         }
 
         /// <summary>Throws <see cref="NtripException"/> for missing caster, port or mountpoint.</summary>
+        /// <param name="s">The settings.</param>
         private static void Validate(NtripSettings s)
         {
             if (string.IsNullOrWhiteSpace(s.Host))
@@ -512,6 +447,8 @@ namespace GeoMap.Core.Ntrip
         }
 
         /// <summary>A user message in Bulgarian for a network error.</summary>
+        /// <param name="ex">The error.</param>
+        /// <returns>The message.</returns>
         private static string Describe(Exception ex)
         {
             return ex switch
@@ -526,6 +463,10 @@ namespace GeoMap.Core.Ntrip
         }
 
         /// <summary>Opens a TCP connection with a connect timeout.</summary>
+        /// <param name="host">The caster's host.</param>
+        /// <param name="port">The caster's port.</param>
+        /// <param name="ct">Cancels the connection.</param>
+        /// <returns>The network stream.</returns>
         private static async Task<Stream> ConnectTcpAsync(string host, int port, CancellationToken ct)
         {
             var client = new TcpClient { NoDelay = true };
@@ -553,6 +494,11 @@ namespace GeoMap.Core.Ntrip
         }
 
         /// <summary>One connection. Returns whether any correction data arrived.</summary>
+        /// <param name="s">The settings.</param>
+        /// <param name="onData">Gets the correction bytes.</param>
+        /// <param name="getGga">Gives the latest GGA, or null.</param>
+        /// <param name="ct">Ends the session.</param>
+        /// <returns>True when corrections arrived.</returns>
         private async Task<bool> SessionAsync(
             NtripSettings s,
             Func<ReadOnlyMemory<byte>, CancellationToken, ValueTask> onData,
@@ -584,6 +530,7 @@ namespace GeoMap.Core.Ntrip
             {
                 var body = response.Chunked ? new ChunkedReader(reader) : (IBodyReader)reader;
                 var buffer = new byte[4096];
+
                 // A caster that goes quiet for 30 s is gone even if TCP has not noticed.
                 using var idle = new IdleTimer(TimeSpan.FromSeconds(30), sessionCts);
                 while (true)
@@ -619,12 +566,20 @@ namespace GeoMap.Core.Ntrip
                     {
                         await ggaTask.ConfigureAwait(false);
                     }
-                    catch (Exception) { /* the session is over anyway */ }
+                    catch (Exception)
+                    {
+                        // The session is over anyway.
+                    }
                 }
             }
         }
 
         /// <summary>Sends the latest GGA to the caster every <paramref name="interval"/> while connected.</summary>
+        /// <param name="stream">The connection to the caster.</param>
+        /// <param name="getGga">Gives the latest GGA, or null.</param>
+        /// <param name="interval">The pause between sentences.</param>
+        /// <param name="sendNow">Whether to send one right away.</param>
+        /// <param name="ct">Stops the loop.</param>
         private async Task GgaLoopAsync(Stream stream, Func<string?> getGga, TimeSpan interval, bool sendNow, CancellationToken ct)
         {
             if (!sendNow)
@@ -634,9 +589,9 @@ namespace GeoMap.Core.Ntrip
 
             while (!ct.IsCancellationRequested)
             {
-                if (getGga() is { } gga)
+                if (getGga() is string gga)
                 {
-                    await stream.WriteAsync(Encoding.ASCII.GetBytes(gga.TrimEnd() + "\r\n"), ct).ConfigureAwait(false);
+                    await stream.WriteAsync(Encoding.ASCII.GetBytes(gga.TrimEnd() + CrLf), ct).ConfigureAwait(false);
                     await stream.FlushAsync(ct).ConfigureAwait(false);
                     LastGgaSentAt = DateTimeOffset.UtcNow;
                 }
@@ -646,6 +601,7 @@ namespace GeoMap.Core.Ntrip
         }
 
         /// <summary>Changes the state and raises <see cref="StateChanged"/>.</summary>
+        /// <param name="state">The new state.</param>
         private void SetState(NtripState state)
         {
             if (State == state)
@@ -658,9 +614,14 @@ namespace GeoMap.Core.Ntrip
         }
 
         /// <summary>A caster response's status line, status code, and whether it is a sourcetable or chunked.</summary>
+        /// <param name="StatusLine">The first line of the response.</param>
+        /// <param name="Status">The status code, e.g. 200.</param>
+        /// <param name="IsSourcetable">Whether the caster sent its sourcetable instead of a stream.</param>
+        /// <param name="Chunked">Whether the body uses chunked transfer encoding.</param>
         internal sealed record ResponseHeader(string StatusLine, int Status, bool IsSourcetable, bool Chunked);
 
         /// <summary>Reads header lines, then hands out the rest of the bytes unchanged.</summary>
+        /// <param name="stream">The connection to the caster.</param>
         internal sealed class BufferedReader(Stream stream) : IBodyReader
         {
             private readonly byte[] buf = new byte[8192];
@@ -670,6 +631,8 @@ namespace GeoMap.Core.Ntrip
             public bool SkipLeadingCrLf { get; set; }
 
             /// <summary>One header line without CR/LF; null at the end of the stream.</summary>
+            /// <param name="ct">Cancels the read.</param>
+            /// <returns>The line, or null.</returns>
             public async ValueTask<string?> ReadLineAsync(CancellationToken ct)
             {
                 var sb = new StringBuilder();
@@ -696,6 +659,9 @@ namespace GeoMap.Core.Ntrip
             }
 
             /// <summary>Body bytes, first those already buffered with the headers.</summary>
+            /// <param name="buffer">Where to put the bytes.</param>
+            /// <param name="ct">Cancels the read.</param>
+            /// <returns>The number of bytes read; 0 at the end of the stream.</returns>
             public async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct)
             {
                 if (!await FillAsync(ct).ConfigureAwait(false))
@@ -706,6 +672,7 @@ namespace GeoMap.Core.Ntrip
                 if (SkipLeadingCrLf)
                 {
                     SkipLeadingCrLf = false;
+
                     // Skip a single CRLF (or LF) right after the ICY line; RTCM frames start with 0xD3, never with CR/LF.
                     if (buf[pos] == '\r')
                     {
@@ -733,6 +700,8 @@ namespace GeoMap.Core.Ntrip
             }
 
             /// <summary>Reads more from the stream when the buffer is empty; false at the end of the stream.</summary>
+            /// <param name="ct">Cancels the read.</param>
+            /// <returns>True when there are bytes to read.</returns>
             private async ValueTask<bool> FillAsync(CancellationToken ct)
             {
                 if (pos < len)
@@ -747,12 +716,16 @@ namespace GeoMap.Core.Ntrip
         }
 
         /// <summary>HTTP/1.1 chunked transfer decoding.</summary>
+        /// <param name="inner">The reader of the raw body.</param>
         internal sealed class ChunkedReader(BufferedReader inner) : IBodyReader
         {
             private long remaining;
             private bool done;
 
             /// <summary>The data of the next chunks; 0 after the last (zero-length) chunk.</summary>
+            /// <param name="buffer">Where to put the bytes.</param>
+            /// <param name="ct">Cancels the read.</param>
+            /// <returns>The number of bytes read.</returns>
             public async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct)
             {
                 if (done)
@@ -807,10 +780,13 @@ namespace GeoMap.Core.Ntrip
             /// Starts a timer that cancels <paramref name="cts"/> after <paramref name="timeout"/> without <see
             /// cref="Reset"/>.
             /// </summary>
+            /// <param name="timeout">How long the data may stop.</param>
+            /// <param name="cts">The source to cancel.</param>
             public IdleTimer(TimeSpan timeout, CancellationTokenSource cts)
             {
                 this.timeout = timeout;
-                timer = new Timer(_ =>
+                timer = new Timer(
+                    _ =>
                 {
                     try
                     {
@@ -820,7 +796,10 @@ namespace GeoMap.Core.Ntrip
                     {
                         // The connection ended and disposed the source before the timer fired.
                     }
-                }, null, timeout, Timeout.InfiniteTimeSpan);
+                },
+                    null,
+                    timeout,
+                    Timeout.InfiniteTimeSpan);
             }
 
             /// <summary>Starts the timeout again: data has arrived.</summary>
@@ -837,6 +816,7 @@ namespace GeoMap.Core.Ntrip
         }
 
         /// <summary>A NetworkStream that also disposes its TcpClient.</summary>
+        /// <param name="client">The connected client.</param>
         private sealed class OwningStream(TcpClient client) : Stream
         {
             private readonly NetworkStream s = client.GetStream();

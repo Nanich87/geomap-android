@@ -1,14 +1,15 @@
-using GeoMap.App.ViewModels;
-using Microsoft.Maui.Controls;
-
 namespace GeoMap.App.Views
 {
+    using GeoMap.App.ViewModels;
+    using Microsoft.Maui.Controls;
+
     /// <summary>The receiver page: paired devices, connection and the NMEA log.</summary>
     public partial class ReceiverPage : ContentPage
     {
         private readonly ReceiverViewModel viewModel;
 
         /// <summary>Creates the page with its view model.</summary>
+        /// <param name="viewModel">The page's view model.</param>
         public ReceiverPage(ReceiverViewModel viewModel)
         {
             InitializeComponent();

@@ -1,16 +1,16 @@
-using System;
-using System.Globalization;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using GeoMap.App.Services;
-using GeoMap.Core.Gnss;
-using GeoMap.Core.Survey;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.Devices;
-using Microsoft.Maui.Storage;
-
 namespace GeoMap.App.ViewModels
 {
+    using System;
+    using System.Globalization;
+    using CommunityToolkit.Mvvm.ComponentModel;
+    using CommunityToolkit.Mvvm.Input;
+    using GeoMap.App.Services;
+    using GeoMap.Core.Gnss;
+    using GeoMap.Core.Survey;
+    using Microsoft.Maui.ApplicationModel;
+    using Microsoft.Maui.Devices;
+    using Microsoft.Maui.Storage;
+
     /// <summary>Measuring one point: settings, live averaging progress, result, save.</summary>
     public sealed partial class RecordPointViewModel : ObservableObject
     {
@@ -26,35 +26,73 @@ namespace GeoMap.App.ViewModels
         private PointAverager? averager;
         private SurveyPoint? result;
 
-        [ObservableProperty] private string name;
-        [ObservableProperty] private string code;
-        [ObservableProperty] private string description = "";
-        [ObservableProperty] private string antennaHeight;
-        [ObservableProperty] private string epochs;
-        [ObservableProperty] private int minimumFixIndex;
-
-        [ObservableProperty][NotifyPropertyChangedFor(nameof(IsIdle))] private bool isMeasuring;
-        [ObservableProperty][NotifyPropertyChangedFor(nameof(IsIdle))] private bool hasResult;
-        [ObservableProperty] private string progressText = "";
-        [ObservableProperty] private double progress;
-        [ObservableProperty] private string resultText = "";
-        [ObservableProperty] private string errorText = "";
-
         /// <summary>Creates the view model with the saved recording options.</summary>
+        /// <param name="gnss">The receiver connection.</param>
+        /// <param name="projects">The projects, where the point is saved.</param>
         public RecordPointViewModel(GnssService gnss, ProjectService projects)
         {
             this.gnss = gnss;
             this.projects = projects;
 
-            name = projects.NextPointName();
-            code = Preferences.Default.Get(CodeKey, "");
-            antennaHeight = Preferences.Default.Get(AntennaKey, 1.8).ToString("0.000", Num);
-            epochs = Preferences.Default.Get(EpochsKey, 5).ToString(Num);
-            minimumFixIndex = Preferences.Default.Get(MinFixKey, (int)MinimumFix.RtkFixed);
+            Name = projects.NextPointName();
+            Code = Preferences.Default.Get(CodeKey, string.Empty);
+            AntennaHeight = Preferences.Default.Get(AntennaKey, 1.8).ToString("0.000", Num);
+            Epochs = Preferences.Default.Get(EpochsKey, 5).ToString(Num);
+            MinimumFixIndex = Preferences.Default.Get(MinFixKey, (int)MinimumFix.RtkFixed);
         }
 
         /// <summary>Raised when the page should close (saved or cancelled).</summary>
         public event EventHandler? CloseRequested;
+
+        /// <summary>The point's name; the next free name is suggested.</summary>
+        [ObservableProperty]
+        public partial string Name { get; set; }
+
+        /// <summary>The point's code, e.g. "ОГР"; the last one is suggested.</summary>
+        [ObservableProperty]
+        public partial string Code { get; set; }
+
+        /// <summary>A free-text description of the point.</summary>
+        [ObservableProperty]
+        public partial string Description { get; set; } = string.Empty;
+
+        /// <summary>The antenna height in metres, as typed.</summary>
+        [ObservableProperty]
+        public partial string AntennaHeight { get; set; }
+
+        /// <summary>How many epochs to average, as typed.</summary>
+        [ObservableProperty]
+        public partial string Epochs { get; set; }
+
+        /// <summary>The weakest fix accepted, as the picker index of <see cref="Core.Survey.MinimumFix"/>.</summary>
+        [ObservableProperty]
+        public partial int MinimumFixIndex { get; set; }
+
+        /// <summary>Whether epochs are being collected.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsIdle))]
+        public partial bool IsMeasuring { get; set; }
+
+        /// <summary>Whether a measured result waits to be saved.</summary>
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsIdle))]
+        public partial bool HasResult { get; set; }
+
+        /// <summary>How many epochs were collected, e.g. "7 / 10".</summary>
+        [ObservableProperty]
+        public partial string ProgressText { get; set; } = string.Empty;
+
+        /// <summary>The share of epochs collected, 0 to 1.</summary>
+        [ObservableProperty]
+        public partial double Progress { get; set; }
+
+        /// <summary>The averaged coordinates and their spread.</summary>
+        [ObservableProperty]
+        public partial string ResultText { get; set; } = string.Empty;
+
+        /// <summary>Why the measurement could not be done; empty when it could.</summary>
+        [ObservableProperty]
+        public partial string ErrorText { get; set; } = string.Empty;
 
         /// <summary>The minimum fix choices for the picker, in the order of <see cref="MinimumFix"/>.</summary>
         public string[] MinimumFixOptions { get; } = ["Всяко решение", "DGPS или по-добро", "RTK Float или Fixed", "Само RTK Fixed"];
@@ -69,6 +107,9 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Why an epoch was skipped, for the progress line.</summary>
+        /// <param name="r">Why the averager skipped the epoch.</param>
+        /// <param name="s">The epoch.</param>
+        /// <returns>The reason in words.</returns>
         private static string RejectReason(EpochResult r, GnssSnapshot s)
         {
             return r switch
@@ -76,17 +117,22 @@ namespace GeoMap.App.ViewModels
                 EpochResult.RejectedNoPosition => "Пропусната: няма позиция",
                 EpochResult.RejectedFix => $"Пропусната: {s.Quality.ToDisplayText()}",
                 EpochResult.RejectedAccuracy => "Пропусната: ниска точност",
-                _ => "",
+                _ => string.Empty,
             };
         }
 
         /// <summary>Metres as cm under 1 m, otherwise as m.</summary>
+        /// <param name="metres">The value in metres.</param>
+        /// <returns>The value as text with its unit.</returns>
         private static string Cm(double metres)
         {
             return metres < 1 ? $"{(metres * 100).ToString("0.0", Num)} cm" : $"{metres.ToString("0.00", Num)} m";
         }
 
         /// <summary>Accepts both "1.8" and "1,8".</summary>
+        /// <param name="text">The typed text, if any.</param>
+        /// <param name="value">The number.</param>
+        /// <returns>True for a number.</returns>
         private static bool TryParse(string? text, out double value)
         {
             return double.TryParse(text?.Replace(',', '.'), NumberStyles.Float, Num, out value);
@@ -96,7 +142,7 @@ namespace GeoMap.App.ViewModels
         [RelayCommand]
         private void Measure()
         {
-            ErrorText = "";
+            ErrorText = string.Empty;
             if (projects.Current is null)
             {
                 ErrorText = "Няма отворен проект.";
@@ -184,12 +230,15 @@ namespace GeoMap.App.ViewModels
             try
             {
                 projects.AddPoint(result);
-                Preferences.Default.Set(CodeKey, Code?.Trim() ?? "");
+                Preferences.Default.Set(CodeKey, Code?.Trim() ?? string.Empty);
                 try
                 {
                     HapticFeedback.Default.Perform(HapticFeedbackType.LongPress);
                 }
-                catch (Exception) { /* no haptics on this phone */ }
+                catch (Exception)
+                {
+                    // No haptics on this phone.
+                }
 
                 CloseRequested?.Invoke(this, EventArgs.Empty);
             }
@@ -209,6 +258,8 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Offers each epoch to the averager and shows the progress.</summary>
+        /// <param name="sender">The GNSS service.</param>
+        /// <param name="s">The epoch.</param>
         private void OnSnapshot(object? sender, GnssSnapshot s)
         {
             MainThread.BeginInvokeOnMainThread(() =>
@@ -225,12 +276,12 @@ namespace GeoMap.App.ViewModels
                 var text = $"{averager.Accepted} / {total} {(total == 1 ? "епоха" : "епохи")}";
                 if (averager.CurrentStdDev is { } sd)
                 {
-                    text += $" · σ X {Cm(sd.X)} Y {Cm(sd.Y)}" + (sd.H is { } h ? $" H {Cm(h)}" : "");
+                    text += $" · σ X {Cm(sd.X)} Y {Cm(sd.Y)}" + (sd.H is double h ? $" H {Cm(h)}" : string.Empty);
                 }
 
                 if (result != EpochResult.Accepted)
                 {
-                    text += "\n" + RejectReason(result, s);
+                    text += Environment.NewLine + RejectReason(result, s);
                 }
 
                 ProgressText = text;
@@ -250,10 +301,10 @@ namespace GeoMap.App.ViewModels
             result = averager!.Build(Name.Trim(), Code, Description, gnss.DeviceName);
             var r = result;
             ResultText =
-                $"X {r.X.ToString("0.000", Num)}   Y {r.Y.ToString("0.000", Num)}\n" +
-                $"H {(r.H is { } h ? h.ToString("0.000", Num) : "—")}   (антена {r.AntennaHeight.ToString("0.000", Num)})\n" +
+                $"X {r.X.ToString("0.000", Num)}   Y {r.Y.ToString("0.000", Num)}{Environment.NewLine}" +
+                $"H {(r.H is double h ? h.ToString("0.000", Num) : "—")}   (антена {r.AntennaHeight.ToString("0.000", Num)}){Environment.NewLine}" +
                 $"{r.Quality.ToDisplayText()} · {r.Epochs} {(r.Epochs == 1 ? "епоха" : "епохи")}" +
-                (r.StdDevX is { } sx && r.StdDevY is { } sy ? $" · σ {Cm(Math.Sqrt(sx * sx + sy * sy))} / {(r.StdDevH is { } sh ? Cm(sh) : "—")}" : "");
+                (r.StdDevX is double sx && r.StdDevY is double sy ? $" · σ {Cm(Math.Sqrt((sx * sx) + (sy * sy)))} / {(r.StdDevH is double sh ? Cm(sh) : "—")}" : string.Empty);
             HasResult = true;
         }
     }

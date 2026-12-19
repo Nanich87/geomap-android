@@ -1,21 +1,10 @@
-using System;
-using System.Buffers.Binary;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Text;
-
 namespace GeoMap.Core.Gnss
 {
-    /// <summary>The receiver families GeoMap can configure.</summary>
-    public enum ReceiverModel
-    {
-        /// <summary>u-blox generation 9 (ZED-F9P, C099-F9P): UBX-CFG-VALSET.</summary>
-        UbloxF9,
-        /// <summary>u-blox M8 (NEO-M8N): UBX-CFG-MSG, CFG-RATE, CFG-CFG.</summary>
-        UbloxM8,
-        /// <summary>Unicore UM980/UM982 (NebulasIV): text commands.</summary>
-        Unicore,
-    }
+    using System;
+    using System.Buffers.Binary;
+    using System.Collections.Generic;
+    using System.Globalization;
+    using System.Text;
 
     /// <summary>
     /// Commands that make a receiver output what GeoMap reads: GGA, RMC and GST every epoch (GST gives the accuracy),
@@ -27,7 +16,12 @@ namespace GeoMap.Core.Gnss
     {
         public const byte LayerRam = 0x01, LayerBbr = 0x02, LayerFlash = 0x04;
 
+        /// <summary>The line end Unicore commands need, whatever the platform.</summary>
+        private const string CrLf = "\r\n";
+
         /// <summary>The position rates (Hz) a receiver family supports.</summary>
+        /// <param name="model">The receiver family.</param>
+        /// <returns>The rates, lowest first.</returns>
         public static IReadOnlyList<double> Rates(ReceiverModel model)
         {
             return model switch
@@ -41,6 +35,10 @@ namespace GeoMap.Core.Gnss
         /// The commands that set up a receiver for GeoMap at <paramref name="rateHz"/>; with <paramref name="save"/>
         /// they survive a power cycle.
         /// </summary>
+        /// <param name="model">The receiver family.</param>
+        /// <param name="rateHz">The position rate.</param>
+        /// <param name="save">Whether to save the settings in the receiver's memory.</param>
+        /// <returns>The steps to send in order.</returns>
         public static IReadOnlyList<SetupStep> Build(ReceiverModel model, double rateHz, bool save)
         {
             return model switch
@@ -52,6 +50,9 @@ namespace GeoMap.Core.Gnss
         }
 
         /// <summary>UBX-CFG-VALSET. The value size comes from bits 28–30 of the key.</summary>
+        /// <param name="layers">Where to store the values: RAM, BBR and/or flash.</param>
+        /// <param name="items">The keys and values.</param>
+        /// <returns>The message payload.</returns>
         public static byte[] ValSet(byte layers, IReadOnlyList<(uint Key, ulong Value)> items)
         {
             var payload = new List<byte> { 0x00, layers, 0x00, 0x00 };
@@ -69,6 +70,10 @@ namespace GeoMap.Core.Gnss
         }
 
         /// <summary>A UBX frame: sync, class, id, length, payload, Fletcher-8 checksum.</summary>
+        /// <param name="cls">The message class.</param>
+        /// <param name="id">The message ID.</param>
+        /// <param name="payload">The payload.</param>
+        /// <returns>The frame.</returns>
         public static byte[] Ubx(byte cls, byte id, ReadOnlySpan<byte> payload)
         {
             var frame = new byte[payload.Length + 8];
@@ -91,9 +96,11 @@ namespace GeoMap.Core.Gnss
         }
 
         /// <summary>Guesses the model from the Bluetooth name ("BT_C099-F9P_33FD", "UM980…").</summary>
+        /// <param name="deviceName">The Bluetooth name, if known.</param>
+        /// <returns>The model, or null when the name does not tell.</returns>
         public static ReceiverModel? GuessModel(string? deviceName)
         {
-            var n = deviceName?.ToUpperInvariant() ?? "";
+            var n = deviceName?.ToUpperInvariant() ?? string.Empty;
             if (n.Contains("F9P") || n.Contains("C099") || n.Contains("F9R") || n.Contains("ZED"))
             {
                 return ReceiverModel.UbloxF9;
@@ -113,6 +120,8 @@ namespace GeoMap.Core.Gnss
         }
 
         /// <summary>Navigation epochs per second, at least 1: GSA/GSV are sent once every that many epochs.</summary>
+        /// <param name="rateHz">The position rate.</param>
+        /// <returns>The number of epochs per second.</returns>
         private static byte PerSecond(double rateHz)
         {
             return (byte)Math.Max(1, Math.Round(rateHz));
@@ -123,6 +132,9 @@ namespace GeoMap.Core.Gnss
         /// every port: which port the Bluetooth module sits on differs between boards (on a C099-F9P it is not UART1),
         /// and the factory default has NMEA on all of them.
         /// </summary>
+        /// <param name="rateHz">The position rate.</param>
+        /// <param name="save">Whether to store the values in flash too.</param>
+        /// <returns>The step.</returns>
         private static SetupStep F9(double rateHz, bool save)
         {
             var n = PerSecond(rateHz);
@@ -146,21 +158,32 @@ namespace GeoMap.Core.Gnss
             }
 
             var rate = $"{rateHz.ToString("0.#", CultureInfo.InvariantCulture)} Hz";
-            var ram = new SetupStep($"Настройка {rate}, GGA/RMC/GST, NMEA с висока точност (RAM+BBR)",
-                ValSet(LayerRam | LayerBbr, keys), new SetupAck.Ubx(0x06, 0x8A));
+            var ram = new SetupStep(
+                $"Настройка {rate}, GGA/RMC/GST, NMEA с висока точност (RAM+BBR)",
+                ValSet(LayerRam | LayerBbr, keys),
+                new SetupAck.Ubx(0x06, 0x8A));
             if (!save)
             {
-                return new SetupStep($"Настройка {rate}, GGA/RMC/GST, NMEA с висока точност (до изключване)",
-                    ValSet(LayerRam, keys), new SetupAck.Ubx(0x06, 0x8A));
+                return new SetupStep(
+                    $"Настройка {rate}, GGA/RMC/GST, NMEA с висока точност (до изключване)",
+                    ValSet(LayerRam, keys),
+                    new SetupAck.Ubx(0x06, 0x8A));
             }
+
             // Not every board accepts the flash layer; then the settings at least survive in battery-backed RAM.
-            return new SetupStep($"Настройка {rate}, GGA/RMC/GST, NMEA с висока точност (запис във Flash)",
-                ValSet(LayerRam | LayerBbr | LayerFlash, keys), new SetupAck.Ubx(0x06, 0x8A), Fallback: ram);
+            return new SetupStep(
+                $"Настройка {rate}, GGA/RMC/GST, NMEA с висока точност (запис във Flash)",
+                ValSet(LayerRam | LayerBbr | LayerFlash, keys),
+                new SetupAck.Ubx(0x06, 0x8A),
+                Fallback: ram);
         }
 
         /// <summary>
         /// u-blox M8: CFG-MSG per message (for the port the command arrives on), CFG-RATE and optionally CFG-CFG.
         /// </summary>
+        /// <param name="rateHz">The position rate.</param>
+        /// <param name="save">Whether to save the configuration.</param>
+        /// <returns>The steps.</returns>
         private static List<SetupStep> M8(double rateHz, bool save)
         {
             var n = PerSecond(rateHz);
@@ -171,8 +194,10 @@ namespace GeoMap.Core.Gnss
                          ("VTG", 0x05, 0), ("GLL", 0x01, 0), ("ZDA", 0x08, 0),
                      })
             {
-                steps.Add(new SetupStep(rate == 0 ? $"{name}: изключено" : $"{name}: всеки {(rate == 1 ? "епоха" : $"{rate} епохи")}",
-                    Ubx(0x06, 0x01, [0xF0, id, rate]), new SetupAck.Ubx(0x06, 0x01)));
+                steps.Add(new SetupStep(
+                    rate == 0 ? $"{name}: изключено" : $"{name}: всеки {(rate == 1 ? "епоха" : $"{rate} епохи")}",
+                    Ubx(0x06, 0x01, [0xF0, id, rate]),
+                    new SetupAck.Ubx(0x06, 0x01)));
             }
 
             var meas = (ushort)Math.Round(1000 / rateHz);
@@ -194,27 +219,36 @@ namespace GeoMap.Core.Gnss
         }
 
         /// <summary>Unicore UM98x: one text command per log, and SAVECONFIG.</summary>
+        /// <param name="rateHz">The position rate.</param>
+        /// <param name="save">Whether to save the configuration.</param>
+        /// <returns>The steps.</returns>
         private static List<SetupStep> Unicore(double rateHz, bool save)
         {
             var period = (1 / rateHz).ToString("0.###", CultureInfo.InvariantCulture);
             var steps = new List<SetupStep>();
-            void Cmd(string command, string description, bool optional = false)
-            {
-                steps.Add(new SetupStep(description, Encoding.ASCII.GetBytes(command + "\r\n"), new SetupAck.UnicoreText(command), optional));
-            }
 
-            Cmd($"GPGGA {period}", $"GGA на {period} s");
-            Cmd($"GPRMC {period}", $"RMC на {period} s");
-            Cmd($"GPGST {period}", $"GST на {period} s");
-            Cmd("GPGSA 1", "GSA на 1 s");
-            Cmd("GPGSV 1", "GSV на 1 s");
-            Cmd($"GPHDT {period}", "HDT (посока, само UM982 с две антени)", optional: true);
+            steps.Add(UnicoreCommand($"GPGGA {period}", $"GGA на {period} s"));
+            steps.Add(UnicoreCommand($"GPRMC {period}", $"RMC на {period} s"));
+            steps.Add(UnicoreCommand($"GPGST {period}", $"GST на {period} s"));
+            steps.Add(UnicoreCommand("GPGSA 1", "GSA на 1 s"));
+            steps.Add(UnicoreCommand("GPGSV 1", "GSV на 1 s"));
+            steps.Add(UnicoreCommand($"GPHDT {period}", "HDT (посока, само UM982 с две антени)", optional: true));
             if (save)
             {
-                Cmd("SAVECONFIG", "Запис в паметта на приемника");
+                steps.Add(UnicoreCommand("SAVECONFIG", "Запис в паметта на приемника"));
             }
 
             return steps;
+        }
+
+        /// <summary>One Unicore text command as a setup step, which waits for the receiver's response to that command.</summary>
+        /// <param name="command">The command, e.g. "GPGGA 0.2".</param>
+        /// <param name="description">What the step does, for the user.</param>
+        /// <param name="optional">Whether a receiver may reject it without the setup failing (e.g. HDT on a single-antenna UM980).</param>
+        /// <returns>The step with the command bytes and the answer to wait for.</returns>
+        private static SetupStep UnicoreCommand(string command, string description, bool optional = false)
+        {
+            return new SetupStep(description, Encoding.ASCII.GetBytes(command + CrLf), new SetupAck.UnicoreText(command), optional);
         }
 
         /// <summary>
@@ -225,6 +259,7 @@ namespace GeoMap.Core.Gnss
             public const uint RateMeas = 0x30210001;       // U2, ms
             public const uint RateNav = 0x30210002;        // U2, measurements per solution
             public const uint NmeaHighPrec = 0x10930006;   // L
+
             // CFG-MSGOUT-NMEA_ID_xxx_UART1; the other ports are next to it: I2C −1, UART2 +1, USB +2, SPI +3.
             public const uint GgaUart1 = 0x209100bb;
             public const uint GllUart1 = 0x209100ca;
@@ -236,65 +271,6 @@ namespace GeoMap.Core.Gnss
             public const uint ZdaUart1 = 0x209100d9;
 
             public static readonly int[] PortOffsets = [-1, 0, 1, 2, 3];
-        }
-    }
-
-    /// <summary>What a step waits for: a UBX ACK/NAK for a message, or a Unicore "response: OK" for a command.</summary>
-    public abstract record SetupAck
-    {
-        /// <summary>Waits for UBX-ACK-ACK or ACK-NAK for the message with this class and id.</summary>
-        public sealed record Ubx(byte Class, byte Id) : SetupAck;
-
-        /// <summary>Waits for the Unicore "$command,…,response:" line for this command.</summary>
-        public sealed record UnicoreText(string Command) : SetupAck;
-    }
-
-    /// <summary>One command to send to the receiver and the answer to wait for.</summary>
-    /// <param name="Optional">A failure does not fail the setup (e.g. HDT on a single-antenna Unicore).</param>
-    /// <param name="Fallback">Sent instead after a NAK (F9: save to RAM and BBR when the flash layer is refused).</param>
-    public sealed record SetupStep(string Description, byte[] Data, SetupAck Ack, bool Optional = false, SetupStep? Fallback = null);
-
-    /// <summary>Finds UBX-ACK-ACK / ACK-NAK frames in the raw receiver stream (between NMEA and RTCM bytes).</summary>
-    public sealed class UbxAckParser
-    {
-        private readonly List<byte> buf = [];
-
-        /// <summary>Acknowledged (class, id, true) or refused (class, id, false) messages in this chunk.</summary>
-        public List<(byte Class, byte Id, bool Ack)> Push(ReadOnlySpan<byte> data)
-        {
-            buf.AddRange(data.ToArray());
-            var found = new List<(byte, byte, bool)>();
-            var i = 0;
-            while (i + 10 <= buf.Count)
-            {
-                if (buf[i] == 0xB5 && buf[i + 1] == 0x62 && buf[i + 2] == 0x05 && buf[i + 3] <= 0x01 &&
-                    buf[i + 4] == 0x02 && buf[i + 5] == 0x00)
-                {
-                    byte a = 0, b = 0;
-                    for (var k = i + 2; k < i + 8; k++)
-                    {
-                        a += buf[k];
-                        b += a;
-                    }
-
-                    if (buf[i + 8] == a && buf[i + 9] == b)
-                    {
-                        found.Add((buf[i + 6], buf[i + 7], buf[i + 3] == 0x01));
-                        i += 10;
-                        continue;
-                    }
-                }
-
-                i++;
-            }
-            // Keep a possible partial frame at the end.
-            buf.RemoveRange(0, Math.Min(i, buf.Count));
-            if (buf.Count > 64)
-            {
-                buf.RemoveRange(0, buf.Count - 9);
-            }
-
-            return found;
         }
     }
 }

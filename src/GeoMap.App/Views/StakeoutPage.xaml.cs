@@ -1,11 +1,11 @@
-using System;
-using GeoMap.App.ViewModels;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.Devices;
-using Microsoft.Maui.Devices.Sensors;
-
 namespace GeoMap.App.Views
 {
+    using System;
+    using GeoMap.App.ViewModels;
+    using Microsoft.Maui.Controls;
+    using Microsoft.Maui.Devices;
+    using Microsoft.Maui.Devices.Sensors;
+
     /// <summary>The stakeout page.</summary>
     public partial class StakeoutPage : ContentPage
     {
@@ -14,6 +14,7 @@ namespace GeoMap.App.Views
         private readonly StakeoutArrow bigArrow = new();
 
         /// <summary>Creates the page and redraws the arrow when the view model changes.</summary>
+        /// <param name="viewModel">The page's view model.</param>
         public StakeoutPage(StakeoutViewModel viewModel)
         {
             InitializeComponent();
@@ -73,12 +74,16 @@ namespace GeoMap.App.Views
         }
 
         /// <summary>Passes the compass heading to the view model.</summary>
+        /// <param name="sender">The compass.</param>
+        /// <param name="e">The reading.</param>
         private void OnCompass(object? sender, CompassChangedEventArgs e)
         {
             viewModel.SetCompass(e.Reading.HeadingMagneticNorth);
         }
 
         /// <summary>Saves the tolerance when the field loses focus.</summary>
+        /// <param name="sender">The entry.</param>
+        /// <param name="e">Not used.</param>
         private void OnToleranceUnfocused(object? sender, FocusEventArgs e)
         {
             viewModel.SaveToleranceCommand.Execute(null);

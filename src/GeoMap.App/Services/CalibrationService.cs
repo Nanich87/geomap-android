@@ -1,12 +1,12 @@
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
-using GeoMap.Core.Calibration;
-using GeoMap.Core.Survey;
-
 namespace GeoMap.App.Services
 {
+    using System;
+    using System.Collections.Generic;
+    using System.Globalization;
+    using System.Linq;
+    using GeoMap.Core.Calibration;
+    using GeoMap.Core.Survey;
+
     /// <summary>
     /// Site calibration of the current project: control points, options, the computed result and whether it is applied.
     /// Measurements stay in BGS2005/CCS2005; the calibration is applied on top for display and (later) stakeout and export.
@@ -25,6 +25,7 @@ namespace GeoMap.App.Services
         /// <summary>
         /// Creates the service and loads the open project's calibration; it reloads whenever another project opens.
         /// </summary>
+        /// <param name="projects">The projects, whose open project holds the calibration.</param>
         public CalibrationService(ProjectService projects)
         {
             this.projects = projects;
@@ -48,15 +49,20 @@ namespace GeoMap.App.Services
         public string? Error { get; private set; }
 
         /// <summary>Name of the local system, e.g. "КС1970 K9" or "Строителна мрежа".</summary>
-        public string SystemName { get; private set; } = "";
+        public string SystemName { get; private set; } = string.Empty;
 
         /// <summary>The user turned it on and there is something to apply.</summary>
-        public bool IsApplied => IsEnabled && Result is { } r && (r.HasHorizontal || r.HasVertical);
+        public bool IsApplied => IsEnabled && Result is CalibrationResult r && (r.HasHorizontal || r.HasVertical);
 
         /// <summary>Whether the user switched the calibration on for this project.</summary>
         public bool IsEnabled { get; private set; }
 
         /// <summary>A measured project point as control point: its ground position (antenna height removed).</summary>
+        /// <param name="p">The measured point.</param>
+        /// <param name="knownX">The known local X, if any.</param>
+        /// <param name="knownY">The known local Y, if any.</param>
+        /// <param name="knownH">The known local height, if any.</param>
+        /// <returns>The saved control point.</returns>
         public ControlPoint AddFromSurveyPoint(SurveyPoint p, double? knownX, double? knownY, double? knownH)
         {
             var project = projects.Current ?? throw new InvalidOperationException("Няма отворен проект.");
@@ -65,6 +71,7 @@ namespace GeoMap.App.Services
                 Name = p.Name,
                 SourceX = p.X,
                 SourceY = p.Y,
+
                 // Ellipsoidal height does not depend on the receiver's geoid model, so it is the stable source.
                 SourceH = p.EllipsoidalHeight ?? p.H,
                 TargetX = knownX,
@@ -79,6 +86,7 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Saves a new or changed control point and computes the calibration again.</summary>
+        /// <param name="p">The control point.</param>
         public void Update(ControlPoint p)
         {
             var project = projects.Current ?? throw new InvalidOperationException("Няма отворен проект.");
@@ -93,6 +101,7 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Deletes a control point and computes the calibration again.</summary>
+        /// <param name="id">The control point's ID.</param>
         public void Delete(long id)
         {
             projects.Current?.DeleteControlPoint(id);
@@ -101,6 +110,8 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Changes the methods, saves them in the project and computes again.</summary>
+        /// <param name="horizontal">The horizontal method.</param>
+        /// <param name="vertical">The vertical method.</param>
         public void SetOptions(HorizontalMethod horizontal, VerticalMethod vertical)
         {
             Options = Options with { Horizontal = horizontal, Vertical = vertical };
@@ -110,6 +121,7 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Switches the calibration on or off for this project.</summary>
+        /// <param name="enabled">Whether to apply the calibration.</param>
         public void SetEnabled(bool enabled)
         {
             IsEnabled = enabled;
@@ -118,6 +130,7 @@ namespace GeoMap.App.Services
         }
 
         /// <summary>Renames the local system, e.g. "КС1970 K9".</summary>
+        /// <param name="name">The new name.</param>
         public void SetSystemName(string name)
         {
             SystemName = name.Trim();
@@ -125,10 +138,10 @@ namespace GeoMap.App.Services
             Changed?.Invoke(this, EventArgs.Empty);
         }
 
-        /// <summary>
-        /// Grid position (CCS2005) and ground ellipsoidal height → local. Each part falls back to null when
-        /// the calibration has no horizontal or vertical component or is not applied.
-        /// </summary>
+        /// <summary>A grid position (CCS2005) in the local system; null when the calibration has no horizontal part or is not applied.</summary>
+        /// <param name="x">The CCS2005 X.</param>
+        /// <param name="y">The CCS2005 Y.</param>
+        /// <returns>The local X and Y, or null.</returns>
         public (double X, double Y)? ToLocal(double x, double y)
         {
             return IsApplied && Result!.HasHorizontal ? Result.TransformHorizontal(x, y) : null;
@@ -137,12 +150,19 @@ namespace GeoMap.App.Services
         /// <summary>
         /// The local height of a grid position and ellipsoidal height; null without an applied height calibration.
         /// </summary>
+        /// <param name="x">The CCS2005 X.</param>
+        /// <param name="y">The CCS2005 Y.</param>
+        /// <param name="ellipsoidalHeight">The ground's ellipsoidal height.</param>
+        /// <returns>The local height, or null.</returns>
         public double? ToLocalHeight(double x, double y, double ellipsoidalHeight)
         {
             return IsApplied && Result!.HasVertical ? Result.TransformHeight(x, y, ellipsoidalHeight) : null;
         }
 
         /// <summary>A value for the UI with a dot as separator; "—" for null.</summary>
+        /// <param name="v">The value, if any.</param>
+        /// <param name="format">The number format, e.g. "0.000".</param>
+        /// <returns>The value as text.</returns>
         internal static string Format(double? v, string format = "0.000")
         {
             return v?.ToString(format, CultureInfo.InvariantCulture) ?? "—";
@@ -154,7 +174,7 @@ namespace GeoMap.App.Services
             var project = projects.Current;
             points = project?.GetControlPoints().ToList() ?? [];
             IsEnabled = project?.GetSetting(ActiveKey) == "1";
-            SystemName = project?.GetSetting(SystemKey) ?? "";
+            SystemName = project?.GetSetting(SystemKey) ?? string.Empty;
             Options = new CalibrationOptions
             {
                 Horizontal = Enum.TryParse<HorizontalMethod>(project?.GetSetting(HorizontalKey), out var h) ? h : HorizontalMethod.Auto,

@@ -1,15 +1,15 @@
-using System;
-using System.IO;
-using System.Linq;
-using System.Text;
-using GeoMap.Core.Export;
-using GeoMap.Core.Gnss;
-using GeoMap.Core.Survey;
-using GeoMap.Data;
-using Xunit;
-
 namespace GeoMap.Core.Tests
 {
+    using System;
+    using System.IO;
+    using System.Linq;
+    using System.Text;
+    using GeoMap.Core.Export;
+    using GeoMap.Core.Gnss;
+    using GeoMap.Core.Survey;
+    using GeoMap.Data;
+    using Xunit;
+
     public class FeatureTests
     {
         [Fact]
@@ -179,8 +179,8 @@ namespace GeoMap.Core.Tests
                 X = x,
                 Y = y,
                 H = h,
-                Latitude = 42.6977 + (x - 4731436) / 111000,
-                Longitude = 23.3219 + (y - 321559) / 81800,
+                Latitude = 42.6977 + ((x - 4731436) / 111000),
+                Longitude = 23.3219 + ((y - 321559) / 81800),
                 EllipsoidalHeight = h + 38.5,
                 AntennaHeight = 1.8,
                 Quality = FixQuality.RtkFixed,

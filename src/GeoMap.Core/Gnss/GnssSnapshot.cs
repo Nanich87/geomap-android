@@ -1,7 +1,7 @@
-using System;
-
 namespace GeoMap.Core.Gnss
 {
+    using System;
+
     /// <summary>
     /// The receiver's state after one epoch, put together from GGA, RMC, GSA, GSV and GST.
     /// Latitude and longitude are in the receiver's datum: with RTK corrections from a network

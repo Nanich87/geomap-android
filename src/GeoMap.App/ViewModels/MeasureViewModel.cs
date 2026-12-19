@@ -1,22 +1,18 @@
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
-using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
-using GeoMap.App.Services;
-using GeoMap.Core.Coordinates;
-using GeoMap.Core.Stakeout;
-using GeoMap.Core.Survey;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.Storage;
-
 namespace GeoMap.App.ViewModels
 {
-    /// <summary>A vertex of a measurement: a project point, the receiver position or a place tapped on the map.</summary>
-    public sealed record MeasurePoint(double Latitude, double Longitude, double GridX, double GridY,
-        double? EllipsoidalHeight, double? MslHeight, string? Name);
+    using System;
+    using System.Collections.Generic;
+    using System.Globalization;
+    using System.Linq;
+    using System.Threading.Tasks;
+    using CommunityToolkit.Mvvm.ComponentModel;
+    using CommunityToolkit.Mvvm.Input;
+    using GeoMap.App.Services;
+    using GeoMap.Core.Coordinates;
+    using GeoMap.Core.Stakeout;
+    using GeoMap.Core.Survey;
+    using Microsoft.Maui.Controls;
+    using Microsoft.Maui.Storage;
 
     /// <summary>Map measuring tools: distance (polyline), area (polygon) and the angle at a vertex.</summary>
     public sealed partial class MeasureViewModel : ObservableObject
@@ -28,25 +24,44 @@ namespace GeoMap.App.ViewModels
         private readonly GnssService gnss;
         private readonly List<MeasurePoint> points = [];
 
-        [ObservableProperty] private bool isActive;
-        [ObservableProperty] private MeasureMode mode;
-        [ObservableProperty] private string resultText = "";
-        [ObservableProperty] private string detailText = "";
-        [ObservableProperty] private string hintText = "";
-        [ObservableProperty] private bool canUndo;
-
         /// <summary>Creates the view model with the last used mode.</summary>
+        /// <param name="calibration">The calibration, for local measurements.</param>
+        /// <param name="gnss">The receiver, for adding the current position.</param>
         public MeasureViewModel(CalibrationService calibration, GnssService gnss)
         {
             this.calibration = calibration;
             this.gnss = gnss;
             this.calibration.Changed += (_, _) => Update();
-            mode = (MeasureMode)Preferences.Default.Get(ModeKey, (int)MeasureMode.Distance);
+            Mode = (MeasureMode)Preferences.Default.Get(ModeKey, (int)MeasureMode.Distance);
             Update();
         }
 
         /// <summary>The geometry changed: the map redraws.</summary>
         public event EventHandler? Changed;
+
+        /// <summary>Whether the measuring tool is shown on the map.</summary>
+        [ObservableProperty]
+        public partial bool IsActive { get; set; }
+
+        /// <summary>What is measured: distance, area or angle.</summary>
+        [ObservableProperty]
+        public partial MeasureMode Mode { get; set; }
+
+        /// <summary>The main result: length, area or angle.</summary>
+        [ObservableProperty]
+        public partial string ResultText { get; set; } = string.Empty;
+
+        /// <summary>Details under the result: segments, perimeter or the two arms of the angle.</summary>
+        [ObservableProperty]
+        public partial string DetailText { get; set; } = string.Empty;
+
+        /// <summary>What to do next, e.g. "Tap the vertex of the angle".</summary>
+        [ObservableProperty]
+        public partial string HintText { get; set; } = string.Empty;
+
+        /// <summary>Whether there is a point to remove.</summary>
+        [ObservableProperty]
+        public partial bool CanUndo { get; set; }
 
         /// <summary>The measured points, in order.</summary>
         public IReadOnlyList<MeasurePoint> Points => points;
@@ -63,6 +78,8 @@ namespace GeoMap.App.ViewModels
         private bool Local => calibration.IsApplied && calibration.Result?.HasHorizontal == true;
 
         /// <summary>Adds the tapped map location (no height).</summary>
+        /// <param name="latitude">The latitude, degrees.</param>
+        /// <param name="longitude">The longitude, degrees.</param>
         public void AddMapLocation(double latitude, double longitude)
         {
             var (x, y) = Ccs2005.FromGeographic(latitude, longitude);
@@ -70,12 +87,14 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>Adds a project point, with its heights.</summary>
+        /// <param name="p">The project point.</param>
         public void AddSurveyPoint(SurveyPoint p)
         {
             Add(new MeasurePoint(p.Latitude, p.Longitude, p.X, p.Y, p.EllipsoidalHeight, p.H, p.Name));
         }
 
         /// <summary>Horizontal length of each segment in the working plane, for the map labels.</summary>
+        /// <returns>The lengths in metres, in order.</returns>
         public IReadOnlyList<double> SegmentLengths()
         {
             var v = points.Select(Plane).ToList();
@@ -83,6 +102,9 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>With a sign, and no "-0.0" when the value rounds to zero.</summary>
+        /// <param name="value">The value.</param>
+        /// <param name="decimals">The number of decimals.</param>
+        /// <returns>The value as text, e.g. "+1.25".</returns>
         private static string Signed(double value, int decimals)
         {
             var r = Math.Round(value, decimals);
@@ -91,6 +113,8 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>An angle in degrees as gon with 4 decimals.</summary>
+        /// <param name="degrees">The angle in degrees.</param>
+        /// <returns>The angle as text, e.g. "123.4567ᵍ".</returns>
         private static string Gon(double degrees)
         {
             return $"{StakeoutMath.DegreesToGon(degrees).ToString("0.0000", Num)}ᵍ";
@@ -99,14 +123,19 @@ namespace GeoMap.App.ViewModels
         /// <summary>
         /// Clears the points when switching to or from angles, whose three points mean something else.
         /// </summary>
+        /// <param name="oldValue">The mode until now.</param>
+        /// <param name="newValue">The new mode.</param>
         partial void OnModeChanging(MeasureMode oldValue, MeasureMode newValue)
         {
             // Distance and area share their vertices; the three points of an angle mean something else.
             if (oldValue == MeasureMode.Angle || newValue == MeasureMode.Angle)
+            {
                 points.Clear();
+            }
         }
 
         /// <summary>Remembers the mode and updates the result.</summary>
+        /// <param name="value">The new mode.</param>
         partial void OnModeChanged(MeasureMode value)
         {
             Preferences.Default.Set(ModeKey, (int)value);
@@ -188,11 +217,18 @@ namespace GeoMap.App.ViewModels
 
             var antenna = Preferences.Default.Get("record.antennaHeight", 1.8);
             var (x, y) = Ccs2005.FromGeographic(s.Latitude!.Value, s.Longitude!.Value);
-            Add(new MeasurePoint(s.Latitude.Value, s.Longitude.Value, x, y,
-                s.EllipsoidalHeight - antenna, s.AltitudeMsl - antenna, "позиция"));
+            Add(new MeasurePoint(
+                s.Latitude.Value,
+                s.Longitude.Value,
+                x,
+                y,
+                s.EllipsoidalHeight - antenna,
+                s.AltitudeMsl - antenna,
+                "позиция"));
         }
 
         /// <summary>Adds a point; a fourth point in angle mode starts a new angle.</summary>
+        /// <param name="p">The point.</param>
         private void Add(MeasurePoint p)
         {
             if (!IsActive)
@@ -210,10 +246,12 @@ namespace GeoMap.App.ViewModels
         }
 
         /// <summary>The vertex in the working plane (local when calibrated) with a height in one model.</summary>
+        /// <param name="p">The point.</param>
+        /// <returns>The vertex.</returns>
         private MeasureVertex Plane(MeasurePoint p)
         {
             var (x, y) = calibration.ToLocal(p.GridX, p.GridY) ?? (p.GridX, p.GridY);
-            var h = p.EllipsoidalHeight is { } eh && calibration.ToLocalHeight(p.GridX, p.GridY, eh) is { } lh ? lh : p.MslHeight;
+            var h = p.EllipsoidalHeight is double eh && calibration.ToLocalHeight(p.GridX, p.GridY, eh) is double lh ? lh : p.MslHeight;
             return new MeasureVertex(x, y, h);
         }
 
@@ -223,12 +261,13 @@ namespace GeoMap.App.ViewModels
             CanUndo = points.Count > 0;
             var v = points.Select(Plane).ToList();
             var n = v.Count;
-            var suffix = Local ? " (лок.)" : "";
-            ResultText = DetailText = "";
+            var suffix = Local ? " (лок.)" : string.Empty;
+            ResultText = DetailText = string.Empty;
 
             switch (Mode)
             {
                 case MeasureMode.Distance:
+                {
                     HintText = n == 0
                         ? "Докоснете картата или точка. Точките от проекта се прилепват."
                         : "Добавете още върхове. Сумата е хоризонтална.";
@@ -245,17 +284,19 @@ namespace GeoMap.App.ViewModels
                         }
 
                         parts.Add($"α {Gon(seg.AzimuthDegrees)}");
-                        if (seg.DeltaH is { } dh)
+                        if (seg.DeltaH is double dh)
                         {
-                            parts.Add($"ΔH {Signed(dh, 3)} m · наклон {Signed(seg.GradePercent!.Value, 1)} %\nнаклонено {seg.SlopeDistance!.Value.ToString("0.000", Num)} m");
+                            parts.Add($"ΔH {Signed(dh, 3)} m · наклон {Signed(seg.GradePercent!.Value, 1)} %{Environment.NewLine}наклонено {seg.SlopeDistance!.Value.ToString("0.000", Num)} m");
                         }
 
                         DetailText = string.Join(" · ", parts);
                     }
 
                     break;
+                }
 
                 case MeasureMode.Area:
+                {
                     HintText = n < 3 ? $"Нужни са поне 3 върха ({n} от 3)." : "Добавете още върхове или изчистете.";
                     if (n >= 3)
                     {
@@ -264,7 +305,7 @@ namespace GeoMap.App.ViewModels
                         var plane = v.Select(p => (p.X, p.Y)).ToList();
                         if (FeatureGeometry.IsSelfIntersecting(plane))
                         {
-                            DetailText += "\nСтраните се пресичат: площта не е вярна.";
+                            DetailText += $"{Environment.NewLine}Страните се пресичат: площта не е вярна.";
                         }
                     }
                     else if (n == 2)
@@ -273,8 +314,10 @@ namespace GeoMap.App.ViewModels
                     }
 
                     break;
+                }
 
                 case MeasureMode.Angle:
+                {
                     HintText = n switch
                     {
                         0 => "1/3: докоснете началото на първото рамо (задна точка).",
@@ -282,11 +325,11 @@ namespace GeoMap.App.ViewModels
                         2 => "3/3: докоснете края на второто рамо (предна точка).",
                         _ => "Ъгълът е по часовника от първото към второто рамо. Ново докосване започва нов ъгъл.",
                     };
-                    if (n == 3 && MeasureMath.Angle(v[0], v[1], v[2]) is { } a)
+                    if (n == 3 && MeasureMath.Angle(v[0], v[1], v[2]) is MeasureAngle a)
                     {
                         ResultText = $"β {Gon(a.Clockwise)}";
                         var arms = $"рамена {MeasureMath.Segment(v[1], v[0]).Distance.ToString("0.000", Num)} / {MeasureMath.Segment(v[1], v[2]).Distance.ToString("0.000", Num)} m";
-                        DetailText = $"{MeasureMath.ToDms(a.Clockwise)} · вътрешен {Gon(a.Interior)} ({MeasureMath.ToDms(a.Interior)})\n{arms}";
+                        DetailText = $"{MeasureMath.ToDms(a.Clockwise)} · вътрешен {Gon(a.Interior)} ({MeasureMath.ToDms(a.Interior)}){Environment.NewLine}{arms}";
                     }
                     else if (n == 3)
                     {
@@ -294,6 +337,7 @@ namespace GeoMap.App.ViewModels
                     }
 
                     break;
+                }
             }
 
             Changed?.Invoke(this, EventArgs.Empty);

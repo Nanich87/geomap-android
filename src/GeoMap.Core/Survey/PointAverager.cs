@@ -1,44 +1,10 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using GeoMap.Core.Coordinates;
-using GeoMap.Core.Gnss;
-
 namespace GeoMap.Core.Survey
 {
-    /// <summary>Which epochs a measurement accepts.</summary>
-    public enum MinimumFix
-    {
-        Any,
-        Dgps,
-        RtkFloat,
-        RtkFixed,
-    }
-
-    /// <summary>What happened to one epoch offered to the averager.</summary>
-    public enum EpochResult
-    {
-        Accepted,
-        RejectedNoPosition,
-        RejectedFix,
-        RejectedAccuracy,
-    }
-
-    /// <summary>How a point is recorded: number of epochs and the quality an epoch needs.</summary>
-    public sealed record RecordingOptions
-    {
-        /// <summary>Accepted epochs to average. 1 records a single epoch.</summary>
-        public int Epochs { get; init; } = 5;
-
-        /// <summary>The worst fix an epoch may have.</summary>
-        public MinimumFix MinimumFix { get; init; } = MinimumFix.RtkFixed;
-
-        /// <summary>Reject epochs with a larger GST horizontal accuracy (metres). Null: no limit.</summary>
-        public double? MaxHorizontalAccuracy { get; init; }
-
-        /// <summary>Antenna height above the mark, metres (to the antenna reference point / phase centre).</summary>
-        public double AntennaHeight { get; init; }
-    }
+    using System;
+    using System.Collections.Generic;
+    using System.Linq;
+    using GeoMap.Core.Coordinates;
+    using GeoMap.Core.Gnss;
 
     /// <summary>
     /// Collects epochs for one point and averages them. Feed it every epoch; it accepts or rejects each one.
@@ -51,6 +17,7 @@ namespace GeoMap.Core.Survey
         private FixQuality worst = FixQuality.RtkFixed;
 
         /// <summary>Starts averaging with these options.</summary>
+        /// <param name="options">Which epochs to accept and how many to collect.</param>
         public PointAverager(RecordingOptions options)
         {
             if (options.Epochs < 1)
@@ -81,6 +48,8 @@ namespace GeoMap.Core.Survey
                    HeightSamples() is { Count: >= 2 } h ? StdDev(h) : null);
 
         /// <summary>Offers one epoch; it is kept when it meets the options.</summary>
+        /// <param name="s">The epoch.</param>
+        /// <returns>Whether the epoch was accepted, and why not.</returns>
         public EpochResult Add(GnssSnapshot s)
         {
             if (IsComplete)
@@ -106,6 +75,11 @@ namespace GeoMap.Core.Survey
         }
 
         /// <summary>The averaged point. Needs at least one accepted epoch.</summary>
+        /// <param name="name">The point's name.</param>
+        /// <param name="code">The point's code, if any.</param>
+        /// <param name="description">The point's description, if any.</param>
+        /// <param name="receiver">The receiver's name, if known.</param>
+        /// <returns>The point with the averaged coordinates and their spread.</returns>
         public SurveyPoint Build(string name, string? code = null, string? description = null, string? receiver = null)
         {
             if (samples.Count == 0)
@@ -134,7 +108,7 @@ namespace GeoMap.Core.Survey
                 EllipsoidalHeight = ell.Count > 0 ? ell.Average() - options.AntennaHeight : null,
                 AntennaHeight = options.AntennaHeight,
                 Quality = worst,
-                Satellites = AverageOrNull(samples.Select(p => (double?)p.Snapshot.SatellitesUsed)) is { } sats ? (int)Math.Round(sats) : null,
+                Satellites = AverageOrNull(samples.Select(p => (double?)p.Snapshot.SatellitesUsed)) is double sats ? (int)Math.Round(sats) : null,
                 Hdop = AverageOrNull(samples.Select(p => p.Snapshot.Hdop)),
                 Pdop = AverageOrNull(samples.Select(p => p.Snapshot.Pdop)),
                 HorizontalAccuracy = AverageOrNull(samples.Select(p => p.Snapshot.HorizontalAccuracy)),
@@ -150,6 +124,8 @@ namespace GeoMap.Core.Survey
         }
 
         /// <summary>Higher is better.</summary>
+        /// <param name="q">The fix quality.</param>
+        /// <returns>The quality's rank, for comparing with the minimum.</returns>
         private static int Rank(FixQuality q)
         {
             return q switch
@@ -163,6 +139,8 @@ namespace GeoMap.Core.Survey
         }
 
         /// <summary>The mean of the non-null values; null when there are none.</summary>
+        /// <param name="values">The values, some of them null.</param>
+        /// <returns>The mean, or null.</returns>
         private static double? AverageOrNull(IEnumerable<double?> values)
         {
             var list = values.Where(v => v is not null).Select(v => v!.Value).ToList();
@@ -170,6 +148,8 @@ namespace GeoMap.Core.Survey
         }
 
         /// <summary>Sample standard deviation (n − 1).</summary>
+        /// <param name="values">The values; at least two.</param>
+        /// <returns>The standard deviation.</returns>
         private static double StdDev(IEnumerable<double> values)
         {
             var list = values as IList<double> ?? values.ToList();
@@ -179,6 +159,8 @@ namespace GeoMap.Core.Survey
         }
 
         /// <summary>Whether an epoch meets the options, and why not.</summary>
+        /// <param name="s">The epoch.</param>
+        /// <returns>Accepted, or the reason for rejecting it.</returns>
         private EpochResult Check(GnssSnapshot s)
         {
             if (!s.HasPosition)
@@ -199,7 +181,7 @@ namespace GeoMap.Core.Survey
                 return EpochResult.RejectedFix;
             }
 
-            if (options.MaxHorizontalAccuracy is { } max && s.HorizontalAccuracy is { } acc && acc > max)
+            if (options.MaxHorizontalAccuracy is double max && s.HorizontalAccuracy is double acc && acc > max)
             {
                 return EpochResult.RejectedAccuracy;
             }
@@ -208,12 +190,16 @@ namespace GeoMap.Core.Survey
         }
 
         /// <summary>The heights of the accepted epochs that have one.</summary>
+        /// <returns>The heights, metres.</returns>
         private List<double> HeightSamples()
         {
             return samples.Where(p => p.Snapshot.AltitudeMsl is not null).Select(p => p.Snapshot.AltitudeMsl!.Value).ToList();
         }
 
         /// <summary>One accepted epoch with its plane coordinates.</summary>
+        /// <param name="Snapshot">The receiver's state at that epoch.</param>
+        /// <param name="X">The CCS2005 X.</param>
+        /// <param name="Y">The CCS2005 Y.</param>
         private sealed record Sample(GnssSnapshot Snapshot, double X, double Y);
     }
 }
