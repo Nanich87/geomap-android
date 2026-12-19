@@ -47,8 +47,12 @@ jobs:
           dotnet build src/GeoMap.App/GeoMap.App.csproj -t:InstallAndroidDependencies
           -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSDKLicenses=true
 
+      # Every warning, style included, fails the build (Directory.Build.props).
       - name: Build
-        run: dotnet build GeoMap.slnx -c Release -p:AndroidSdkDirectory="$ANDROID_HOME"
+        run: dotnet build GeoMap.slnx -c Release -p:AndroidSdkDirectory="$ANDROID_HOME" -p:ContinuousIntegrationBuild=true
+
+      - name: Check the formatting
+        run: dotnet format whitespace GeoMap.slnx --verify-no-changes
 
       - name: Test
         run: dotnet test tests/GeoMap.Core.Tests -c Release --no-build
