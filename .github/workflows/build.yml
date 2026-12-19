@@ -55,7 +55,9 @@ jobs:
         run: dotnet format whitespace GeoMap.slnx --verify-no-changes
 
       - name: Test
-        run: dotnet test tests/GeoMap.Core.Tests -c Release --no-build
+        run: |
+          dotnet test tests/GeoMap.Core.Tests -c Release --no-build
+          dotnet test tests/GeoMap.Presentation.Tests -c Release --no-build
 
       # Signed with the debug key: fine for testing, not for Google Play.
       - name: Publish the APK

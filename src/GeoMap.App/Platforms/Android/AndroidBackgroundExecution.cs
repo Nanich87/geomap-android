@@ -2,7 +2,7 @@ namespace GeoMap.App.Droid
 {
     using System;
     using Android.Content;
-    using GeoMap.App.Services;
+    using GeoMap.Presentation.Services;
     using Microsoft.Maui.ApplicationModel;
 
     /// <summary>

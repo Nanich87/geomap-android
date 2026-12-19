@@ -5,9 +5,9 @@ namespace GeoMap.App.Views
     using System.Linq;
     using System.Threading;
     using System.Threading.Tasks;
-    using GeoMap.App.Services;
-    using GeoMap.App.ViewModels;
     using GeoMap.Core.Survey;
+    using GeoMap.Presentation.Services;
+    using GeoMap.Presentation.ViewModels;
     using Mapsui;
     using Mapsui.Layers;
     using Mapsui.Nts;

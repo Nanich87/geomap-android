@@ -1,6 +1,6 @@
 namespace GeoMap.App.Views
 {
-    using GeoMap.App.ViewModels;
+    using GeoMap.Presentation.ViewModels;
     using Microsoft.Maui.Controls;
 
     /// <summary>The site calibration page.</summary>

@@ -7,8 +7,8 @@ namespace GeoMap.App.Droid
     using Android.Content.PM;
     using Android.OS;
     using AndroidX.Core.App;
-    using GeoMap.App.Services;
     using GeoMap.Core.Gnss;
+    using GeoMap.Presentation.Services;
     using Microsoft.Extensions.DependencyInjection;
     using Microsoft.Maui;
 

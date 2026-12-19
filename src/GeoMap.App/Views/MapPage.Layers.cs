@@ -3,7 +3,7 @@ namespace GeoMap.App.Views
     using System;
     using System.Collections.Generic;
     using System.Linq;
-    using GeoMap.App.Services;
+    using GeoMap.Presentation.Services;
     using Mapsui.Layers;
     using Microsoft.Maui.Controls;
     using MapsuiColor = Mapsui.Styles.Color;

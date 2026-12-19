@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:vm="clr-namespace:GeoMap.App.ViewModels"
-             xmlns:services="clr-namespace:GeoMap.App.Services"
-             xmlns:app="clr-namespace:GeoMap.App"
+             xmlns:vm="clr-namespace:GeoMap.Presentation.ViewModels;assembly=GeoMap.Presentation"
+             xmlns:services="clr-namespace:GeoMap.Presentation.Services;assembly=GeoMap.Presentation"
+             xmlns:app="clr-namespace:GeoMap.Presentation;assembly=GeoMap.Presentation"
              x:Class="GeoMap.App.Views.ReceiverPage"
              x:DataType="vm:ReceiverViewModel"
              Title="GNSS приемник">

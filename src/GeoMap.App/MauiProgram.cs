@@ -4,8 +4,10 @@ namespace GeoMap.App
     using System.IO;
     using System.Threading.Tasks;
     using GeoMap.App.Services;
-    using GeoMap.App.ViewModels;
     using GeoMap.App.Views;
+    using GeoMap.Presentation;
+    using GeoMap.Presentation.Services;
+    using GeoMap.Presentation.ViewModels;
     using Microsoft.Extensions.DependencyInjection;
     using Microsoft.Extensions.Logging;
     using Microsoft.Maui;
@@ -28,6 +30,15 @@ namespace GeoMap.App
                 .UseSkiaSharp() // required by Mapsui
                 .ConfigureFonts(fonts => fonts.AddFont("fa-solid-900.ttf", Icons.Font));
 
+            builder.Services.AddSingleton<IDialogService, MauiDialogService>();
+            builder.Services.AddSingleton<INavigationService, MauiNavigationService>();
+            builder.Services.AddSingleton<IUiThread, MauiUiThread>();
+            builder.Services.AddSingleton<ISettings, MauiSettings>();
+            builder.Services.AddSingleton<ISecretStore, MauiSecretStore>();
+            builder.Services.AddSingleton<IAppEnvironment, MauiAppEnvironment>();
+            builder.Services.AddSingleton<IShareService, MauiShareService>();
+            builder.Services.AddSingleton<IFilePickerService, MauiFilePickerService>();
+            builder.Services.AddSingleton<IHaptics, MauiHaptics>();
             builder.Services.AddSingleton<IBluetoothConnector, Droid.AndroidBluetoothConnector>();
             builder.Services.AddSingleton<IBackgroundExecution, Droid.AndroidBackgroundExecution>();
             builder.Services.AddSingleton<GnssService>();

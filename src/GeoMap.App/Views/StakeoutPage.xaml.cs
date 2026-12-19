@@ -1,7 +1,7 @@
 namespace GeoMap.App.Views
 {
     using System;
-    using GeoMap.App.ViewModels;
+    using GeoMap.Presentation.ViewModels;
     using Microsoft.Maui.Controls;
     using Microsoft.Maui.Devices;
     using Microsoft.Maui.Devices.Sensors;

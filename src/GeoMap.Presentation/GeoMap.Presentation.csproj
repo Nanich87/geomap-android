@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The app's view models and services, without MAUI: the platform is reached through the interfaces in Services. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>GeoMap.Presentation</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BruTile" Version="6.0.0" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <!-- Colours only: a plain .NET library, no MAUI controls. -->
+    <PackageReference Include="Microsoft.Maui.Graphics" Version="10.0.110" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GeoMap.Core\GeoMap.Core.csproj" />
+    <ProjectReference Include="..\GeoMap.Data\GeoMap.Data.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="GeoMap.Presentation.Tests" />
+  </ItemGroup>
+
+</Project>

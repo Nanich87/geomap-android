@@ -3,8 +3,8 @@ namespace GeoMap.App.Views
     using System;
     using System.Collections.Generic;
     using System.Linq;
-    using GeoMap.App.ViewModels;
     using GeoMap.Core.Gnss;
+    using GeoMap.Presentation.ViewModels;
     using Mapsui;
     using Mapsui.Layers;
     using Mapsui.Projections;

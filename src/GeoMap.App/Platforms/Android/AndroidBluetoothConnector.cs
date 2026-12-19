@@ -9,8 +9,8 @@ namespace GeoMap.App.Droid
     using Android;
     using Android.Bluetooth;
     using Android.Content;
-    using GeoMap.App.Services;
     using GeoMap.Core.Gnss;
+    using GeoMap.Presentation.Services;
     using Java.Util;
     using Microsoft.Maui.ApplicationModel;
 

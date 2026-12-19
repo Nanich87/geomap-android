@@ -28,13 +28,13 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.0" />
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Mapsui.Maui" Version="5.0.0" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\GeoMap.Core\GeoMap.Core.csproj" />
     <ProjectReference Include="..\GeoMap.Data\GeoMap.Data.csproj" />
+    <ProjectReference Include="..\GeoMap.Presentation\GeoMap.Presentation.csproj" />
   </ItemGroup>
 
 </Project>

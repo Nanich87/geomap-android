@@ -3,9 +3,9 @@ namespace GeoMap.App.Views
     using System;
     using System.Collections.Generic;
     using System.Threading;
-    using GeoMap.App.Services;
-    using GeoMap.App.ViewModels;
     using GeoMap.Core.Survey;
+    using GeoMap.Presentation.Services;
+    using GeoMap.Presentation.ViewModels;
     using Mapsui;
     using Mapsui.Layers;
     using Mapsui.Projections;

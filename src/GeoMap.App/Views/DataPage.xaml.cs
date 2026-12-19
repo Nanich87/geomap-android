@@ -1,6 +1,6 @@
 namespace GeoMap.App.Views
 {
-    using GeoMap.App.ViewModels;
+    using GeoMap.Presentation.ViewModels;
     using Microsoft.Maui.Controls;
 
     /// <summary>The page with the project's points, lines and polygons.</summary>
