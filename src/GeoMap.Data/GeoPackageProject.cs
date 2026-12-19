@@ -1,147 +1,168 @@
+using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.Linq;
 using GeoMap.Core.Calibration;
 using GeoMap.Core.Gnss;
 using GeoMap.Core.Survey;
 using Microsoft.Data.Sqlite;
 
-namespace GeoMap.Data;
-
-/// <summary>
-/// A survey project stored as one GeoPackage file (OGC GeoPackage 1.4). It opens directly in QGIS, ArcGIS and GDAL.
-///
-/// Tables:
-///  - <c>points</c>: feature table, POINT Z in EPSG:7801 (CCS2005). As in any GIS, geometry x is easting (CCS2005 Y)
-///    and y is northing (CCS2005 X). The attribute columns <c>x</c> and <c>y</c> keep the geodetic naming.
-///  - <c>geomap_settings</c>: key/value project settings (attributes table).
-///  - <c>geomap_control_points</c>: site calibration control points (attributes table).
-///
-/// Every call opens and closes its own connection, so the object is cheap and safe to share.
-/// </summary>
-public sealed class GeoPackageProject
+namespace GeoMap.Data
 {
-    public const int SrsCcs2005 = 7801;
-    public const string PointsTable = "points";
-    public const string SettingsTable = "geomap_settings";
-    public const string ControlPointsTable = "geomap_control_points";
-    public const string LinesTable = "lines";
-    public const string PolygonsTable = "polygons";
-
-    private const int ApplicationId = 0x47504B47; // "GPKG"
-    private const int UserVersion = 10400;        // 1.4.0
-
-    private const string Ccs2005Wkt =
-        "PROJCS[\"BGS2005 / CCS2005\",GEOGCS[\"BGS2005\",DATUM[\"Bulgaria_Geodetic_System_2005\",SPHEROID[\"GRS 1980\",6378137,298.257222101,AUTHORITY[\"EPSG\",\"7019\"]],AUTHORITY[\"EPSG\",\"1167\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"7798\"]],PROJECTION[\"Lambert_Conformal_Conic_2SP\"],PARAMETER[\"latitude_of_origin\",42.6678756833333],PARAMETER[\"central_meridian\",25.5],PARAMETER[\"standard_parallel_1\",42],PARAMETER[\"standard_parallel_2\",43.3333333333333],PARAMETER[\"false_easting\",500000],PARAMETER[\"false_northing\",4725824.3591],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AUTHORITY[\"EPSG\",\"7801\"]]";
-
-    private const string Wgs84Wkt =
-        "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]]";
-
-    private readonly string _connectionString;
-
-    private GeoPackageProject(string path)
+    /// <summary>
+    /// A survey project stored as one GeoPackage file (OGC GeoPackage 1.4). It opens directly in QGIS, ArcGIS and GDAL.
+    ///
+    /// Tables:
+    ///  - <c>points</c>: feature table, POINT Z in EPSG:7801 (CCS2005). As in any GIS, geometry x is easting (CCS2005 Y)
+    ///    and y is northing (CCS2005 X). The attribute columns <c>x</c> and <c>y</c> keep the geodetic naming.
+    ///  - <c>geomap_settings</c>: key/value project settings (attributes table).
+    ///  - <c>geomap_control_points</c>: site calibration control points (attributes table).
+    ///
+    /// Every call opens and closes its own connection, so the object is cheap and safe to share.
+    /// </summary>
+    public sealed class GeoPackageProject
     {
-        FilePath = path;
-        _connectionString = new SqliteConnectionStringBuilder
+        public const int SrsCcs2005 = 7801;
+        public const string PointsTable = "points";
+        public const string SettingsTable = "geomap_settings";
+        public const string ControlPointsTable = "geomap_control_points";
+        public const string LinesTable = "lines";
+        public const string PolygonsTable = "polygons";
+
+        private const int ApplicationId = 0x47504B47; // "GPKG"
+        private const int UserVersion = 10400;        // 1.4.0
+
+        private const string Ccs2005Wkt =
+            "PROJCS[\"BGS2005 / CCS2005\",GEOGCS[\"BGS2005\",DATUM[\"Bulgaria_Geodetic_System_2005\",SPHEROID[\"GRS 1980\",6378137,298.257222101,AUTHORITY[\"EPSG\",\"7019\"]],AUTHORITY[\"EPSG\",\"1167\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"7798\"]],PROJECTION[\"Lambert_Conformal_Conic_2SP\"],PARAMETER[\"latitude_of_origin\",42.6678756833333],PARAMETER[\"central_meridian\",25.5],PARAMETER[\"standard_parallel_1\",42],PARAMETER[\"standard_parallel_2\",43.3333333333333],PARAMETER[\"false_easting\",500000],PARAMETER[\"false_northing\",4725824.3591],UNIT[\"metre\",1,AUTHORITY[\"EPSG\",\"9001\"]],AUTHORITY[\"EPSG\",\"7801\"]]";
+
+        private const string Wgs84Wkt =
+            "GEOGCS[\"WGS 84\",DATUM[\"WGS_1984\",SPHEROID[\"WGS 84\",6378137,298.257223563,AUTHORITY[\"EPSG\",\"7030\"]],AUTHORITY[\"EPSG\",\"6326\"]],PRIMEM[\"Greenwich\",0,AUTHORITY[\"EPSG\",\"8901\"]],UNIT[\"degree\",0.0174532925199433,AUTHORITY[\"EPSG\",\"9122\"]],AUTHORITY[\"EPSG\",\"4326\"]]";
+
+        private readonly string connectionString;
+
+        /// <summary>Wraps an existing file; use <see cref="Create"/> or <see cref="Open"/>.</summary>
+        private GeoPackageProject(string path)
         {
-            DataSource = path,
-            Mode = SqliteOpenMode.ReadWrite,
-            Pooling = false, // the file must be closed when shared or deleted
-        }.ToString();
-    }
-
-    public string FilePath { get; }
-
-    /// <summary>Creates a new project file. Fails if the file exists.</summary>
-    public static GeoPackageProject Create(string path, string name)
-    {
-        if (File.Exists(path))
-            throw new IOException($"File already exists: {path}");
-
-        var create = new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadWriteCreate, Pooling = false }.ToString();
-        using (var c = new SqliteConnection(create))
-        {
-            c.Open();
-            using var tx = c.BeginTransaction();
-            Exec(c, $"PRAGMA application_id = {ApplicationId}");
-            Exec(c, $"PRAGMA user_version = {UserVersion}");
-            CreateSchema(c);
-            tx.Commit();
+            FilePath = path;
+            connectionString = new SqliteConnectionStringBuilder
+            {
+                DataSource = path,
+                Mode = SqliteOpenMode.ReadWrite,
+                Pooling = false, // the file must be closed when shared or deleted
+            }.ToString();
         }
 
-        var project = new GeoPackageProject(path);
-        project.SetSetting("name", name);
-        project.SetSetting("created", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
-        project.SetSetting("crs", $"EPSG:{SrsCcs2005}");
-        return project;
-    }
+        /// <summary>The project's .gpkg file.</summary>
+        public string FilePath { get; }
 
-    /// <summary>Opens an existing project and checks that it is a GeoMap GeoPackage.</summary>
-    public static GeoPackageProject Open(string path)
-    {
-        if (!File.Exists(path))
-            throw new FileNotFoundException("Project not found.", path);
+        /// <summary>The project name, from the settings or the file name.</summary>
+        public string Name => GetSetting("name") ?? Path.GetFileNameWithoutExtension(FilePath);
 
-        var project = new GeoPackageProject(path);
-        using var c = project.Connect();
-        var appId = Convert.ToInt32(Scalar(c, "PRAGMA application_id"), CultureInfo.InvariantCulture);
-        if (appId != ApplicationId)
-            throw new InvalidDataException("Not a GeoPackage file.");
-        if (Convert.ToInt64(Scalar(c, $"SELECT count(*) FROM sqlite_master WHERE type='table' AND name='{PointsTable}'"), CultureInfo.InvariantCulture) == 0)
-            throw new InvalidDataException("Not a GeoMap project (no points table).");
-        Migrate(c);
-        return project;
-    }
+        /// <summary>Creates a new project file. Fails if the file exists.</summary>
+        public static GeoPackageProject Create(string path, string name)
+        {
+            if (File.Exists(path))
+            {
+                throw new IOException($"File already exists: {path}");
+            }
 
-    public string Name => GetSetting("name") ?? Path.GetFileNameWithoutExtension(FilePath);
+            var create = new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadWriteCreate, Pooling = false }.ToString();
+            using (var c = new SqliteConnection(create))
+            {
+                c.Open();
+                using var tx = c.BeginTransaction();
+                Exec(c, $"PRAGMA application_id = {ApplicationId}");
+                Exec(c, $"PRAGMA user_version = {UserVersion}");
+                CreateSchema(c);
+                tx.Commit();
+            }
 
-    public string? GetSetting(string key)
-    {
-        using var c = Connect();
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = $"SELECT value FROM {SettingsTable} WHERE key = $k";
-        cmd.Parameters.AddWithValue("$k", key);
-        return cmd.ExecuteScalar() as string;
-    }
+            var project = new GeoPackageProject(path);
+            project.SetSetting("name", name);
+            project.SetSetting("created", DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture));
+            project.SetSetting("crs", $"EPSG:{SrsCcs2005}");
+            return project;
+        }
 
-    public void SetSetting(string key, string? value)
-    {
-        using var c = Connect();
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = $"INSERT INTO {SettingsTable}(key, value) VALUES($k, $v) ON CONFLICT(key) DO UPDATE SET value = excluded.value";
-        cmd.Parameters.AddWithValue("$k", key);
-        cmd.Parameters.AddWithValue("$v", (object?)value ?? DBNull.Value);
-        cmd.ExecuteNonQuery();
-    }
+        /// <summary>Opens an existing project and checks that it is a GeoMap GeoPackage.</summary>
+        public static GeoPackageProject Open(string path)
+        {
+            if (!File.Exists(path))
+            {
+                throw new FileNotFoundException("Project not found.", path);
+            }
 
-    public int CountPoints()
-    {
-        using var c = Connect();
-        return Convert.ToInt32(Scalar(c, $"SELECT count(*) FROM {PointsTable}"), CultureInfo.InvariantCulture);
-    }
+            var project = new GeoPackageProject(path);
+            using var c = project.Connect();
+            var appId = Convert.ToInt32(Scalar(c, "PRAGMA application_id"), CultureInfo.InvariantCulture);
+            if (appId != ApplicationId)
+            {
+                throw new InvalidDataException("Not a GeoPackage file.");
+            }
 
-    public bool PointNameExists(string name)
-    {
-        using var c = Connect();
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = $"SELECT count(*) FROM {PointsTable} WHERE name = $n";
-        cmd.Parameters.AddWithValue("$n", name);
-        return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
-    }
+            if (Convert.ToInt64(Scalar(c, $"SELECT count(*) FROM sqlite_master WHERE type='table' AND name='{PointsTable}'"), CultureInfo.InvariantCulture) == 0)
+            {
+                throw new InvalidDataException("Not a GeoMap project (no points table).");
+            }
 
-    /// <summary>Name of the most recently added point, for automatic numbering.</summary>
-    public string? LastPointName()
-    {
-        using var c = Connect();
-        return Scalar(c, $"SELECT name FROM {PointsTable} ORDER BY fid DESC LIMIT 1") as string;
-    }
+            Migrate(c);
+            return project;
+        }
 
-    /// <summary>Adds a point and returns it with its id.</summary>
-    public SurveyPoint AddPoint(SurveyPoint p)
-    {
-        using var c = Connect();
-        using var tx = c.BeginTransaction();
-        using var cmd = c.CreateCommand();
-        cmd.Transaction = tx;
-        cmd.CommandText = $"""
+        /// <summary>A project setting; null when not set.</summary>
+        public string? GetSetting(string key)
+        {
+            using var c = Connect();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = $"SELECT value FROM {SettingsTable} WHERE key = $k";
+            cmd.Parameters.AddWithValue("$k", key);
+            return cmd.ExecuteScalar() as string;
+        }
+
+        /// <summary>Sets a project setting; null removes it.</summary>
+        public void SetSetting(string key, string? value)
+        {
+            using var c = Connect();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = $"INSERT INTO {SettingsTable}(key, value) VALUES($k, $v) ON CONFLICT(key) DO UPDATE SET value = excluded.value";
+            cmd.Parameters.AddWithValue("$k", key);
+            cmd.Parameters.AddWithValue("$v", (object?)value ?? DBNull.Value);
+            cmd.ExecuteNonQuery();
+        }
+
+        /// <summary>The number of recorded points.</summary>
+        public int CountPoints()
+        {
+            using var c = Connect();
+            return Convert.ToInt32(Scalar(c, $"SELECT count(*) FROM {PointsTable}"), CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Whether a point with this name exists (names are unique in a project).</summary>
+        public bool PointNameExists(string name)
+        {
+            using var c = Connect();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = $"SELECT count(*) FROM {PointsTable} WHERE name = $n";
+            cmd.Parameters.AddWithValue("$n", name);
+            return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) > 0;
+        }
+
+        /// <summary>Name of the most recently added point, for automatic numbering.</summary>
+        public string? LastPointName()
+        {
+            using var c = Connect();
+            return Scalar(c, $"SELECT name FROM {PointsTable} ORDER BY fid DESC LIMIT 1") as string;
+        }
+
+        /// <summary>Adds a point and returns it with its id.</summary>
+        public SurveyPoint AddPoint(SurveyPoint p)
+        {
+            using var c = Connect();
+            using var tx = c.BeginTransaction();
+            using var cmd = c.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = $"""
             INSERT INTO {PointsTable} (
                 geom, name, code, description, x, y, h, lat, lon, ell_h, antenna_height,
                 fix_quality, fix, satellites, hdop, pdop, h_acc, v_acc, sd_x, sd_y, sd_h,
@@ -152,353 +173,378 @@ public sealed class GeoPackageProject
                 $epochs, $started, $ended, $receiver);
             SELECT last_insert_rowid();
             """;
-        cmd.Parameters.AddWithValue("$geom", GeoPackageGeometry.Point(SrsCcs2005, p.Y, p.X, p.H));
-        cmd.Parameters.AddWithValue("$name", p.Name);
-        Add(cmd, "$code", p.Code);
-        Add(cmd, "$description", p.Description);
-        cmd.Parameters.AddWithValue("$x", p.X);
-        cmd.Parameters.AddWithValue("$y", p.Y);
-        Add(cmd, "$h", p.H);
-        cmd.Parameters.AddWithValue("$lat", p.Latitude);
-        cmd.Parameters.AddWithValue("$lon", p.Longitude);
-        Add(cmd, "$ell_h", p.EllipsoidalHeight);
-        cmd.Parameters.AddWithValue("$antenna_height", p.AntennaHeight);
-        cmd.Parameters.AddWithValue("$fix_quality", (int)p.Quality);
-        cmd.Parameters.AddWithValue("$fix", p.Quality.ToString());
-        Add(cmd, "$satellites", p.Satellites);
-        Add(cmd, "$hdop", p.Hdop);
-        Add(cmd, "$pdop", p.Pdop);
-        Add(cmd, "$h_acc", p.HorizontalAccuracy);
-        Add(cmd, "$v_acc", p.VerticalAccuracy);
-        Add(cmd, "$sd_x", p.StdDevX);
-        Add(cmd, "$sd_y", p.StdDevY);
-        Add(cmd, "$sd_h", p.StdDevH);
-        cmd.Parameters.AddWithValue("$epochs", p.Epochs);
-        cmd.Parameters.AddWithValue("$started", FormatTime(p.StartedAt));
-        cmd.Parameters.AddWithValue("$ended", FormatTime(p.EndedAt));
-        Add(cmd, "$receiver", p.Receiver);
+            cmd.Parameters.AddWithValue("$geom", GeoPackageGeometry.Point(SrsCcs2005, p.Y, p.X, p.H));
+            cmd.Parameters.AddWithValue("$name", p.Name);
+            Add(cmd, "$code", p.Code);
+            Add(cmd, "$description", p.Description);
+            cmd.Parameters.AddWithValue("$x", p.X);
+            cmd.Parameters.AddWithValue("$y", p.Y);
+            Add(cmd, "$h", p.H);
+            cmd.Parameters.AddWithValue("$lat", p.Latitude);
+            cmd.Parameters.AddWithValue("$lon", p.Longitude);
+            Add(cmd, "$ell_h", p.EllipsoidalHeight);
+            cmd.Parameters.AddWithValue("$antenna_height", p.AntennaHeight);
+            cmd.Parameters.AddWithValue("$fix_quality", (int)p.Quality);
+            cmd.Parameters.AddWithValue("$fix", p.Quality.ToString());
+            Add(cmd, "$satellites", p.Satellites);
+            Add(cmd, "$hdop", p.Hdop);
+            Add(cmd, "$pdop", p.Pdop);
+            Add(cmd, "$h_acc", p.HorizontalAccuracy);
+            Add(cmd, "$v_acc", p.VerticalAccuracy);
+            Add(cmd, "$sd_x", p.StdDevX);
+            Add(cmd, "$sd_y", p.StdDevY);
+            Add(cmd, "$sd_h", p.StdDevH);
+            cmd.Parameters.AddWithValue("$epochs", p.Epochs);
+            cmd.Parameters.AddWithValue("$started", FormatTime(p.StartedAt));
+            cmd.Parameters.AddWithValue("$ended", FormatTime(p.EndedAt));
+            Add(cmd, "$receiver", p.Receiver);
 
-        var id = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
-        UpdateExtent(c, tx);
-        tx.Commit();
-        return p with { Id = id };
-    }
+            var id = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+            UpdateExtent(c, tx);
+            tx.Commit();
+            return p with { Id = id };
+        }
 
-    /// <summary>Deletes a point. Throws if a line or polygon uses it: delete those first.</summary>
-    public bool DeletePoint(long id)
-    {
-        if (FeaturesUsingPoint(id) is { Count: > 0 } users)
-            throw new InvalidOperationException($"Точката е връх на: {string.Join(", ", users)}. Изтрийте първо тях.");
-        using var c = Connect();
-        using var tx = c.BeginTransaction();
-        using var cmd = c.CreateCommand();
-        cmd.Transaction = tx;
-        cmd.CommandText = $"DELETE FROM {PointsTable} WHERE fid = $id";
-        cmd.Parameters.AddWithValue("$id", id);
-        var deleted = cmd.ExecuteNonQuery() > 0;
-        UpdateExtent(c, tx);
-        tx.Commit();
-        return deleted;
-    }
+        /// <summary>Deletes a point. Throws if a line or polygon uses it: delete those first.</summary>
+        public bool DeletePoint(long id)
+        {
+            if (FeaturesUsingPoint(id) is { Count: > 0 } users)
+            {
+                throw new InvalidOperationException($"Точката е връх на: {string.Join(", ", users)}. Изтрийте първо тях.");
+            }
 
-    public IReadOnlyList<SurveyPoint> GetPoints()
-    {
-        using var c = Connect();
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = $"""
+            using var c = Connect();
+            using var tx = c.BeginTransaction();
+            using var cmd = c.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = $"DELETE FROM {PointsTable} WHERE fid = $id";
+            cmd.Parameters.AddWithValue("$id", id);
+            var deleted = cmd.ExecuteNonQuery() > 0;
+            UpdateExtent(c, tx);
+            tx.Commit();
+            return deleted;
+        }
+
+        /// <summary>All points, in recording order.</summary>
+        public IReadOnlyList<SurveyPoint> GetPoints()
+        {
+            using var c = Connect();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = $"""
             SELECT fid, name, code, description, x, y, h, lat, lon, ell_h, antenna_height,
                    fix_quality, satellites, hdop, pdop, h_acc, v_acc, sd_x, sd_y, sd_h,
                    epochs, started_utc, ended_utc, receiver
             FROM {PointsTable} ORDER BY fid
             """;
-        using var r = cmd.ExecuteReader();
-        var list = new List<SurveyPoint>();
-        while (r.Read())
-        {
-            list.Add(new SurveyPoint
+            using var r = cmd.ExecuteReader();
+            var list = new List<SurveyPoint>();
+            while (r.Read())
             {
-                Id = r.GetInt64(0),
-                Name = r.GetString(1),
-                Code = r.IsDBNull(2) ? null : r.GetString(2),
-                Description = r.IsDBNull(3) ? null : r.GetString(3),
-                X = r.GetDouble(4),
-                Y = r.GetDouble(5),
-                H = NullableDouble(r, 6),
-                Latitude = r.GetDouble(7),
-                Longitude = r.GetDouble(8),
-                EllipsoidalHeight = NullableDouble(r, 9),
-                AntennaHeight = r.GetDouble(10),
-                Quality = (FixQuality)r.GetInt32(11),
-                Satellites = r.IsDBNull(12) ? null : r.GetInt32(12),
-                Hdop = NullableDouble(r, 13),
-                Pdop = NullableDouble(r, 14),
-                HorizontalAccuracy = NullableDouble(r, 15),
-                VerticalAccuracy = NullableDouble(r, 16),
-                StdDevX = NullableDouble(r, 17),
-                StdDevY = NullableDouble(r, 18),
-                StdDevH = NullableDouble(r, 19),
-                Epochs = r.GetInt32(20),
-                StartedAt = DateTimeOffset.Parse(r.GetString(21), CultureInfo.InvariantCulture),
-                EndedAt = DateTimeOffset.Parse(r.GetString(22), CultureInfo.InvariantCulture),
-                Receiver = r.IsDBNull(23) ? null : r.GetString(23),
-            });
+                list.Add(new SurveyPoint
+                {
+                    Id = r.GetInt64(0),
+                    Name = r.GetString(1),
+                    Code = r.IsDBNull(2) ? null : r.GetString(2),
+                    Description = r.IsDBNull(3) ? null : r.GetString(3),
+                    X = r.GetDouble(4),
+                    Y = r.GetDouble(5),
+                    H = NullableDouble(r, 6),
+                    Latitude = r.GetDouble(7),
+                    Longitude = r.GetDouble(8),
+                    EllipsoidalHeight = NullableDouble(r, 9),
+                    AntennaHeight = r.GetDouble(10),
+                    Quality = (FixQuality)r.GetInt32(11),
+                    Satellites = r.IsDBNull(12) ? null : r.GetInt32(12),
+                    Hdop = NullableDouble(r, 13),
+                    Pdop = NullableDouble(r, 14),
+                    HorizontalAccuracy = NullableDouble(r, 15),
+                    VerticalAccuracy = NullableDouble(r, 16),
+                    StdDevX = NullableDouble(r, 17),
+                    StdDevY = NullableDouble(r, 18),
+                    StdDevH = NullableDouble(r, 19),
+                    Epochs = r.GetInt32(20),
+                    StartedAt = DateTimeOffset.Parse(r.GetString(21), CultureInfo.InvariantCulture),
+                    EndedAt = DateTimeOffset.Parse(r.GetString(22), CultureInfo.InvariantCulture),
+                    Receiver = r.IsDBNull(23) ? null : r.GetString(23),
+                });
+            }
+
+            return list;
         }
-        return list;
-    }
 
-    // ---- lines and polygons ----
+        /// <summary>
+        /// Adds a line or polygon. <paramref name="vertices"/> are the points named in <see cref="SurveyFeature.PointIds"/>,
+        /// in the same order; the geometry and the plane lengths and area are computed from them in CCS2005.
+        /// </summary>
+        public SurveyFeature AddFeature(SurveyFeature f, IReadOnlyList<SurveyPoint> vertices)
+        {
+            if (!f.IsComplete)
+            {
+                throw new ArgumentException($"Нужни са поне {SurveyFeature.MinimumVertices(f.Kind)} върха.", nameof(f));
+            }
 
-    private static string TableFor(FeatureKind kind) => kind == FeatureKind.Polygon ? PolygonsTable : LinesTable;
+            if (vertices.Count != f.PointIds.Count || vertices.Where((v, i) => v.Id != f.PointIds[i]).Any())
+            {
+                throw new ArgumentException("Върховете не съвпадат с точките на обекта.", nameof(vertices));
+            }
 
-    /// <summary>
-    /// Adds a line or polygon. <paramref name="vertices"/> are the points named in <see cref="SurveyFeature.PointIds"/>,
-    /// in the same order; the geometry and the plane lengths and area are computed from them in CCS2005.
-    /// </summary>
-    public SurveyFeature AddFeature(SurveyFeature f, IReadOnlyList<SurveyPoint> vertices)
-    {
-        if (!f.IsComplete)
-            throw new ArgumentException($"Нужни са поне {SurveyFeature.MinimumVertices(f.Kind)} върха.", nameof(f));
-        if (vertices.Count != f.PointIds.Count || vertices.Where((v, i) => v.Id != f.PointIds[i]).Any())
-            throw new ArgumentException("Върховете не съвпадат с точките на обекта.", nameof(vertices));
+            var polygon = f.Kind == FeatureKind.Polygon;
+            // Geometry x = easting (Y), y = northing (X).
+            var geomVertices = vertices.Select(v => (v.Y, v.X, v.H)).ToList();
+            var plane = vertices.Select(v => (v.X, v.Y)).ToList();
+            var length2d = FeatureGeometry.Length(plane, polygon);
+            var length3d = FeatureGeometry.Length3D(vertices.Select(v => (v.X, v.Y, v.H)).ToList(), polygon);
+            var created = f.CreatedAt == default ? DateTimeOffset.UtcNow : f.CreatedAt;
 
-        var polygon = f.Kind == FeatureKind.Polygon;
-        // Geometry x = easting (Y), y = northing (X).
-        var geomVertices = vertices.Select(v => (v.Y, v.X, v.H)).ToList();
-        var plane = vertices.Select(v => (v.X, v.Y)).ToList();
-        var length2d = FeatureGeometry.Length(plane, polygon);
-        var length3d = FeatureGeometry.Length3D(vertices.Select(v => (v.X, v.Y, v.H)).ToList(), polygon);
-        var created = f.CreatedAt == default ? DateTimeOffset.UtcNow : f.CreatedAt;
-
-        using var c = Connect();
-        using var tx = c.BeginTransaction();
-        using var cmd = c.CreateCommand();
-        cmd.Transaction = tx;
-        var table = TableFor(f.Kind);
-        cmd.CommandText = polygon
-            ? $"""
+            using var c = Connect();
+            using var tx = c.BeginTransaction();
+            using var cmd = c.CreateCommand();
+            cmd.Transaction = tx;
+            var table = TableFor(f.Kind);
+            cmd.CommandText = polygon
+                ? $"""
               INSERT INTO {table} (geom, name, code, description, point_ids, vertices, perimeter, perimeter_3d, area, created_utc)
               VALUES ($geom, $name, $code, $description, $ids, $n, $len, $len3d, $area, $created);
               SELECT last_insert_rowid();
               """
-            : $"""
+                : $"""
               INSERT INTO {table} (geom, name, code, description, point_ids, vertices, length, length_3d, created_utc)
               VALUES ($geom, $name, $code, $description, $ids, $n, $len, $len3d, $created);
               SELECT last_insert_rowid();
               """;
-        cmd.Parameters.AddWithValue("$geom", polygon
-            ? GeoPackageGeometry.Polygon(SrsCcs2005, geomVertices)
-            : GeoPackageGeometry.LineString(SrsCcs2005, geomVertices));
-        cmd.Parameters.AddWithValue("$name", f.Name);
-        Add(cmd, "$code", f.Code);
-        Add(cmd, "$description", f.Description);
-        cmd.Parameters.AddWithValue("$ids", string.Join(",", f.PointIds.Select(i => i.ToString(CultureInfo.InvariantCulture))));
-        cmd.Parameters.AddWithValue("$n", f.PointIds.Count);
-        cmd.Parameters.AddWithValue("$len", length2d);
-        cmd.Parameters.AddWithValue("$len3d", length3d);
-        if (polygon)
-            cmd.Parameters.AddWithValue("$area", FeatureGeometry.Area(plane));
-        cmd.Parameters.AddWithValue("$created", FormatTime(created));
-        var id = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
-        UpdateFeatureExtent(c, tx, table);
-        tx.Commit();
-        return f with { Id = id, CreatedAt = created };
-    }
-
-    public void UpdateFeatureAttributes(FeatureKind kind, long id, string name, string? code, string? description)
-    {
-        using var c = Connect();
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = $"UPDATE {TableFor(kind)} SET name = $name, code = $code, description = $d WHERE fid = $id";
-        cmd.Parameters.AddWithValue("$name", name);
-        Add(cmd, "$code", code);
-        Add(cmd, "$d", description);
-        cmd.Parameters.AddWithValue("$id", id);
-        cmd.ExecuteNonQuery();
-    }
-
-    public bool DeleteFeature(FeatureKind kind, long id)
-    {
-        using var c = Connect();
-        using var tx = c.BeginTransaction();
-        using var cmd = c.CreateCommand();
-        cmd.Transaction = tx;
-        var table = TableFor(kind);
-        cmd.CommandText = $"DELETE FROM {table} WHERE fid = $id";
-        cmd.Parameters.AddWithValue("$id", id);
-        var deleted = cmd.ExecuteNonQuery() > 0;
-        UpdateFeatureExtent(c, tx, table);
-        tx.Commit();
-        return deleted;
-    }
-
-    public IReadOnlyList<SurveyFeature> GetFeatures()
-    {
-        using var c = Connect();
-        var list = new List<SurveyFeature>();
-        foreach (var kind in new[] { FeatureKind.Line, FeatureKind.Polygon })
-        {
-            using var cmd = c.CreateCommand();
-            cmd.CommandText = $"SELECT fid, name, code, description, point_ids, created_utc FROM {TableFor(kind)} ORDER BY fid";
-            using var r = cmd.ExecuteReader();
-            while (r.Read())
+            cmd.Parameters.AddWithValue("$geom", polygon
+                ? GeoPackageGeometry.Polygon(SrsCcs2005, geomVertices)
+                : GeoPackageGeometry.LineString(SrsCcs2005, geomVertices));
+            cmd.Parameters.AddWithValue("$name", f.Name);
+            Add(cmd, "$code", f.Code);
+            Add(cmd, "$description", f.Description);
+            cmd.Parameters.AddWithValue("$ids", string.Join(",", f.PointIds.Select(i => i.ToString(CultureInfo.InvariantCulture))));
+            cmd.Parameters.AddWithValue("$n", f.PointIds.Count);
+            cmd.Parameters.AddWithValue("$len", length2d);
+            cmd.Parameters.AddWithValue("$len3d", length3d);
+            if (polygon)
             {
-                list.Add(new SurveyFeature
-                {
-                    Id = r.GetInt64(0),
-                    Kind = kind,
-                    Name = r.GetString(1),
-                    Code = r.IsDBNull(2) ? null : r.GetString(2),
-                    Description = r.IsDBNull(3) ? null : r.GetString(3),
-                    PointIds = r.GetString(4).Split(',', StringSplitOptions.RemoveEmptyEntries)
-                        .Select(x => long.Parse(x, CultureInfo.InvariantCulture)).ToList(),
-                    CreatedAt = DateTimeOffset.Parse(r.GetString(5), CultureInfo.InvariantCulture),
-                });
+                cmd.Parameters.AddWithValue("$area", FeatureGeometry.Area(plane));
             }
-        }
-        return list;
-    }
 
-    /// <summary>Names of the lines and polygons that use a point as a vertex.</summary>
-    public IReadOnlyList<string> FeaturesUsingPoint(long pointId)
-    {
-        using var c = Connect();
-        var names = new List<string>();
-        foreach (var table in new[] { LinesTable, PolygonsTable })
+            cmd.Parameters.AddWithValue("$created", FormatTime(created));
+            var id = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+            UpdateFeatureExtent(c, tx, table);
+            tx.Commit();
+            return f with { Id = id, CreatedAt = created };
+        }
+
+        /// <summary>Changes a line's or polygon's name, code and description.</summary>
+        public void UpdateFeatureAttributes(FeatureKind kind, long id, string name, string? code, string? description)
         {
+            using var c = Connect();
             using var cmd = c.CreateCommand();
-            cmd.CommandText = $"SELECT name FROM {table} WHERE ',' || point_ids || ',' LIKE $pattern ORDER BY fid";
-            cmd.Parameters.AddWithValue("$pattern", $"%,{pointId.ToString(CultureInfo.InvariantCulture)},%");
-            using var r = cmd.ExecuteReader();
-            while (r.Read())
-                names.Add(r.GetString(0));
+            cmd.CommandText = $"UPDATE {TableFor(kind)} SET name = $name, code = $code, description = $d WHERE fid = $id";
+            cmd.Parameters.AddWithValue("$name", name);
+            Add(cmd, "$code", code);
+            Add(cmd, "$d", description);
+            cmd.Parameters.AddWithValue("$id", id);
+            cmd.ExecuteNonQuery();
         }
-        return names;
-    }
 
-    /// <summary>Name of the most recent line or polygon, for naming the next one.</summary>
-    public string? LastFeatureName(FeatureKind kind)
-    {
-        using var c = Connect();
-        return Scalar(c, $"SELECT name FROM {TableFor(kind)} ORDER BY fid DESC LIMIT 1") as string;
-    }
-
-    private static void UpdateFeatureExtent(SqliteConnection c, SqliteTransaction tx, string table)
-    {
-        double minX = double.MaxValue, maxX = double.MinValue, minY = double.MaxValue, maxY = double.MinValue;
-        var any = false;
-        using (var cmd = c.CreateCommand())
+        /// <summary>Deletes a line or polygon and its vertex list; false when it does not exist.</summary>
+        public bool DeleteFeature(FeatureKind kind, long id)
         {
+            using var c = Connect();
+            using var tx = c.BeginTransaction();
+            using var cmd = c.CreateCommand();
             cmd.Transaction = tx;
-            cmd.CommandText = $"SELECT geom FROM {table}";
-            using var r = cmd.ExecuteReader();
-            while (r.Read())
+            var table = TableFor(kind);
+            cmd.CommandText = $"DELETE FROM {table} WHERE fid = $id";
+            cmd.Parameters.AddWithValue("$id", id);
+            var deleted = cmd.ExecuteNonQuery() > 0;
+            UpdateFeatureExtent(c, tx, table);
+            tx.Commit();
+            return deleted;
+        }
+
+        /// <summary>All lines and polygons with their vertex ids.</summary>
+        public IReadOnlyList<SurveyFeature> GetFeatures()
+        {
+            using var c = Connect();
+            var list = new List<SurveyFeature>();
+            foreach (var kind in new[] { FeatureKind.Line, FeatureKind.Polygon })
             {
-                foreach (var (x, y, _) in GeoPackageGeometry.ReadVertices((byte[])r[0]))
+                using var cmd = c.CreateCommand();
+                cmd.CommandText = $"SELECT fid, name, code, description, point_ids, created_utc FROM {TableFor(kind)} ORDER BY fid";
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
                 {
-                    minX = Math.Min(minX, x);
-                    maxX = Math.Max(maxX, x);
-                    minY = Math.Min(minY, y);
-                    maxY = Math.Max(maxY, y);
-                    any = true;
+                    list.Add(new SurveyFeature
+                    {
+                        Id = r.GetInt64(0),
+                        Kind = kind,
+                        Name = r.GetString(1),
+                        Code = r.IsDBNull(2) ? null : r.GetString(2),
+                        Description = r.IsDBNull(3) ? null : r.GetString(3),
+                        PointIds = r.GetString(4).Split(',', StringSplitOptions.RemoveEmptyEntries)
+                            .Select(x => long.Parse(x, CultureInfo.InvariantCulture)).ToList(),
+                        CreatedAt = DateTimeOffset.Parse(r.GetString(5), CultureInfo.InvariantCulture),
+                    });
                 }
             }
+
+            return list;
         }
-        using var up = c.CreateCommand();
-        up.Transaction = tx;
-        up.CommandText = """
-            UPDATE gpkg_contents SET min_x = $a, max_x = $b, min_y = $c, max_y = $d,
-                last_change = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-            WHERE table_name = $t
-            """;
-        Add(up, "$a", any ? minX : null);
-        Add(up, "$b", any ? maxX : null);
-        Add(up, "$c", any ? minY : null);
-        Add(up, "$d", any ? maxY : null);
-        up.Parameters.AddWithValue("$t", table);
-        up.ExecuteNonQuery();
-    }
 
-    // ---- calibration control points ----
+        /// <summary>Names of the lines and polygons that use a point as a vertex.</summary>
+        public IReadOnlyList<string> FeaturesUsingPoint(long pointId)
+        {
+            using var c = Connect();
+            var names = new List<string>();
+            foreach (var table in new[] { LinesTable, PolygonsTable })
+            {
+                using var cmd = c.CreateCommand();
+                cmd.CommandText = $"SELECT name FROM {table} WHERE ',' || point_ids || ',' LIKE $pattern ORDER BY fid";
+                cmd.Parameters.AddWithValue("$pattern", $"%,{pointId.ToString(CultureInfo.InvariantCulture)},%");
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                {
+                    names.Add(r.GetString(0));
+                }
+            }
 
-    public IReadOnlyList<ControlPoint> GetControlPoints()
-    {
-        using var c = Connect();
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = $"""
+            return names;
+        }
+
+        /// <summary>Name of the most recent line or polygon, for naming the next one.</summary>
+        public string? LastFeatureName(FeatureKind kind)
+        {
+            using var c = Connect();
+            return Scalar(c, $"SELECT name FROM {TableFor(kind)} ORDER BY fid DESC LIMIT 1") as string;
+        }
+
+        /// <summary>All calibration control points.</summary>
+        public IReadOnlyList<ControlPoint> GetControlPoints()
+        {
+            using var c = Connect();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = $"""
             SELECT id, name, src_x, src_y, src_h, known_x, known_y, known_h, use_h, use_v
             FROM {ControlPointsTable} ORDER BY id
             """;
-        using var r = cmd.ExecuteReader();
-        var list = new List<ControlPoint>();
-        while (r.Read())
-        {
-            list.Add(new ControlPoint
+            using var r = cmd.ExecuteReader();
+            var list = new List<ControlPoint>();
+            while (r.Read())
             {
-                Id = r.GetInt64(0),
-                Name = r.GetString(1),
-                SourceX = r.GetDouble(2),
-                SourceY = r.GetDouble(3),
-                SourceH = NullableDouble(r, 4),
-                TargetX = NullableDouble(r, 5),
-                TargetY = NullableDouble(r, 6),
-                TargetH = NullableDouble(r, 7),
-                UseHorizontal = r.GetInt32(8) != 0,
-                UseVertical = r.GetInt32(9) != 0,
-            });
-        }
-        return list;
-    }
+                list.Add(new ControlPoint
+                {
+                    Id = r.GetInt64(0),
+                    Name = r.GetString(1),
+                    SourceX = r.GetDouble(2),
+                    SourceY = r.GetDouble(3),
+                    SourceH = NullableDouble(r, 4),
+                    TargetX = NullableDouble(r, 5),
+                    TargetY = NullableDouble(r, 6),
+                    TargetH = NullableDouble(r, 7),
+                    UseHorizontal = r.GetInt32(8) != 0,
+                    UseVertical = r.GetInt32(9) != 0,
+                });
+            }
 
-    /// <summary>Adds (Id 0) or updates a control point; returns it with its id.</summary>
-    public ControlPoint SaveControlPoint(ControlPoint p)
-    {
-        using var c = Connect();
-        using var cmd = c.CreateCommand();
-        if (p.Id == 0)
+            return list;
+        }
+
+        /// <summary>Adds (Id 0) or updates a control point; returns it with its id.</summary>
+        public ControlPoint SaveControlPoint(ControlPoint p)
         {
-            cmd.CommandText = $"""
+            using var c = Connect();
+            using var cmd = c.CreateCommand();
+            if (p.Id == 0)
+            {
+                cmd.CommandText = $"""
                 INSERT INTO {ControlPointsTable} (name, src_x, src_y, src_h, known_x, known_y, known_h, use_h, use_v)
                 VALUES ($name, $sx, $sy, $sh, $kx, $ky, $kh, $uh, $uv);
                 SELECT last_insert_rowid();
                 """;
-        }
-        else
-        {
-            cmd.CommandText = $"""
+            }
+            else
+            {
+                cmd.CommandText = $"""
                 UPDATE {ControlPointsTable} SET name = $name, src_x = $sx, src_y = $sy, src_h = $sh,
                     known_x = $kx, known_y = $ky, known_h = $kh, use_h = $uh, use_v = $uv
                 WHERE id = $id;
                 SELECT $id;
                 """;
-            cmd.Parameters.AddWithValue("$id", p.Id);
+                cmd.Parameters.AddWithValue("$id", p.Id);
+            }
+
+            cmd.Parameters.AddWithValue("$name", p.Name);
+            cmd.Parameters.AddWithValue("$sx", p.SourceX);
+            cmd.Parameters.AddWithValue("$sy", p.SourceY);
+            Add(cmd, "$sh", p.SourceH);
+            Add(cmd, "$kx", p.TargetX);
+            Add(cmd, "$ky", p.TargetY);
+            Add(cmd, "$kh", p.TargetH);
+            cmd.Parameters.AddWithValue("$uh", p.UseHorizontal ? 1 : 0);
+            cmd.Parameters.AddWithValue("$uv", p.UseVertical ? 1 : 0);
+            var id = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+            return p with { Id = id };
         }
-        cmd.Parameters.AddWithValue("$name", p.Name);
-        cmd.Parameters.AddWithValue("$sx", p.SourceX);
-        cmd.Parameters.AddWithValue("$sy", p.SourceY);
-        Add(cmd, "$sh", p.SourceH);
-        Add(cmd, "$kx", p.TargetX);
-        Add(cmd, "$ky", p.TargetY);
-        Add(cmd, "$kh", p.TargetH);
-        cmd.Parameters.AddWithValue("$uh", p.UseHorizontal ? 1 : 0);
-        cmd.Parameters.AddWithValue("$uv", p.UseVertical ? 1 : 0);
-        var id = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
-        return p with { Id = id };
-    }
 
-    public bool DeleteControlPoint(long id)
-    {
-        using var c = Connect();
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = $"DELETE FROM {ControlPointsTable} WHERE id = $id";
-        cmd.Parameters.AddWithValue("$id", id);
-        return cmd.ExecuteNonQuery() > 0;
-    }
+        /// <summary>Deletes a control point; false when it does not exist.</summary>
+        public bool DeleteControlPoint(long id)
+        {
+            using var c = Connect();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = $"DELETE FROM {ControlPointsTable} WHERE id = $id";
+            cmd.Parameters.AddWithValue("$id", id);
+            return cmd.ExecuteNonQuery() > 0;
+        }
 
-    // ---- schema ----
+        /// <summary>The feature table of a kind.</summary>
+        private static string TableFor(FeatureKind kind)
+        {
+            return kind == FeatureKind.Polygon ? PolygonsTable : LinesTable;
+        }
 
-    private static void CreateSchema(SqliteConnection c)
-    {
-        Exec(c, """
+        /// <summary>Updates a feature table's extent in gpkg_contents.</summary>
+        private static void UpdateFeatureExtent(SqliteConnection c, SqliteTransaction tx, string table)
+        {
+            double minX = double.MaxValue, maxX = double.MinValue, minY = double.MaxValue, maxY = double.MinValue;
+            var any = false;
+            using (var cmd = c.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = $"SELECT geom FROM {table}";
+                using var r = cmd.ExecuteReader();
+                while (r.Read())
+                {
+                    foreach (var (x, y, _) in GeoPackageGeometry.ReadVertices((byte[])r[0]))
+                    {
+                        minX = Math.Min(minX, x);
+                        maxX = Math.Max(maxX, x);
+                        minY = Math.Min(minY, y);
+                        maxY = Math.Max(maxY, y);
+                        any = true;
+                    }
+                }
+            }
+
+            using var up = c.CreateCommand();
+            up.Transaction = tx;
+            up.CommandText = """
+            UPDATE gpkg_contents SET min_x = $a, max_x = $b, min_y = $c, max_y = $d,
+                last_change = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+            WHERE table_name = $t
+            """;
+            Add(up, "$a", any ? minX : null);
+            Add(up, "$b", any ? maxX : null);
+            Add(up, "$c", any ? minY : null);
+            Add(up, "$d", any ? maxY : null);
+            up.Parameters.AddWithValue("$t", table);
+            up.ExecuteNonQuery();
+        }
+
+        /// <summary>Creates the GeoPackage system tables, the CCS2005 SRS and the points table.</summary>
+        private static void CreateSchema(SqliteConnection c)
+        {
+            Exec(c, """
             CREATE TABLE gpkg_spatial_ref_sys (
                 srs_name TEXT NOT NULL,
                 srs_id INTEGER PRIMARY KEY,
@@ -507,7 +553,7 @@ public sealed class GeoPackageProject
                 definition TEXT NOT NULL,
                 description TEXT)
             """);
-        Exec(c, """
+            Exec(c, """
             CREATE TABLE gpkg_contents (
                 table_name TEXT NOT NULL PRIMARY KEY,
                 data_type TEXT NOT NULL,
@@ -518,7 +564,7 @@ public sealed class GeoPackageProject
                 srs_id INTEGER,
                 CONSTRAINT fk_gc_r_srs_id FOREIGN KEY (srs_id) REFERENCES gpkg_spatial_ref_sys(srs_id))
             """);
-        Exec(c, """
+            Exec(c, """
             CREATE TABLE gpkg_geometry_columns (
                 table_name TEXT NOT NULL,
                 column_name TEXT NOT NULL,
@@ -531,13 +577,13 @@ public sealed class GeoPackageProject
                 CONSTRAINT fk_gc_srs FOREIGN KEY (srs_id) REFERENCES gpkg_spatial_ref_sys(srs_id))
             """);
 
-        // Rows the specification requires, plus CCS2005.
-        InsertSrs(c, "Undefined cartesian SRS", -1, "NONE", -1, "undefined", "undefined cartesian coordinate reference system");
-        InsertSrs(c, "Undefined geographic SRS", 0, "NONE", 0, "undefined", "undefined geographic coordinate reference system");
-        InsertSrs(c, "WGS 84 geodetic", 4326, "EPSG", 4326, Wgs84Wkt, "longitude/latitude coordinates in decimal degrees on the WGS 84 spheroid");
-        InsertSrs(c, "BGS2005 / CCS2005", SrsCcs2005, "EPSG", SrsCcs2005, Ccs2005Wkt, "Bulgarian Coordinate System 2005");
+            // Rows the specification requires, plus CCS2005.
+            InsertSrs(c, "Undefined cartesian SRS", -1, "NONE", -1, "undefined", "undefined cartesian coordinate reference system");
+            InsertSrs(c, "Undefined geographic SRS", 0, "NONE", 0, "undefined", "undefined geographic coordinate reference system");
+            InsertSrs(c, "WGS 84 geodetic", 4326, "EPSG", 4326, Wgs84Wkt, "longitude/latitude coordinates in decimal degrees on the WGS 84 spheroid");
+            InsertSrs(c, "BGS2005 / CCS2005", SrsCcs2005, "EPSG", SrsCcs2005, Ccs2005Wkt, "Bulgarian Coordinate System 2005");
 
-        Exec(c, $"""
+            Exec(c, $"""
             CREATE TABLE {PointsTable} (
                 fid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
                 geom POINT,
@@ -566,55 +612,60 @@ public sealed class GeoPackageProject
                 ended_utc TEXT NOT NULL,
                 receiver TEXT)
             """);
-        Exec(c, $"""
+            Exec(c, $"""
             INSERT INTO gpkg_contents (table_name, data_type, identifier, description, srs_id)
             VALUES ('{PointsTable}', 'features', 'Точки', 'Измерени точки (GeoMap)', {SrsCcs2005})
             """);
-        Exec(c, $"""
+            Exec(c, $"""
             INSERT INTO gpkg_geometry_columns (table_name, column_name, geometry_type_name, srs_id, z, m)
             VALUES ('{PointsTable}', 'geom', 'POINT', {SrsCcs2005}, 1, 0)
             """);
 
-        Exec(c, $"""
+            Exec(c, $"""
             CREATE TABLE {SettingsTable} (
                 key TEXT PRIMARY KEY NOT NULL,
                 value TEXT)
             """);
-        Exec(c, $"""
+            Exec(c, $"""
             INSERT INTO gpkg_contents (table_name, data_type, identifier, description)
             VALUES ('{SettingsTable}', 'attributes', 'Настройки', 'Настройки на проекта (GeoMap)')
             """);
 
-        CreateControlPointsTable(c, null);
-        CreateFeatureTables(c, null);
-    }
-
-    /// <summary>Brings files made by earlier versions up to date. Each step must be safe to run again.</summary>
-    private static void Migrate(SqliteConnection c)
-    {
-        bool Exists(string table) => Convert.ToInt64(
-            Scalar(c, $"SELECT count(*) FROM sqlite_master WHERE type='table' AND name='{table}'"),
-            CultureInfo.InvariantCulture) > 0;
-
-        if (!Exists(ControlPointsTable))
-        {
-            using var tx = c.BeginTransaction();
-            CreateControlPointsTable(c, tx);
-            tx.Commit();
+            CreateControlPointsTable(c, null);
+            CreateFeatureTables(c, null);
         }
-        if (!Exists(LinesTable))
-        {
-            using var tx = c.BeginTransaction();
-            CreateFeatureTables(c, tx);
-            tx.Commit();
-        }
-    }
 
-    private static void CreateFeatureTables(SqliteConnection c, SqliteTransaction? tx)
-    {
-        string[] statements =
-        [
-            $"""
+        /// <summary>Brings files made by earlier versions up to date. Each step must be safe to run again.</summary>
+        private static void Migrate(SqliteConnection c)
+        {
+            bool Exists(string table)
+            {
+                return Convert.ToInt64(
+                Scalar(c, $"SELECT count(*) FROM sqlite_master WHERE type='table' AND name='{table}'"),
+                CultureInfo.InvariantCulture) > 0;
+            }
+
+            if (!Exists(ControlPointsTable))
+            {
+                using var tx = c.BeginTransaction();
+                CreateControlPointsTable(c, tx);
+                tx.Commit();
+            }
+
+            if (!Exists(LinesTable))
+            {
+                using var tx = c.BeginTransaction();
+                CreateFeatureTables(c, tx);
+                tx.Commit();
+            }
+        }
+
+        /// <summary>Creates the line and polygon tables (also when an older project is opened).</summary>
+        private static void CreateFeatureTables(SqliteConnection c, SqliteTransaction? tx)
+        {
+            string[] statements =
+            [
+                $"""
             CREATE TABLE {LinesTable} (
                 fid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
                 geom LINESTRING,
@@ -627,16 +678,16 @@ public sealed class GeoPackageProject
                 length_3d DOUBLE,
                 created_utc TEXT NOT NULL)
             """,
-            $"""
+                $"""
             INSERT INTO gpkg_contents (table_name, data_type, identifier, description, srs_id)
             VALUES ('{LinesTable}', 'features', 'Линии', 'Линии (GeoMap): върхове = точки (point_ids), дължини в КС 2005, m', {SrsCcs2005})
             """,
-            // z = 2: Z optional (a vertex without a height makes the geometry 2D).
-            $"""
+                // z = 2: Z optional (a vertex without a height makes the geometry 2D).
+                $"""
             INSERT INTO gpkg_geometry_columns (table_name, column_name, geometry_type_name, srs_id, z, m)
             VALUES ('{LinesTable}', 'geom', 'LINESTRING', {SrsCcs2005}, 2, 0)
             """,
-            $"""
+                $"""
             CREATE TABLE {PolygonsTable} (
                 fid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
                 geom POLYGON,
@@ -650,30 +701,34 @@ public sealed class GeoPackageProject
                 perimeter_3d DOUBLE,
                 created_utc TEXT NOT NULL)
             """,
-            $"""
+                $"""
             INSERT INTO gpkg_contents (table_name, data_type, identifier, description, srs_id)
             VALUES ('{PolygonsTable}', 'features', 'Полигони', 'Полигони (GeoMap): върхове = точки (point_ids), площ m² и периметър m в КС 2005', {SrsCcs2005})
             """,
-            $"""
+                $"""
             INSERT INTO gpkg_geometry_columns (table_name, column_name, geometry_type_name, srs_id, z, m)
             VALUES ('{PolygonsTable}', 'geom', 'POLYGON', {SrsCcs2005}, 2, 0)
             """,
-        ];
-        foreach (var sql in statements)
-        {
-            using var cmd = c.CreateCommand();
-            if (tx is not null)
-                cmd.Transaction = tx;
-            cmd.CommandText = sql;
-            cmd.ExecuteNonQuery();
-        }
-    }
+            ];
+            foreach (var sql in statements)
+            {
+                using var cmd = c.CreateCommand();
+                if (tx is not null)
+                {
+                    cmd.Transaction = tx;
+                }
 
-    private static void CreateControlPointsTable(SqliteConnection c, SqliteTransaction? tx)
-    {
-        string[] statements =
-        [
-            $"""
+                cmd.CommandText = sql;
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        /// <summary>Creates the control points table (also when an older project is opened).</summary>
+        private static void CreateControlPointsTable(SqliteConnection c, SqliteTransaction? tx)
+        {
+            string[] statements =
+            [
+                $"""
             CREATE TABLE {ControlPointsTable} (
                 id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
                 name TEXT NOT NULL,
@@ -686,29 +741,33 @@ public sealed class GeoPackageProject
                 use_h INTEGER NOT NULL DEFAULT 1,
                 use_v INTEGER NOT NULL DEFAULT 1)
             """,
-            $"""
+                $"""
             INSERT INTO gpkg_contents (table_name, data_type, identifier, description)
             VALUES ('{ControlPointsTable}', 'attributes', 'Калибрация',
                     'Контролни точки (GeoMap): src = CCS2005 + елипсоидна височина, known = локална система')
             """,
-        ];
-        foreach (var sql in statements)
+            ];
+            foreach (var sql in statements)
+            {
+                using var cmd = c.CreateCommand();
+                // Leave it unset when null: the command then joins the connection's open transaction (Create).
+                if (tx is not null)
+                {
+                    cmd.Transaction = tx;
+                }
+
+                cmd.CommandText = sql;
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        /// <summary>Updates the points table's extent in gpkg_contents.</summary>
+        private static void UpdateExtent(SqliteConnection c, SqliteTransaction tx)
         {
             using var cmd = c.CreateCommand();
-            // Leave it unset when null: the command then joins the connection's open transaction (Create).
-            if (tx is not null)
-                cmd.Transaction = tx;
-            cmd.CommandText = sql;
-            cmd.ExecuteNonQuery();
-        }
-    }
-
-    private static void UpdateExtent(SqliteConnection c, SqliteTransaction tx)
-    {
-        using var cmd = c.CreateCommand();
-        cmd.Transaction = tx;
-        // Geometry x = easting = column y; geometry y = northing = column x.
-        cmd.CommandText = $"""
+            cmd.Transaction = tx;
+            // Geometry x = easting = column y; geometry y = northing = column x.
+            cmd.CommandText = $"""
             UPDATE gpkg_contents SET
                 min_x = (SELECT min(y) FROM {PointsTable}),
                 max_x = (SELECT max(y) FROM {PointsTable}),
@@ -717,53 +776,66 @@ public sealed class GeoPackageProject
                 last_change = strftime('%Y-%m-%dT%H:%M:%fZ','now')
             WHERE table_name = '{PointsTable}'
             """;
-        cmd.ExecuteNonQuery();
-    }
+            cmd.ExecuteNonQuery();
+        }
 
-    private static void InsertSrs(SqliteConnection c, string name, int id, string org, int orgId, string definition, string description)
-    {
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = """
+        /// <summary>Adds a spatial reference system to gpkg_spatial_ref_sys.</summary>
+        private static void InsertSrs(SqliteConnection c, string name, int id, string org, int orgId, string definition, string description)
+        {
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = """
             INSERT INTO gpkg_spatial_ref_sys (srs_name, srs_id, organization, organization_coordsys_id, definition, description)
             VALUES ($n, $id, $o, $oid, $d, $desc)
             """;
-        cmd.Parameters.AddWithValue("$n", name);
-        cmd.Parameters.AddWithValue("$id", id);
-        cmd.Parameters.AddWithValue("$o", org);
-        cmd.Parameters.AddWithValue("$oid", orgId);
-        cmd.Parameters.AddWithValue("$d", definition);
-        cmd.Parameters.AddWithValue("$desc", description);
-        cmd.ExecuteNonQuery();
+            cmd.Parameters.AddWithValue("$n", name);
+            cmd.Parameters.AddWithValue("$id", id);
+            cmd.Parameters.AddWithValue("$o", org);
+            cmd.Parameters.AddWithValue("$oid", orgId);
+            cmd.Parameters.AddWithValue("$d", definition);
+            cmd.Parameters.AddWithValue("$desc", description);
+            cmd.ExecuteNonQuery();
+        }
+
+        /// <summary>Runs SQL without a result.</summary>
+        private static void Exec(SqliteConnection c, string sql)
+        {
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = sql;
+            cmd.ExecuteNonQuery();
+        }
+
+        /// <summary>Runs SQL that returns one value.</summary>
+        private static object? Scalar(SqliteConnection c, string sql)
+        {
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = sql;
+            return cmd.ExecuteScalar();
+        }
+
+        /// <summary>Adds a parameter; null becomes SQL NULL.</summary>
+        private static void Add(SqliteCommand cmd, string name, object? value)
+        {
+            cmd.Parameters.AddWithValue(name, value ?? DBNull.Value);
+        }
+
+        /// <summary>A nullable REAL column.</summary>
+        private static double? NullableDouble(SqliteDataReader r, int i)
+        {
+            return r.IsDBNull(i) ? null : r.GetDouble(i);
+        }
+
+        /// <summary>A time as ISO 8601 UTC with milliseconds, the GeoPackage format.</summary>
+        private static string FormatTime(DateTimeOffset t)
+        {
+            return t.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Opens a new connection to the file.</summary>
+        private SqliteConnection Connect()
+        {
+            var c = new SqliteConnection(connectionString);
+            c.Open();
+            return c;
+        }
     }
-
-    // ---- helpers ----
-
-    private SqliteConnection Connect()
-    {
-        var c = new SqliteConnection(_connectionString);
-        c.Open();
-        return c;
-    }
-
-    private static void Exec(SqliteConnection c, string sql)
-    {
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = sql;
-        cmd.ExecuteNonQuery();
-    }
-
-    private static object? Scalar(SqliteConnection c, string sql)
-    {
-        using var cmd = c.CreateCommand();
-        cmd.CommandText = sql;
-        return cmd.ExecuteScalar();
-    }
-
-    private static void Add(SqliteCommand cmd, string name, object? value) =>
-        cmd.Parameters.AddWithValue(name, value ?? DBNull.Value);
-
-    private static double? NullableDouble(SqliteDataReader r, int i) => r.IsDBNull(i) ? null : r.GetDouble(i);
-
-    private static string FormatTime(DateTimeOffset t) =>
-        t.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
 }

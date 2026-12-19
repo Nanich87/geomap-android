@@ -24,6 +24,9 @@ tools/
   nmea-sim/             симулатор на GNSS приемник по Bluetooth SPP (Linux, BlueZ)
   ntrip-sim/            тестов NTRIP кастер
   ogc-sim/              тестов WMS/WFS сървър
+  GeoMap.Analyzers/     проверки на стила (GM0001 summary, GM0002 празни редове)
+docs/
+  code-style.md         правила за форматиране на кода
 ```
 
 Логиката е в `GeoMap.Core` и не зависи от MAUI, така че може да се тества на компютър и да се ползва с друг UI.

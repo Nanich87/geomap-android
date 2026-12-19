@@ -1,17 +1,24 @@
 using GeoMap.App.ViewModels;
+using Microsoft.Maui.Controls;
 
-namespace GeoMap.App.Views;
-
-public partial class CalibrationPage : ContentPage
+namespace GeoMap.App.Views
 {
-    private readonly CalibrationViewModel _viewModel;
-
-    public CalibrationPage(CalibrationViewModel viewModel)
+    /// <summary>The site calibration page.</summary>
+    public partial class CalibrationPage : ContentPage
     {
-        InitializeComponent();
-        BindingContext = _viewModel = viewModel;
-    }
+        private readonly CalibrationViewModel viewModel;
 
-    private void OnSystemNameUnfocused(object? sender, FocusEventArgs e) =>
-        _viewModel.SaveSystemNameCommand.Execute(null);
+        /// <summary>Creates the page with its view model.</summary>
+        public CalibrationPage(CalibrationViewModel viewModel)
+        {
+            InitializeComponent();
+            BindingContext = this.viewModel = viewModel;
+        }
+
+        /// <summary>Saves the system name when the field loses focus.</summary>
+        private void OnSystemNameUnfocused(object? sender, FocusEventArgs e)
+        {
+            viewModel.SaveSystemNameCommand.Execute(null);
+        }
+    }
 }

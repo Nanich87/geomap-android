@@ -1,21 +1,26 @@
 using GeoMap.App.ViewModels;
+using Microsoft.Maui.Controls;
 
-namespace GeoMap.App.Views;
-
-public partial class RecordPointPage : ContentPage
+namespace GeoMap.App.Views
 {
-    private readonly RecordPointViewModel _viewModel;
-
-    public RecordPointPage(RecordPointViewModel viewModel)
+    /// <summary>The sheet for recording a point.</summary>
+    public partial class RecordPointPage : ContentPage
     {
-        InitializeComponent();
-        BindingContext = _viewModel = viewModel;
-        _viewModel.CloseRequested += async (_, _) => await Navigation.PopModalAsync();
-    }
+        private readonly RecordPointViewModel viewModel;
 
-    protected override void OnDisappearing()
-    {
-        base.OnDisappearing();
-        _viewModel.Detach();
+        /// <summary>Creates the sheet and closes it when the view model asks.</summary>
+        public RecordPointPage(RecordPointViewModel viewModel)
+        {
+            InitializeComponent();
+            BindingContext = this.viewModel = viewModel;
+            this.viewModel.CloseRequested += async (_, _) => await Navigation.PopModalAsync();
+        }
+
+        /// <summary>Stops following the receiver.</summary>
+        protected override void OnDisappearing()
+        {
+            base.OnDisappearing();
+            viewModel.Detach();
+        }
     }
 }

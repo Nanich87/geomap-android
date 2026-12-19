@@ -1,12 +1,21 @@
-namespace GeoMap.App;
+using Microsoft.Maui;
+using Microsoft.Maui.Controls;
 
-public partial class App : Application
+namespace GeoMap.App
 {
-    public App()
+    /// <summary>The MAUI application: styles and the main window.</summary>
+    public partial class App : Application
     {
-        InitializeComponent();
-    }
+        /// <summary>Loads the app resources (colours, styles).</summary>
+        public App()
+        {
+            InitializeComponent();
+        }
 
-    protected override Window CreateWindow(IActivationState? activationState) =>
-        new(new AppShell()) { Title = "GeoMap" };
+        /// <summary>The single window with the shell.</summary>
+        protected override Window CreateWindow(IActivationState? activationState)
+        {
+            return new(new AppShell()) { Title = "GeoMap" };
+        }
+    }
 }

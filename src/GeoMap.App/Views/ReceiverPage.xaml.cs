@@ -1,21 +1,28 @@
 using GeoMap.App.ViewModels;
+using Microsoft.Maui.Controls;
 
-namespace GeoMap.App.Views;
-
-public partial class ReceiverPage : ContentPage
+namespace GeoMap.App.Views
 {
-    private readonly ReceiverViewModel _viewModel;
-
-    public ReceiverPage(ReceiverViewModel viewModel)
+    /// <summary>The receiver page: paired devices, connection and the NMEA log.</summary>
+    public partial class ReceiverPage : ContentPage
     {
-        InitializeComponent();
-        BindingContext = _viewModel = viewModel;
-    }
+        private readonly ReceiverViewModel viewModel;
 
-    protected override void OnAppearing()
-    {
-        base.OnAppearing();
-        if (!_viewModel.IsConnected && _viewModel.Devices.Count == 0)
-            _viewModel.RefreshCommand.Execute(null);
+        /// <summary>Creates the page with its view model.</summary>
+        public ReceiverPage(ReceiverViewModel viewModel)
+        {
+            InitializeComponent();
+            BindingContext = this.viewModel = viewModel;
+        }
+
+        /// <summary>Lists the paired devices the first time.</summary>
+        protected override void OnAppearing()
+        {
+            base.OnAppearing();
+            if (!viewModel.IsConnected && viewModel.Devices.Count == 0)
+            {
+                viewModel.RefreshCommand.Execute(null);
+            }
+        }
     }
 }

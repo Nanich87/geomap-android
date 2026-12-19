@@ -1,26 +1,32 @@
 using GeoMap.App.ViewModels;
+using Microsoft.Maui.Controls;
 
-namespace GeoMap.App.Views;
-
-public partial class NtripPage : ContentPage
+namespace GeoMap.App.Views
 {
-    private readonly NtripViewModel _viewModel;
-
-    public NtripPage(NtripViewModel viewModel)
+    /// <summary>The NTRIP client page.</summary>
+    public partial class NtripPage : ContentPage
     {
-        InitializeComponent();
-        BindingContext = _viewModel = viewModel;
-    }
+        private readonly NtripViewModel viewModel;
 
-    protected override async void OnAppearing()
-    {
-        base.OnAppearing();
-        await _viewModel.OnAppearingAsync();
-    }
+        /// <summary>Creates the page with its view model.</summary>
+        public NtripPage(NtripViewModel viewModel)
+        {
+            InitializeComponent();
+            BindingContext = this.viewModel = viewModel;
+        }
 
-    protected override void OnDisappearing()
-    {
-        base.OnDisappearing();
-        _viewModel.OnDisappearing();
+        /// <summary>Loads the password and starts the statistics.</summary>
+        protected override async void OnAppearing()
+        {
+            base.OnAppearing();
+            await viewModel.OnAppearingAsync();
+        }
+
+        /// <summary>Stops the statistics.</summary>
+        protected override void OnDisappearing()
+        {
+            base.OnDisappearing();
+            viewModel.OnDisappearing();
+        }
     }
 }

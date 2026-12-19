@@ -1,0 +1,223 @@
+# GeoMap code style. Goal: code that is easy for people to read.
+# The rules are explained in docs/code-style.md. `dotnet format` applies most of them; the build reports the rest.
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{xml,csproj,props,targets,slnx,json,yml,yaml}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.py]
+indent_size = 4
+max_line_length = 120
+
+[*.{cs,xaml}]
+# A guide for editors (a ruler at 120 characters); not enforced by the build.
+max_line_length = 120
+
+[*.cs]
+
+#### Layout ####
+
+# Braces on their own line (Allman), for every block.
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_new_line_before_members_in_object_initializers = true
+csharp_new_line_before_members_in_anonymous_types = true
+csharp_new_line_between_query_expression_clauses = true
+
+# One statement per line, and no single-line blocks such as `{ a(); b(); }`.
+csharp_preserve_single_line_statements = false
+csharp_preserve_single_line_blocks = true
+
+csharp_indent_case_contents = true
+csharp_indent_switch_labels = true
+csharp_indent_labels = one_less_than_current
+csharp_indent_block_contents = true
+csharp_indent_braces = false
+csharp_indent_case_contents_when_block = false
+
+csharp_space_after_cast = false
+csharp_space_after_keywords_in_control_flow_statements = true
+csharp_space_between_method_declaration_parameter_list_parentheses = false
+csharp_space_between_method_call_parameter_list_parentheses = false
+csharp_space_between_parentheses = false
+csharp_space_before_colon_in_inheritance_clause = true
+csharp_space_after_colon_in_inheritance_clause = true
+csharp_space_around_binary_operators = before_and_after
+csharp_space_after_comma = true
+csharp_space_after_semicolon_in_for_statement = true
+
+#### Statements ####
+
+# Braces always, also around a single `return;` after an `if` (IDE0011).
+csharp_prefer_braces = true:warning
+dotnet_diagnostic.IDE0011.severity = warning
+
+# A blank line after every block, e.g. after the closing brace of an `if`, before the next statement (IDE2003).
+dotnet_style_allow_statement_immediately_after_block_experimental = false
+dotnet_diagnostic.IDE2003.severity = warning
+
+# The statement of an `if`/`for`/`while` on its own line (IDE2001); no two blank lines in a row (IDE2000).
+csharp_style_allow_embedded_statements_on_same_line_experimental = false
+dotnet_diagnostic.IDE2001.severity = warning
+dotnet_style_allow_multiple_blank_lines_experimental = false
+dotnet_diagnostic.IDE2000.severity = warning
+
+# No blank line right after an opening brace (IDE2002), and `:` / `=>` / `?` at the end of the line when wrapping
+# (IDE2004, IDE2006).
+csharp_style_allow_blank_lines_between_consecutive_braces_experimental = false
+dotnet_diagnostic.IDE2002.severity = warning
+csharp_style_allow_blank_line_after_colon_in_constructor_initializer_experimental = false
+csharp_style_allow_blank_line_after_token_in_conditional_expression_experimental = false
+csharp_style_allow_blank_line_after_token_in_arrow_expression_clause_experimental = false
+
+#### Members ####
+
+# Methods, constructors and operators have a block body; a short property may be `=> value`.
+csharp_style_expression_bodied_methods = false:warning
+csharp_style_expression_bodied_constructors = false:warning
+csharp_style_expression_bodied_operators = false:warning
+csharp_style_expression_bodied_local_functions = false:warning
+csharp_style_expression_bodied_properties = when_on_single_line:suggestion
+csharp_style_expression_bodied_indexers = when_on_single_line:suggestion
+csharp_style_expression_bodied_accessors = when_on_single_line:suggestion
+csharp_style_expression_bodied_lambdas = true:silent
+dotnet_diagnostic.IDE0022.severity = warning
+dotnet_diagnostic.IDE0021.severity = warning
+dotnet_diagnostic.IDE0023.severity = warning
+dotnet_diagnostic.IDE0024.severity = warning
+dotnet_diagnostic.IDE0061.severity = warning
+
+# Always write the access modifier (IDE0040); modifiers in the usual order (IDE0036).
+dotnet_style_require_accessibility_modifiers = always:warning
+dotnet_diagnostic.IDE0040.severity = warning
+csharp_preferred_modifier_order = public, private, protected, internal, file, static, extern, new, virtual, abstract, sealed, override, readonly, unsafe, required, volatile, async:warning
+dotnet_diagnostic.IDE0036.severity = warning
+
+#### Files and usings ####
+
+# Namespaces in braces: namespace GeoMap.Core { ... } (IDE0160).
+csharp_style_namespace_declarations = block_scoped:warning
+dotnet_diagnostic.IDE0160.severity = warning
+# Usings at the top of the file, outside the namespace. No global or implicit usings (Directory.Build.props).
+csharp_using_directive_placement = outside_namespace:warning
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+# Unused usings (IDE0005 needs the documentation file, see Directory.Build.props).
+dotnet_diagnostic.IDE0005.severity = warning
+
+#### Expressions ####
+
+# `var` when the type is visible on the line; the type otherwise.
+csharp_style_var_for_built_in_types = false:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_var_elsewhere = false:silent
+
+# `this.` only where needed (a field with the same name as a parameter).
+dotnet_style_qualification_for_field = false:silent
+dotnet_style_qualification_for_property = false:warning
+dotnet_style_qualification_for_method = false:warning
+dotnet_style_qualification_for_event = false:warning
+dotnet_style_predefined_type_for_locals_parameters_members = true:warning
+dotnet_style_predefined_type_for_member_access = true:warning
+dotnet_style_readonly_field = true:warning
+dotnet_style_parentheses_in_arithmetic_binary_operators = always_for_clarity:suggestion
+dotnet_style_parentheses_in_relational_binary_operators = always_for_clarity:suggestion
+dotnet_style_parentheses_in_other_binary_operators = always_for_clarity:suggestion
+csharp_prefer_simple_using_statement = true:suggestion
+csharp_style_prefer_switch_expression = true:suggestion
+csharp_style_pattern_matching_over_is_with_cast_check = true:suggestion
+dotnet_style_object_initializer = true:suggestion
+dotnet_style_collection_initializer = true:suggestion
+dotnet_style_prefer_conditional_expression_over_return = false:silent
+dotnet_style_prefer_conditional_expression_over_assignment = false:silent
+
+#### Naming ####
+
+# Types, methods, properties, events, constants: PascalCase. Interfaces: IName. Private fields: camelCase, no `_`
+# prefix; where a field and a parameter share a name, the field is written `this.name`.
+# Parameters and locals: camelCase. Async methods end in Async (except event handlers and overrides).
+
+dotnet_naming_rule.interfaces.severity = warning
+dotnet_naming_rule.interfaces.symbols = interfaces
+dotnet_naming_rule.interfaces.style = prefix_i
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_style.prefix_i.required_prefix = I
+dotnet_naming_style.prefix_i.capitalization = pascal_case
+
+dotnet_naming_rule.types_and_members.severity = warning
+dotnet_naming_rule.types_and_members.symbols = types_and_members
+dotnet_naming_rule.types_and_members.style = pascal
+dotnet_naming_symbols.types_and_members.applicable_kinds = class, struct, enum, delegate, method, property, event, namespace
+dotnet_naming_style.pascal.capitalization = pascal_case
+
+dotnet_naming_rule.constants.severity = warning
+dotnet_naming_rule.constants.symbols = constants
+dotnet_naming_rule.constants.style = pascal
+dotnet_naming_symbols.constants.applicable_kinds = field, local
+dotnet_naming_symbols.constants.required_modifiers = const
+
+dotnet_naming_rule.private_fields.severity = warning
+dotnet_naming_rule.private_fields.symbols = private_fields
+dotnet_naming_rule.private_fields.style = camel
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private, private_protected
+
+dotnet_naming_rule.locals_and_parameters.severity = warning
+dotnet_naming_rule.locals_and_parameters.symbols = locals_and_parameters
+dotnet_naming_rule.locals_and_parameters.style = camel
+dotnet_naming_symbols.locals_and_parameters.applicable_kinds = parameter, local, local_function
+dotnet_naming_style.camel.capitalization = camel_case
+
+#### Documentation ####
+
+# GM0001 (tools/GeoMap.Analyzers): every type, method and constructor, private ones too, and every non-private
+# property and event has a /// <summary> (an override may use <inheritdoc />). It replaces CS1591, which also wants
+# every enum value and public field and does not look at private methods.
+dotnet_diagnostic.GM0001.severity = warning
+dotnet_diagnostic.CS1591.severity = none
+# Wrong <param> names in a comment.
+dotnet_diagnostic.CS1572.severity = warning
+dotnet_diagnostic.CS1573.severity = none
+
+# GM0002: a blank line between members; single-line fields and properties may be grouped.
+dotnet_diagnostic.GM0002.severity = warning
+
+#### Member order (StyleCop) ####
+
+# Only StyleCop's ordering rules are on; the rest of the style is set above.
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.DocumentationRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.LayoutRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.MaintainabilityRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.NamingRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.OrderingRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.ReadabilityRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.SpacingRules.severity = none
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.SpecialRules.severity = none
+
+# By kind (SA1201): fields, constructors, finalizer, delegates, events, enums, interfaces, properties, indexers,
+# methods, nested types.
+dotnet_diagnostic.SA1201.severity = warning
+# Within a kind by access (SA1202): public, internal, protected internal, protected, private protected, private.
+dotnet_diagnostic.SA1202.severity = warning
+# Constants before fields (SA1203), static before instance (SA1204), readonly fields before others (SA1214).
+dotnet_diagnostic.SA1203.severity = warning
+dotnet_diagnostic.SA1204.severity = warning
+dotnet_diagnostic.SA1214.severity = warning
+
+# Tests: method names describe the case; no summaries needed there.
+[tests/**.cs]
+dotnet_diagnostic.GM0001.severity = none

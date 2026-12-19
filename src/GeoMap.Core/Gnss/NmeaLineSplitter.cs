@@ -1,56 +1,65 @@
+using System;
+using System.Collections.Generic;
 using System.Text;
 
-namespace GeoMap.Core.Gnss;
-
-/// <summary>
-/// Splits a raw byte stream from a receiver into NMEA lines.
-/// The stream may also carry binary data (UBX, Unicore binary, echoed RTCM): any line
-/// that contains a non-printable byte is dropped, and so is anything outside a line.
-/// </summary>
-public sealed class NmeaLineSplitter
+namespace GeoMap.Core.Gnss
 {
-    /// <summary>Longer than NMEA's 82 characters, because some receivers send longer sentences.</summary>
-    public const int MaxLineLength = 512;
-
-    private readonly StringBuilder _line = new(128);
-    private bool _inLine;
-
-    /// <summary>Feeds bytes and adds each complete line to <paramref name="lines"/>.</summary>
-    public void Push(ReadOnlySpan<byte> data, List<string> lines)
+    /// <summary>
+    /// Splits a raw byte stream from a receiver into NMEA lines.
+    /// The stream may also carry binary data (UBX, Unicore binary, echoed RTCM): any line
+    /// that contains a non-printable byte is dropped, and so is anything outside a line.
+    /// </summary>
+    public sealed class NmeaLineSplitter
     {
-        foreach (var b in data)
+        /// <summary>Longer than NMEA's 82 characters, because some receivers send longer sentences.</summary>
+        public const int MaxLineLength = 512;
+
+        private readonly StringBuilder line = new(128);
+        private bool inLine;
+
+        /// <summary>Feeds bytes and adds each complete line to <paramref name="lines"/>.</summary>
+        public void Push(ReadOnlySpan<byte> data, List<string> lines)
         {
-            if (b == (byte)'$' || b == (byte)'!')
+            foreach (var b in data)
             {
-                _line.Clear();
-                _line.Append((char)b);
-                _inLine = true;
-                continue;
-            }
+                if (b == (byte)'$' || b == (byte)'!')
+                {
+                    line.Clear();
+                    line.Append((char)b);
+                    inLine = true;
+                    continue;
+                }
 
-            if (!_inLine)
-                continue;
+                if (!inLine)
+                {
+                    continue;
+                }
 
-            if (b == (byte)'\r' || b == (byte)'\n')
-            {
-                if (_line.Length > 1)
-                    lines.Add(_line.ToString());
-                Reset();
-            }
-            else if (b < 0x20 || b > 0x7E || _line.Length >= MaxLineLength)
-            {
-                Reset();
-            }
-            else
-            {
-                _line.Append((char)b);
+                if (b == (byte)'\r' || b == (byte)'\n')
+                {
+                    if (line.Length > 1)
+                    {
+                        lines.Add(line.ToString());
+                    }
+
+                    Reset();
+                }
+                else if (b < 0x20 || b > 0x7E || line.Length >= MaxLineLength)
+                {
+                    Reset();
+                }
+                else
+                {
+                    line.Append((char)b);
+                }
             }
         }
-    }
 
-    public void Reset()
-    {
-        _line.Clear();
-        _inLine = false;
+        /// <summary>Drops a partly received line, e.g. after a reconnect.</summary>
+        public void Reset()
+        {
+            line.Clear();
+            inLine = false;
+        }
     }
 }

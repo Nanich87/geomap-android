@@ -4,6 +4,9 @@
     <Project Path="src/GeoMap.Data/GeoMap.Data.csproj" />
     <Project Path="src/GeoMap.App/GeoMap.App.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/GeoMap.Analyzers/GeoMap.Analyzers.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/GeoMap.Core.Tests/GeoMap.Core.Tests.csproj" />
   </Folder>

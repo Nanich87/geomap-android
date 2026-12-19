@@ -1,70 +1,87 @@
+using System;
 using GeoMap.App.ViewModels;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Devices;
+using Microsoft.Maui.Devices.Sensors;
 
-namespace GeoMap.App.Views;
-
-public partial class StakeoutPage : ContentPage
+namespace GeoMap.App.Views
 {
-    private readonly StakeoutViewModel _viewModel;
-    private readonly StakeoutArrow _arrow = new();
-    private readonly StakeoutArrow _bigArrow = new();
-
-    public StakeoutPage(StakeoutViewModel viewModel)
+    /// <summary>The stakeout page.</summary>
+    public partial class StakeoutPage : ContentPage
     {
-        InitializeComponent();
-        BindingContext = _viewModel = viewModel;
-        Arrow.Drawable = _arrow;
-        BigArrow.Drawable = _bigArrow;
-        _viewModel.Redraw += (_, _) =>
-        {
-            foreach (var a in new[] { _arrow, _bigArrow })
-            {
-                a.Angle = _viewModel.ArrowAngle;
-                a.OnTarget = _viewModel.OnTarget;
-                a.Colour = _viewModel.DistanceColor;
-            }
-            (_viewModel.IsFocus ? BigArrow : Arrow).Invalidate();
-        };
-    }
+        private readonly StakeoutViewModel viewModel;
+        private readonly StakeoutArrow arrow = new();
+        private readonly StakeoutArrow bigArrow = new();
 
-    protected override void OnAppearing()
-    {
-        base.OnAppearing();
-        DeviceDisplay.Current.KeepScreenOn = true;
-        try
+        /// <summary>Creates the page and redraws the arrow when the view model changes.</summary>
+        public StakeoutPage(StakeoutViewModel viewModel)
         {
-            if (Compass.Default.IsSupported && !Compass.Default.IsMonitoring)
+            InitializeComponent();
+            BindingContext = this.viewModel = viewModel;
+            Arrow.Drawable = arrow;
+            BigArrow.Drawable = bigArrow;
+            this.viewModel.Redraw += (_, _) =>
             {
-                Compass.Default.ReadingChanged += OnCompass;
-                Compass.Default.Start(SensorSpeed.UI, applyLowPassFilter: true);
-            }
+                foreach (var a in new[] { arrow, bigArrow })
+                {
+                    a.Angle = this.viewModel.ArrowAngle;
+                    a.OnTarget = this.viewModel.OnTarget;
+                    a.Colour = this.viewModel.DistanceColor;
+                }
+
+                (this.viewModel.IsFocus ? BigArrow : Arrow).Invalidate();
+            };
         }
-        catch (Exception)
-        {
-            // No compass: course over ground is still used while walking.
-        }
-    }
 
-    protected override void OnDisappearing()
-    {
-        base.OnDisappearing();
-        DeviceDisplay.Current.KeepScreenOn = false;
-        try
+        /// <summary>Keeps the screen on and starts the compass.</summary>
+        protected override void OnAppearing()
         {
-            if (Compass.Default.IsMonitoring)
+            base.OnAppearing();
+            DeviceDisplay.Current.KeepScreenOn = true;
+            try
             {
-                Compass.Default.Stop();
-                Compass.Default.ReadingChanged -= OnCompass;
+                if (Compass.Default.IsSupported && !Compass.Default.IsMonitoring)
+                {
+                    Compass.Default.ReadingChanged += OnCompass;
+                    Compass.Default.Start(SensorSpeed.UI, applyLowPassFilter: true);
+                }
+            }
+            catch (Exception)
+            {
+                // No compass: course over ground is still used while walking.
             }
         }
-        catch (Exception)
+
+        /// <summary>Lets the screen sleep again and stops the compass.</summary>
+        protected override void OnDisappearing()
         {
+            base.OnDisappearing();
+            DeviceDisplay.Current.KeepScreenOn = false;
+            try
+            {
+                if (Compass.Default.IsMonitoring)
+                {
+                    Compass.Default.Stop();
+                    Compass.Default.ReadingChanged -= OnCompass;
+                }
+            }
+            catch (Exception)
+            {
+            }
+
+            viewModel.SetCompass(null);
         }
-        _viewModel.SetCompass(null);
+
+        /// <summary>Passes the compass heading to the view model.</summary>
+        private void OnCompass(object? sender, CompassChangedEventArgs e)
+        {
+            viewModel.SetCompass(e.Reading.HeadingMagneticNorth);
+        }
+
+        /// <summary>Saves the tolerance when the field loses focus.</summary>
+        private void OnToleranceUnfocused(object? sender, FocusEventArgs e)
+        {
+            viewModel.SaveToleranceCommand.Execute(null);
+        }
     }
-
-    private void OnCompass(object? sender, CompassChangedEventArgs e) =>
-        _viewModel.SetCompass(e.Reading.HeadingMagneticNorth);
-
-    private void OnToleranceUnfocused(object? sender, FocusEventArgs e) =>
-        _viewModel.SaveToleranceCommand.Execute(null);
 }

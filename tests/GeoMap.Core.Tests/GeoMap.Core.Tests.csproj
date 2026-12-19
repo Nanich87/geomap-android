@@ -12,10 +12,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Using Include="Xunit" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\..\src\GeoMap.Core\GeoMap.Core.csproj" />
     <ProjectReference Include="..\..\src\GeoMap.Data\GeoMap.Data.csproj" />
   </ItemGroup>

@@ -1,20 +1,25 @@
 using GeoMap.App.ViewModels;
+using Microsoft.Maui.Controls;
 
-namespace GeoMap.App.Views;
-
-public partial class LayersPage : ContentPage
+namespace GeoMap.App.Views
 {
-    private readonly LayersViewModel _viewModel;
-
-    public LayersPage(LayersViewModel viewModel)
+    /// <summary>The base map and layers page.</summary>
+    public partial class LayersPage : ContentPage
     {
-        InitializeComponent();
-        BindingContext = _viewModel = viewModel;
-    }
+        private readonly LayersViewModel viewModel;
 
-    protected override void OnAppearing()
-    {
-        base.OnAppearing();
-        _viewModel.RefreshCacheInfo();
+        /// <summary>Creates the page with its view model.</summary>
+        public LayersPage(LayersViewModel viewModel)
+        {
+            InitializeComponent();
+            BindingContext = this.viewModel = viewModel;
+        }
+
+        /// <summary>Shows the current cache sizes.</summary>
+        protected override void OnAppearing()
+        {
+            base.OnAppearing();
+            viewModel.RefreshCacheInfo();
+        }
     }
 }

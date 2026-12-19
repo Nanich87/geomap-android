@@ -1,8 +1,23 @@
 <Project>
   <PropertyGroup>
     <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Every file lists its own usings: no global or implicit usings. -->
+    <ImplicitUsings>disable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- Code style from .editorconfig is checked on every build (see docs/code-style.md). -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Needed for the missing-summary check (CS1591) and the unused-using check (IDE0005). -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
+
+  <!-- Style analyzers for every project except the analyzer itself (docs/code-style.md). -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'GeoMap.Analyzers'">
+    <!-- Only the ordering rules are switched on, in .editorconfig. -->
+    <PackageReference Include="StyleCop.Analyzers" Version="1.2.0-beta.556" PrivateAssets="all" />
+    <!-- GM0001 summaries, GM0002 blank lines between members. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)tools/GeoMap.Analyzers/GeoMap.Analyzers.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" SetTargetFramework="TargetFramework=netstandard2.0"
+                      GlobalPropertiesToRemove="RuntimeIdentifier;RuntimeIdentifiers;SelfContained" />
+  </ItemGroup>
 </Project>
