@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:GeoMap.App.ViewModels"
+             xmlns:app="clr-namespace:GeoMap.App"
+             x:Class="GeoMap.App.Views.RecordPointPage"
+             x:DataType="vm:RecordPointViewModel"
+             Title="Запис на точка">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="10">
+
+            <Label Text="Запис на точка" FontSize="22" FontAttributes="Bold" />
+
+            <!-- Settings: editable only before measuring -->
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="4"
+                  IsEnabled="{Binding IsIdle}">
+                <Label Text="Номер" Style="{StaticResource Caption}" />
+                <Label Grid.Column="1" Text="Код" Style="{StaticResource Caption}" />
+                <Entry Grid.Row="1" Text="{Binding Name}" FontSize="18" />
+                <Entry Grid.Row="1" Grid.Column="1" Text="{Binding Code}" FontSize="18" Placeholder="напр. ОГР" />
+
+                <Label Grid.Row="2" Grid.ColumnSpan="2" Text="Описание" Style="{StaticResource Caption}" />
+                <Entry Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding Description}" />
+
+                <Label Grid.Row="4" Text="Антена, m" Style="{StaticResource Caption}" />
+                <Label Grid.Row="4" Grid.Column="1" Text="Епохи" Style="{StaticResource Caption}" />
+                <Entry Grid.Row="5" Text="{Binding AntennaHeight}" Keyboard="Numeric" FontSize="18" />
+                <Entry Grid.Row="5" Grid.Column="1" Text="{Binding Epochs}" Keyboard="Numeric" FontSize="18" />
+            </Grid>
+
+            <Label Text="Минимално решение" Style="{StaticResource Caption}" />
+            <Picker ItemsSource="{Binding MinimumFixOptions}" SelectedIndex="{Binding MinimumFixIndex}" IsEnabled="{Binding IsIdle}" />
+
+            <Label Text="{Binding ErrorText}" TextColor="#C62828" IsVisible="{Binding ErrorText, Converter={StaticResource NotEmpty}}" />
+
+            <!-- Measuring -->
+            <VerticalStackLayout Spacing="6" IsVisible="{Binding IsMeasuring}">
+                <ProgressBar Progress="{Binding Progress}" ProgressColor="{StaticResource Primary}" />
+                <Label Text="{Binding ProgressText}" FontSize="15" />
+                <Button Text="Спри" Command="{Binding StopCommand}" BackgroundColor="#C62828" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.Stop}, Color=White, Size=16}" ContentLayout="Left,8" />
+            </VerticalStackLayout>
+
+            <!-- Result -->
+            <Border IsVisible="{Binding HasResult}" Padding="12" StrokeThickness="1" Stroke="{StaticResource Primary}">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="8" />
+                </Border.StrokeShape>
+                <Label Text="{Binding ResultText}" FontFamily="monospace" FontSize="14" />
+            </Border>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="{Binding HasResult}">
+                <Button Text="Запази" Command="{Binding SaveCommand}" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.FloppyDisk}, Color=White, Size=16}" ContentLayout="Left,8" />
+                <Button Grid.Column="1" Text="Повтори" Command="{Binding RepeatCommand}" BackgroundColor="#5F6368" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.ArrowsRotate}, Color=White, Size=16}" ContentLayout="Left,8" />
+            </Grid>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="12" IsVisible="{Binding IsIdle}">
+                <Button Text="Измери" Command="{Binding MeasureCommand}" FontSize="18" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.Play}, Color=White, Size=16}" ContentLayout="Left,8" />
+                <Button Grid.Column="1" Text="Отказ" Command="{Binding CancelCommand}" BackgroundColor="#5F6368" />
+            </Grid>
+            <Button Text="Отказ" Command="{Binding CancelCommand}" BackgroundColor="#5F6368" IsVisible="{Binding HasResult}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

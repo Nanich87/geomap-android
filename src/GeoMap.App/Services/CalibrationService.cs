@@ -1,0 +1,145 @@
+using System.Globalization;
+using GeoMap.Core.Calibration;
+using GeoMap.Core.Survey;
+
+namespace GeoMap.App.Services;
+
+/// <summary>
+/// Site calibration of the current project: control points, options, the computed result and whether it is applied.
+/// Measurements stay in BGS2005/CCS2005; the calibration is applied on top for display and (later) stakeout and export.
+/// Main thread only.
+/// </summary>
+public sealed class CalibrationService
+{
+    private const string ActiveKey = "calibration.active";
+    private const string HorizontalKey = "calibration.horizontal";
+    private const string VerticalKey = "calibration.vertical";
+    private const string SystemKey = "calibration.system";
+
+    private readonly ProjectService _projects;
+    private List<ControlPoint> _points = [];
+
+    public CalibrationService(ProjectService projects)
+    {
+        _projects = projects;
+        _projects.CurrentChanged += (_, _) => Load();
+        Load();
+    }
+
+    public IReadOnlyList<ControlPoint> ControlPoints => _points;
+    public CalibrationOptions Options { get; private set; } = new();
+    public CalibrationResult? Result { get; private set; }
+    public string? Error { get; private set; }
+
+    /// <summary>Name of the local system, e.g. "КС1970 K9" or "Строителна мрежа".</summary>
+    public string SystemName { get; private set; } = "";
+
+    /// <summary>The user turned it on and there is something to apply.</summary>
+    public bool IsApplied => IsEnabled && Result is { } r && (r.HasHorizontal || r.HasVertical);
+    public bool IsEnabled { get; private set; }
+
+    public event EventHandler? Changed;
+
+    /// <summary>A measured project point as control point: its ground position (antenna height removed).</summary>
+    public ControlPoint AddFromSurveyPoint(SurveyPoint p, double? knownX, double? knownY, double? knownH)
+    {
+        var project = _projects.Current ?? throw new InvalidOperationException("Няма отворен проект.");
+        var cp = project.SaveControlPoint(new ControlPoint
+        {
+            Name = p.Name,
+            SourceX = p.X,
+            SourceY = p.Y,
+            // Ellipsoidal height does not depend on the receiver's geoid model, so it is the stable source.
+            SourceH = p.EllipsoidalHeight ?? p.H,
+            TargetX = knownX,
+            TargetY = knownY,
+            TargetH = knownH,
+            UseHorizontal = knownX is not null && knownY is not null,
+            UseVertical = knownH is not null,
+        });
+        _points.Add(cp);
+        Recompute();
+        return cp;
+    }
+
+    public void Update(ControlPoint p)
+    {
+        var project = _projects.Current ?? throw new InvalidOperationException("Няма отворен проект.");
+        var saved = project.SaveControlPoint(p);
+        var i = _points.FindIndex(x => x.Id == p.Id);
+        if (i >= 0)
+            _points[i] = saved;
+        Recompute();
+    }
+
+    public void Delete(long id)
+    {
+        _projects.Current?.DeleteControlPoint(id);
+        _points.RemoveAll(p => p.Id == id);
+        Recompute();
+    }
+
+    public void SetOptions(HorizontalMethod horizontal, VerticalMethod vertical)
+    {
+        Options = Options with { Horizontal = horizontal, Vertical = vertical };
+        _projects.Current?.SetSetting(HorizontalKey, horizontal.ToString());
+        _projects.Current?.SetSetting(VerticalKey, vertical.ToString());
+        Recompute();
+    }
+
+    public void SetEnabled(bool enabled)
+    {
+        IsEnabled = enabled;
+        _projects.Current?.SetSetting(ActiveKey, enabled ? "1" : "0");
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void SetSystemName(string name)
+    {
+        SystemName = name.Trim();
+        _projects.Current?.SetSetting(SystemKey, SystemName);
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Grid position (CCS2005) and ground ellipsoidal height → local. Each part falls back to null when
+    /// the calibration has no horizontal or vertical component or is not applied.
+    /// </summary>
+    public (double X, double Y)? ToLocal(double x, double y) =>
+        IsApplied && Result!.HasHorizontal ? Result.TransformHorizontal(x, y) : null;
+
+    public double? ToLocalHeight(double x, double y, double ellipsoidalHeight) =>
+        IsApplied && Result!.HasVertical ? Result.TransformHeight(x, y, ellipsoidalHeight) : null;
+
+    private void Load()
+    {
+        var project = _projects.Current;
+        _points = project?.GetControlPoints().ToList() ?? [];
+        IsEnabled = project?.GetSetting(ActiveKey) == "1";
+        SystemName = project?.GetSetting(SystemKey) ?? "";
+        Options = new CalibrationOptions
+        {
+            Horizontal = Enum.TryParse<HorizontalMethod>(project?.GetSetting(HorizontalKey), out var h) ? h : HorizontalMethod.Auto,
+            Vertical = Enum.TryParse<VerticalMethod>(project?.GetSetting(VerticalKey), out var v) ? v : VerticalMethod.Auto,
+        };
+        Recompute();
+    }
+
+    private void Recompute()
+    {
+        Error = null;
+        try
+        {
+            Result = _points.Count == 0 ? null : SiteCalibration.Compute(_points, Options);
+        }
+        catch (CalibrationException ex)
+        {
+            Result = null;
+            Error = ex.Message;
+        }
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    internal static string Format(double? v, string format = "0.000") =>
+        v?.ToString(format, CultureInfo.InvariantCulture) ?? "—";
+}

@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:GeoMap.App.ViewModels"
+             xmlns:app="clr-namespace:GeoMap.App"
+             x:Class="GeoMap.App.Views.StakeoutPage"
+             x:DataType="vm:StakeoutViewModel"
+             Title="Трасиране">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="12" Spacing="8">
+
+            <!-- Target -->
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
+                <Picker ItemsSource="{Binding PointNames}" SelectedIndex="{Binding SelectedPointIndex}" Title="точка от проекта" />
+                <Button Grid.Column="1" Text="{x:Static app:Icons.ForwardStep}" Style="{StaticResource IconButton}" Command="{Binding NextCommand}"
+                        SemanticProperties.Description="Следваща точка" />
+                <Button Grid.Column="2" Text="{x:Static app:Icons.Xmark}" Style="{StaticResource IconButton}" Command="{Binding ClearTargetCommand}"
+                        IsVisible="{Binding HasTarget}" TextColor="#80868B" SemanticProperties.Description="Без цел" />
+                <Button Grid.Column="3" Style="{StaticResource IconButton}" Command="{Binding ToggleFocusCommand}"
+                        IsVisible="{Binding HasTarget}" SemanticProperties.Description="Цял екран">
+                    <Button.Triggers>
+                        <DataTrigger TargetType="Button" Binding="{Binding IsFocus}" Value="True">
+                            <Setter Property="Text" Value="{x:Static app:Icons.Compress}" />
+                        </DataTrigger>
+                        <DataTrigger TargetType="Button" Binding="{Binding IsFocus}" Value="False">
+                            <Setter Property="Text" Value="{x:Static app:Icons.FullScreen}" />
+                        </DataTrigger>
+                    </Button.Triggers>
+                </Button>
+            </Grid>
+            <Label Text="{Binding TargetText}" FontFamily="monospace" FontSize="12" LineBreakMode="NoWrap" />
+            <Label Text="{Binding SystemText}" Style="{StaticResource Caption}" IsVisible="{Binding IsFocus, Converter={StaticResource InverseBool}}" />
+
+            <!-- Live guidance -->
+            <Border Padding="12" StrokeThickness="0" BackgroundColor="{AppThemeBinding Light=#F1F3F4, Dark=#202124}"
+                    IsVisible="{Binding HasTarget}">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="10" />
+                </Border.StrokeShape>
+                <Grid>
+                    <!-- Normal: arrow on the left, numbers on the right -->
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8"
+                          IsVisible="{Binding IsFocus, Converter={StaticResource InverseBool}}">
+                        <GraphicsView x:Name="Arrow" Grid.RowSpan="4" HeightRequest="160" WidthRequest="160" />
+                        <Label Grid.Column="1" Text="{Binding DistanceText}" FontSize="30" FontAttributes="Bold" LineBreakMode="NoWrap"
+                               TextColor="{Binding DistanceColor}" />
+                        <Label Grid.Column="1" Grid.Row="1" Text="{Binding Line1}" FontSize="17" FontAttributes="Bold" LineBreakMode="NoWrap" />
+                        <Label Grid.Column="1" Grid.Row="2" Text="{Binding Line2}" FontSize="17" FontAttributes="Bold" LineBreakMode="NoWrap" />
+                        <Label Grid.Column="1" Grid.Row="3" Text="{Binding HeightText}" FontSize="17" FontAttributes="Bold"
+                               TextColor="{StaticResource Primary}" />
+                        <Label Grid.Row="4" Grid.ColumnSpan="2" Text="{Binding DeltaText}" FontFamily="monospace" FontSize="12" LineBreakMode="NoWrap" />
+                        <HorizontalStackLayout Grid.Row="5" Grid.ColumnSpan="2" Spacing="8">
+                            <Border WidthRequest="12" HeightRequest="12" StrokeThickness="0" BackgroundColor="{Binding FixColor}" VerticalOptions="Center">
+                                <Border.StrokeShape>
+                                    <Ellipse />
+                                </Border.StrokeShape>
+                            </Border>
+                            <Label Text="{Binding FixText}" Style="{StaticResource Caption}" VerticalOptions="Center" />
+                            <Label Text="{Binding DirectionText}" Style="{StaticResource Caption}" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                    </Grid>
+
+                    <!-- Full screen: big arrow, big numbers, nothing else -->
+                    <VerticalStackLayout Spacing="6" IsVisible="{Binding IsFocus}">
+                        <GraphicsView x:Name="BigArrow" HeightRequest="300" WidthRequest="300" HorizontalOptions="Center" />
+                        <Label Text="{Binding DistanceText}" FontSize="56" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                               TextColor="{Binding DistanceColor}" LineBreakMode="NoWrap" />
+                        <Label Text="{Binding Line1}" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
+                        <Label Text="{Binding Line2}" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
+                        <Label Text="{Binding HeightText}" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                               TextColor="{StaticResource Primary}" />
+                        <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                            <Border WidthRequest="12" HeightRequest="12" StrokeThickness="0" BackgroundColor="{Binding FixColor}" VerticalOptions="Center">
+                                <Border.StrokeShape>
+                                    <Ellipse />
+                                </Border.StrokeShape>
+                            </Border>
+                            <Label Text="{Binding FixText}" Style="{StaticResource Caption}" FontSize="13" VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+
+            <!-- Tolerance and manual target: hidden in full screen -->
+            <VerticalStackLayout Spacing="8" IsVisible="{Binding IsFocus, Converter={StaticResource InverseBool}}">
+                <Grid ColumnDefinitions="*,120" ColumnSpacing="8">
+                    <Label Text="Допуск, m (вибрация при достигане)" VerticalOptions="Center" />
+                    <Entry Grid.Column="1" Text="{Binding Tolerance}" Keyboard="Numeric" ReturnCommand="{Binding SaveToleranceCommand}"
+                           Unfocused="OnToleranceUnfocused" />
+                </Grid>
+
+                <Border Padding="10" StrokeThickness="1" Stroke="#DADCE0">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="8" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Трасиране по координати" FontAttributes="Bold" />
+                        <Label Text="{Binding SystemText, StringFormat='в системата: {0}'}" Style="{StaticResource Caption}" />
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                            <Entry Text="{Binding ManualX}" Placeholder="X" Keyboard="Numeric" />
+                            <Entry Grid.Column="1" Text="{Binding ManualY}" Placeholder="Y" Keyboard="Numeric" />
+                            <Entry Grid.Column="2" Text="{Binding ManualH}" Placeholder="H (по избор)" Keyboard="Numeric" />
+                        </Grid>
+                        <Label Text="{Binding ManualError}" TextColor="#C62828" IsVisible="{Binding ManualError, Converter={StaticResource NotEmpty}}" />
+                        <Button Text="Трасирай" Command="{Binding SetManualCommand}"
+                                ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.Bullseye}, Color=White, Size=16}" ContentLayout="Left,8" />
+                    </VerticalStackLayout>
+                </Border>
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

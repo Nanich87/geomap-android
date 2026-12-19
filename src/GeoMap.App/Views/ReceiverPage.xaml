@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:GeoMap.App.ViewModels"
+             xmlns:services="clr-namespace:GeoMap.App.Services"
+             xmlns:app="clr-namespace:GeoMap.App"
+             x:Class="GeoMap.App.Views.ReceiverPage"
+             x:DataType="vm:ReceiverViewModel"
+             Title="GNSS приемник">
+
+    <Grid RowDefinitions="Auto,Auto,*" Padding="12" RowSpacing="8">
+
+        <Label Text="{Binding StatusText}" FontSize="15" />
+
+        <HorizontalStackLayout Grid.Row="1" Spacing="8">
+            <Button Text="Обнови" Command="{Binding RefreshCommand}" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.ArrowsRotate}, Color=White, Size=16}" ContentLayout="Left,8"
+                    IsVisible="{Binding IsConnected, Converter={StaticResource InverseBool}}" />
+            <Button Text="Прекъсни" Command="{Binding DisconnectCommand}" IsVisible="{Binding IsConnected}" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.LinkSlash}, Color=White, Size=16}" ContentLayout="Left,8"
+                    BackgroundColor="#C62828" />
+            <Button Text="Настрой" Command="{Binding SetupCommand}" IsVisible="{Binding IsConnected}" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.Gear}, Color=White, Size=16}" ContentLayout="Left,8" />
+            <Button Text="NTRIP" Command="{Binding NtripCommand}" BackgroundColor="{StaticResource Accent}" TextColor="Black" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.TowerBroadcast}, Color=Black, Size=16}" ContentLayout="Left,8" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource Primary}" />
+        </HorizontalStackLayout>
+
+        <!-- Paired devices: the whole screen while not connected -->
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Devices}" SelectionMode="None"
+                        IsVisible="{Binding IsConnected, Converter={StaticResource InverseBool}}">
+            <CollectionView.EmptyView>
+                <Label Text="Натиснете „Обнови“. Приемникът трябва да е сдвоен от настройките на Android."
+                       Margin="0,12" TextColor="Gray" />
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="services:BluetoothDeviceInfo">
+                    <Border Margin="0,4" Padding="12" StrokeThickness="1" Stroke="#DADCE0">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="8" />
+                        </Border.StrokeShape>
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer
+                                Command="{Binding ConnectCommand, Source={RelativeSource AncestorType={x:Type vm:ReceiverViewModel}}, x:DataType=vm:ReceiverViewModel}"
+                                CommandParameter="{Binding .}" />
+                        </Border.GestureRecognizers>
+                        <VerticalStackLayout>
+                            <Label Text="{Binding Name}" FontSize="16" FontAttributes="Bold" />
+                            <Label Text="{Binding Details}" FontSize="12" TextColor="Gray" />
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <!-- NMEA log: only while connected -->
+        <Grid Grid.Row="2" RowDefinitions="Auto,Auto,*" RowSpacing="8" IsVisible="{Binding IsConnected}">
+            <Label Grid.Row="1" Text="{Binding SentenceStats}" FontSize="12" TextColor="Gray" />
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <Label Text="NMEA поток" FontAttributes="Bold" VerticalOptions="Center" />
+                <HorizontalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                    <Label Text="Пауза" VerticalOptions="Center" />
+                    <Switch IsToggled="{Binding IsLogPaused}" />
+                </HorizontalStackLayout>
+                <Button Grid.Column="2" Text="Изчисти" Command="{Binding ClearLogCommand}" Padding="10,4" />
+            </Grid>
+
+            <Border Grid.Row="2" Padding="8" StrokeThickness="0" BackgroundColor="#202124">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="8" />
+                </Border.StrokeShape>
+                <ScrollView>
+                    <Label Text="{Binding LogText}" FontFamily="monospace" FontSize="11" TextColor="#9FE870" LineBreakMode="CharacterWrap" />
+                </ScrollView>
+            </Border>
+        </Grid>
+    </Grid>
+
+</ContentPage>

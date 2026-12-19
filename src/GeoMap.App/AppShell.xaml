@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+       xmlns:views="clr-namespace:GeoMap.App.Views"
+       xmlns:app="clr-namespace:GeoMap.App"
+       x:Class="GeoMap.App.AppShell"
+       Shell.FlyoutBehavior="Disabled">
+
+    <TabBar>
+        <ShellContent Title="Карта" Icon="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.Map}, Size=20}" Route="map" ContentTemplate="{DataTemplate views:MapPage}" />
+        <ShellContent Title="Трасиране" Icon="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.Bullseye}, Size=20}" Route="stakeout" ContentTemplate="{DataTemplate views:StakeoutPage}" />
+        <ShellContent Title="Проекти" Icon="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.FolderOpen}, Size=20}" Route="projects" ContentTemplate="{DataTemplate views:ProjectsPage}" />
+        <ShellContent Title="Приемник" Icon="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.SatelliteDish}, Size=20}" Route="receiver" ContentTemplate="{DataTemplate views:ReceiverPage}" />
+    </TabBar>
+
+</Shell>

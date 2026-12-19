@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:GeoMap.App.ViewModels"
+             xmlns:app="clr-namespace:GeoMap.App"
+             x:Class="GeoMap.App.Views.DataPage"
+             x:DataType="vm:DataViewModel"
+             Title="Данни на проекта">
+
+    <Grid RowDefinitions="Auto,Auto,*" Padding="12" RowSpacing="8">
+
+        <!-- Filter -->
+        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+            <Button Text="{Binding PointsTab}" Command="{Binding ShowPointsCommand}" Padding="4,8" FontSize="13">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsPoints}" Value="False">
+                        <Setter Property="BackgroundColor" Value="#5F6368" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+            <Button Grid.Column="1" Text="{Binding LinesTab}" Command="{Binding ShowLinesCommand}" Padding="4,8" FontSize="13">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsLines}" Value="False">
+                        <Setter Property="BackgroundColor" Value="#5F6368" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+            <Button Grid.Column="2" Text="{Binding PolygonsTab}" Command="{Binding ShowPolygonsCommand}" Padding="4,8" FontSize="13">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsPolygons}" Value="False">
+                        <Setter Property="BackgroundColor" Value="#5F6368" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+        </Grid>
+
+        <Label Grid.Row="1" Text="{Binding SummaryText}" FontAttributes="Bold"
+               IsVisible="{Binding SummaryText, Converter={StaticResource NotEmpty}}" />
+
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Items}" SelectionMode="None">
+            <CollectionView.EmptyView>
+                <Label Text="{Binding EmptyText}" Margin="0,12" TextColor="Gray" />
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:DataItem">
+                    <Border Margin="0,3" Padding="10,6" StrokeThickness="1" Stroke="#DADCE0">
+                        <Border.StrokeShape>
+                            <RoundRectangle CornerRadius="8" />
+                        </Border.StrokeShape>
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                            <Label Text="{Binding Icon}" Style="{StaticResource Icon}" FontSize="18" TextColor="#1565C0" />
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                                <Label Text="{Binding Name}" FontSize="15" FontAttributes="Bold" />
+                                <Label Text="{Binding Details}" FontSize="12" TextColor="Gray" />
+                            </VerticalStackLayout>
+                            <!-- Points: stakeout; lines and polygons: rename -->
+                            <Button Grid.Column="2" Text="{x:Static app:Icons.Bullseye}" Style="{StaticResource IconButton}"
+                                    IsVisible="{Binding IsPoint}" SemanticProperties.Description="Трасирай"
+                                    Command="{Binding StakeoutCommand, Source={RelativeSource AncestorType={x:Type vm:DataViewModel}}, x:DataType=vm:DataViewModel}"
+                                    CommandParameter="{Binding .}" />
+                            <Button Grid.Column="2" Text="{x:Static app:Icons.Pen}" Style="{StaticResource IconButton}"
+                                    IsVisible="{Binding IsPoint, Converter={StaticResource InverseBool}}" SemanticProperties.Description="Преименувай"
+                                    Command="{Binding EditCommand, Source={RelativeSource AncestorType={x:Type vm:DataViewModel}}, x:DataType=vm:DataViewModel}"
+                                    CommandParameter="{Binding .}" />
+                            <Button Grid.Column="3" Text="{x:Static app:Icons.Trash}" Style="{StaticResource IconButton}" TextColor="#C62828"
+                                    SemanticProperties.Description="Изтрий"
+                                    Command="{Binding DeleteCommand, Source={RelativeSource AncestorType={x:Type vm:DataViewModel}}, x:DataType=vm:DataViewModel}"
+                                    CommandParameter="{Binding .}" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+
+</ContentPage>

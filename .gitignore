@@ -1,0 +1,13 @@
+bin/
+obj/
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.swp
+*.apk
+*.aab
+TestResults/
+__pycache__/
+*.pyc
