@@ -151,6 +151,10 @@ python3 tools/ogc-sim/ogc_server.py            # порт 8085; --no-json: WFS �
 4. Офлайн карти (MBTiles).
 5. NTRIP през TLS (порт 443) и квазигеоид за нормални височини.
 
+## Лиценз
+
+Кодът е под лиценз [MIT](LICENSE). Чуждите ресурси по-долу имат свои лицензи.
+
 ## Лицензи на чужди ресурси
 
 - Иконите са от [Font Awesome Free](https://fontawesome.com) 6.7.2 (Fonticons, Inc.): шрифтът `fa-solid-900.ttf` е под SIL OFL 1.1, а иконите под CC BY 4.0. Пълният текст е в `src/GeoMap.App/Resources/Fonts/FontAwesome-LICENSE.txt`.
