@@ -1,0 +1,62 @@
+# Builds the solution, runs the tests and publishes an installable APK.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: 21
+
+      - name: Install the MAUI Android workload
+        run: dotnet workload install maui-android
+
+      - name: Install the Android SDK packages the app needs
+        run: >
+          dotnet build src/GeoMap.App/GeoMap.App.csproj -t:InstallAndroidDependencies
+          -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSDKLicenses=true
+
+      - name: Build
+        run: dotnet build GeoMap.slnx -c Release -p:AndroidSdkDirectory="$ANDROID_HOME"
+
+      - name: Test
+        run: dotnet test tests/GeoMap.Core.Tests -c Release --no-build
+
+      # Signed with the debug key: fine for testing, not for Google Play.
+      - name: Publish the APK
+        run: >
+          dotnet publish src/GeoMap.App/GeoMap.App.csproj -c Release -f net10.0-android
+          -p:AndroidPackageFormats=apk -p:AndroidSdkDirectory="$ANDROID_HOME" -o artifacts
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GeoMap-apk
+          path: artifacts/*-Signed.apk
+          if-no-files-found: error
