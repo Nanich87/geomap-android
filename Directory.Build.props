@@ -15,7 +15,7 @@
   <!-- Style analyzers for every project except the analyzer itself (docs/code-style.md). -->
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'GeoMap.Analyzers'">
     <!-- The StyleCop rules in use are switched on in .editorconfig. -->
-    <PackageReference Include="StyleCop.Analyzers" Version="1.2.0-beta.556" PrivateAssets="all" />
+    <PackageReference Include="StyleCop.Analyzers" Version="1.3.180" PrivateAssets="all" />
     <!-- GM0001-GM0008: the style checks described in docs/code-style.md. -->
     <ProjectReference Include="$(MSBuildThisFileDirectory)tools/GeoMap.Analyzers/GeoMap.Analyzers.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" SetTargetFramework="TargetFramework=netstandard2.0"
