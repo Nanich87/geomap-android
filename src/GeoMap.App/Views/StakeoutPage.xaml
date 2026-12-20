@@ -1,24 +1,25 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:vm="clr-namespace:GeoMap.App.ViewModels"
-             xmlns:app="clr-namespace:GeoMap.App"
+             xmlns:res="clr-namespace:GeoMap.Presentation.Resources;assembly=GeoMap.Presentation"
+             xmlns:vm="clr-namespace:GeoMap.Presentation.ViewModels;assembly=GeoMap.Presentation"
+             xmlns:app="clr-namespace:GeoMap.Presentation;assembly=GeoMap.Presentation"
              x:Class="GeoMap.App.Views.StakeoutPage"
              x:DataType="vm:StakeoutViewModel"
-             Title="Трасиране">
+             Title="{x:Static res:Strings.TabStakeout}">
 
     <ScrollView>
         <VerticalStackLayout Padding="12" Spacing="8">
 
             <!-- Target -->
             <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
-                <Picker ItemsSource="{Binding PointNames}" SelectedIndex="{Binding SelectedPointIndex}" Title="точка от проекта" />
+                <Picker ItemsSource="{Binding PointNames}" SelectedIndex="{Binding SelectedPointIndex}" Title="{x:Static res:Strings.ProjectPoint}" />
                 <Button Grid.Column="1" Text="{x:Static app:Icons.ForwardStep}" Style="{StaticResource IconButton}" Command="{Binding NextCommand}"
-                        SemanticProperties.Description="Следваща точка" />
+                        SemanticProperties.Description="{x:Static res:Strings.NextPoint}" />
                 <Button Grid.Column="2" Text="{x:Static app:Icons.Xmark}" Style="{StaticResource IconButton}" Command="{Binding ClearTargetCommand}"
-                        IsVisible="{Binding HasTarget}" TextColor="#80868B" SemanticProperties.Description="Без цел" />
+                        IsVisible="{Binding HasTarget}" TextColor="#80868B" SemanticProperties.Description="{x:Static res:Strings.NoTarget}" />
                 <Button Grid.Column="3" Style="{StaticResource IconButton}" Command="{Binding ToggleFocusCommand}"
-                        IsVisible="{Binding HasTarget}" SemanticProperties.Description="Цял екран">
+                        IsVisible="{Binding HasTarget}" SemanticProperties.Description="{x:Static res:Strings.FullScreen}">
                     <Button.Triggers>
                         <DataTrigger TargetType="Button" Binding="{Binding IsFocus}" Value="True">
                             <Setter Property="Text" Value="{x:Static app:Icons.Compress}" />
@@ -85,7 +86,7 @@
             <!-- Tolerance and manual target: hidden in full screen -->
             <VerticalStackLayout Spacing="8" IsVisible="{Binding IsFocus, Converter={StaticResource InverseBool}}">
                 <Grid ColumnDefinitions="*,120" ColumnSpacing="8">
-                    <Label Text="Допуск, m (вибрация при достигане)" VerticalOptions="Center" />
+                    <Label Text="{x:Static res:Strings.ToleranceHint}" VerticalOptions="Center" />
                     <Entry Grid.Column="1" Text="{Binding Tolerance}" Keyboard="Numeric" ReturnCommand="{Binding SaveToleranceCommand}"
                            Unfocused="OnToleranceUnfocused" />
                 </Grid>
@@ -95,15 +96,15 @@
                         <RoundRectangle CornerRadius="8" />
                     </Border.StrokeShape>
                     <VerticalStackLayout Spacing="6">
-                        <Label Text="Трасиране по координати" FontAttributes="Bold" />
-                        <Label Text="{Binding SystemText, StringFormat='в системата: {0}'}" Style="{StaticResource Caption}" />
+                        <Label Text="{x:Static res:Strings.StakeoutByCoordinates}" FontAttributes="Bold" />
+                        <Label Text="{Binding SystemText, StringFormat={x:Static res:Strings.InSystem}}" Style="{StaticResource Caption}" />
                         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
                             <Entry Text="{Binding ManualX}" Placeholder="X" Keyboard="Numeric" />
                             <Entry Grid.Column="1" Text="{Binding ManualY}" Placeholder="Y" Keyboard="Numeric" />
-                            <Entry Grid.Column="2" Text="{Binding ManualH}" Placeholder="H (по избор)" Keyboard="Numeric" />
+                            <Entry Grid.Column="2" Text="{Binding ManualH}" Placeholder="{x:Static res:Strings.HeightOptional}" Keyboard="Numeric" />
                         </Grid>
                         <Label Text="{Binding ManualError}" TextColor="#C62828" IsVisible="{Binding ManualError, Converter={StaticResource NotEmpty}}" />
-                        <Button Text="Трасирай" Command="{Binding SetManualCommand}"
+                        <Button Text="{x:Static res:Strings.StakeOut}" Command="{Binding SetManualCommand}"
                                 ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.Bullseye}, Color=White, Size=16}" ContentLayout="Left,8" />
                     </VerticalStackLayout>
                 </Border>

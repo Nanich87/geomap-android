@@ -1,16 +1,21 @@
 namespace GeoMap.App
 {
+    using System;
+    using System.IO;
+    using System.Threading.Tasks;
     using GeoMap.App.Services;
-    using GeoMap.App.ViewModels;
     using GeoMap.App.Views;
+    using GeoMap.Presentation;
+    using GeoMap.Presentation.Services;
+    using GeoMap.Presentation.ViewModels;
     using Microsoft.Extensions.DependencyInjection;
+    using Microsoft.Extensions.Logging;
     using Microsoft.Maui;
+    using Microsoft.Maui.ApplicationModel;
     using Microsoft.Maui.Controls.Hosting;
     using Microsoft.Maui.Hosting;
+    using Microsoft.Maui.Storage;
     using SkiaSharp.Views.Maui.Controls.Hosting;
-#if DEBUG
-    using Microsoft.Extensions.Logging;
-#endif
 
     /// <summary>The app's start-up: MAUI, Mapsui, fonts and the services.</summary>
     public static class MauiProgram
@@ -25,6 +30,15 @@ namespace GeoMap.App
                 .UseSkiaSharp() // required by Mapsui
                 .ConfigureFonts(fonts => fonts.AddFont("fa-solid-900.ttf", Icons.Font));
 
+            builder.Services.AddSingleton<IDialogService, MauiDialogService>();
+            builder.Services.AddSingleton<INavigationService, MauiNavigationService>();
+            builder.Services.AddSingleton<IUiThread, MauiUiThread>();
+            builder.Services.AddSingleton<ISettings, MauiSettings>();
+            builder.Services.AddSingleton<ISecretStore, MauiSecretStore>();
+            builder.Services.AddSingleton<IAppEnvironment, MauiAppEnvironment>();
+            builder.Services.AddSingleton<IShareService, MauiShareService>();
+            builder.Services.AddSingleton<IFilePickerService, MauiFilePickerService>();
+            builder.Services.AddSingleton<IHaptics, MauiHaptics>();
             builder.Services.AddSingleton<IBluetoothConnector, Droid.AndroidBluetoothConnector>();
             builder.Services.AddSingleton<IBackgroundExecution, Droid.AndroidBackgroundExecution>();
             builder.Services.AddSingleton<GnssService>();
@@ -58,11 +72,22 @@ namespace GeoMap.App
             builder.Services.AddSingleton<StakeoutPage>();
             builder.Services.AddTransient<CalibrationPage>();
 
+            // The log file can be shared from the receiver page, to see what went wrong in the field.
+            var logFile = new FileLoggerProvider(Path.Combine(FileSystem.AppDataDirectory, "logs", "geomap.log"));
+            builder.Logging.AddProvider(logFile);
+            builder.Services.AddSingleton(logFile);
 #if DEBUG
             builder.Logging.AddDebug();
 #endif
 
             var app = builder.Build();
+
+            // Crashes go to the log file too.
+            var log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("App");
+            AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+                log.LogCritical(e.ExceptionObject as Exception, "Unhandled exception");
+            TaskScheduler.UnobservedTaskException += (_, e) => log.LogError(e.Exception, "Unobserved task exception");
+            log.LogInformation("GeoMap {Version} started", AppInfo.VersionString);
 
             // Open the project used last time.
             app.Services.GetRequiredService<ProjectService>().RestoreLast();

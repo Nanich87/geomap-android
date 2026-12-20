@@ -5,6 +5,7 @@ namespace GeoMap.Data
     using System.Globalization;
     using System.IO;
     using System.Linq;
+    using GeoMap.Core.Resources;
     using Microsoft.Data.Sqlite;
 
     /// <summary>
@@ -89,7 +90,7 @@ namespace GeoMap.Data
                 cmd.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE name IN ('tiles', 'metadata')";
                 if ((long)cmd.ExecuteScalar()! < 2)
                 {
-                    throw new InvalidDataException("Файлът не е MBTiles (няма таблици tiles и metadata).");
+                    throw new InvalidDataException(CoreStrings.NotMbTiles);
                 }
 
                 return new MbTiles(c);
@@ -97,7 +98,7 @@ namespace GeoMap.Data
             catch (SqliteException ex)
             {
                 c.Dispose();
-                throw new InvalidDataException("Файлът не е SQLite/MBTiles: " + ex.Message, ex);
+                throw new InvalidDataException(CoreStrings.NotSqlitePrefix + ex.Message, ex);
             }
             catch
             {

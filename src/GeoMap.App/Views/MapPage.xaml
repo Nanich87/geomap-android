@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:vm="clr-namespace:GeoMap.App.ViewModels"
-             xmlns:app="clr-namespace:GeoMap.App"
+             xmlns:res="clr-namespace:GeoMap.Presentation.Resources;assembly=GeoMap.Presentation"
+             xmlns:vm="clr-namespace:GeoMap.Presentation.ViewModels;assembly=GeoMap.Presentation"
+             xmlns:app="clr-namespace:GeoMap.Presentation;assembly=GeoMap.Presentation"
              x:Class="GeoMap.App.Views.MapPage"
              x:DataType="vm:MapViewModel"
              Shell.NavBarIsVisible="False">
@@ -78,15 +79,15 @@
                 </VerticalStackLayout>
 
                 <VerticalStackLayout Grid.Row="2" Grid.Column="0" IsVisible="{Binding IsCompact, Converter={StaticResource InverseBool}}">
-                    <Label Text="Точност H/V" Style="{StaticResource Caption}" />
+                    <Label Text="{x:Static res:Strings.AccuracyHV}" Style="{StaticResource Caption}" />
                     <Label Text="{Binding AccuracyText}" Style="{StaticResource Value}" FontSize="13" LineBreakMode="NoWrap" />
                 </VerticalStackLayout>
                 <VerticalStackLayout Grid.Row="2" Grid.Column="1" IsVisible="{Binding IsCompact, Converter={StaticResource InverseBool}}">
-                    <Label Text="Сателити" Style="{StaticResource Caption}" />
+                    <Label Text="{x:Static res:Strings.Satellites}" Style="{StaticResource Caption}" />
                     <Label Text="{Binding SatellitesText}" Style="{StaticResource Value}" FontSize="13" LineBreakMode="NoWrap" />
                 </VerticalStackLayout>
                 <VerticalStackLayout Grid.Row="2" Grid.Column="2" IsVisible="{Binding IsCompact, Converter={StaticResource InverseBool}}">
-                    <Label Text="Корекции" Style="{StaticResource Caption}" />
+                    <Label Text="{x:Static res:Strings.Corrections}" Style="{StaticResource Caption}" />
                     <Label Text="{Binding CorrectionAgeText}" Style="{StaticResource Value}" FontSize="13" LineBreakMode="NoWrap" />
                 </VerticalStackLayout>
 
@@ -109,12 +110,12 @@
             <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="2">
                 <Label Text="{Binding TitleText}" Style="{StaticResource Value}" FontSize="15" VerticalOptions="Center" />
                 <Button Grid.Column="1" Grid.RowSpan="2" Text="{x:Static app:Icons.Undo}" Style="{StaticResource IconButton}"
-                        Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" SemanticProperties.Description="Махни последния връх" />
+                        Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" SemanticProperties.Description="{x:Static res:Strings.RemoveLastVertex}" />
                 <Button Grid.Column="2" Grid.RowSpan="2" Text="{x:Static app:Icons.Xmark}" Style="{StaticResource IconButton}" TextColor="#C62828"
-                        Command="{Binding CancelCommand}" SemanticProperties.Description="Откажи обекта" />
+                        Command="{Binding CancelCommand}" SemanticProperties.Description="{x:Static res:Strings.DiscardFeature}" />
                 <Button Grid.Column="3" Grid.RowSpan="2" Text="{x:Static app:Icons.Check}" Style="{StaticResource IconButton}"
                         BackgroundColor="{StaticResource Primary}" TextColor="White"
-                        Command="{Binding FinishCommand}" IsEnabled="{Binding CanFinish}" SemanticProperties.Description="Запази обекта" />
+                        Command="{Binding FinishCommand}" IsEnabled="{Binding CanFinish}" SemanticProperties.Description="{x:Static res:Strings.SaveTheFeature}" />
                 <Label Grid.Row="1" Text="{Binding MeasureText}" Style="{StaticResource Value}" FontSize="13" LineBreakMode="TailTruncation" />
                 <Label Grid.Row="2" Grid.ColumnSpan="4" Text="{Binding WarningText}" TextColor="#C62828" FontSize="12"
                        IsVisible="{Binding WarningText, Converter={StaticResource NotEmpty}}" />
@@ -132,21 +133,21 @@
             </Border.StrokeShape>
             <VerticalStackLayout Spacing="4">
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="4">
-                    <Button Grid.Column="0" Text="Дължина" Command="{Binding SetDistanceCommand}" Padding="2,4" FontSize="13">
+                    <Button Grid.Column="0" Text="{x:Static res:Strings.Length}" Command="{Binding SetDistanceCommand}" Padding="2,4" FontSize="13">
                         <Button.Triggers>
                             <DataTrigger TargetType="Button" Binding="{Binding IsDistance}" Value="False">
                                 <Setter Property="BackgroundColor" Value="#5F6368" />
                             </DataTrigger>
                         </Button.Triggers>
                     </Button>
-                    <Button Grid.Column="1" Text="Площ" Command="{Binding SetAreaCommand}" Padding="2,4" FontSize="13">
+                    <Button Grid.Column="1" Text="{x:Static res:Strings.Area}" Command="{Binding SetAreaCommand}" Padding="2,4" FontSize="13">
                         <Button.Triggers>
                             <DataTrigger TargetType="Button" Binding="{Binding IsArea}" Value="False">
                                 <Setter Property="BackgroundColor" Value="#5F6368" />
                             </DataTrigger>
                         </Button.Triggers>
                     </Button>
-                    <Button Grid.Column="2" Text="Ъгъл" Command="{Binding SetAngleCommand}" Padding="2,4" FontSize="13">
+                    <Button Grid.Column="2" Text="{x:Static res:Strings.Angle}" Command="{Binding SetAngleCommand}" Padding="2,4" FontSize="13">
                         <Button.Triggers>
                             <DataTrigger TargetType="Button" Binding="{Binding IsAngle}" Value="False">
                                 <Setter Property="BackgroundColor" Value="#5F6368" />
@@ -161,13 +162,13 @@
                 <Label Text="{Binding HintText}" Style="{StaticResource Caption}" />
                 <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto">
                     <Button Text="{x:Static app:Icons.LocationCrosshairs}" Style="{StaticResource IconButton}"
-                            Command="{Binding AddPositionCommand}" SemanticProperties.Description="Добави моята позиция" />
+                            Command="{Binding AddPositionCommand}" SemanticProperties.Description="{x:Static res:Strings.AddMyPosition}" />
                     <Button Grid.Column="1" Text="{x:Static app:Icons.Undo}" Style="{StaticResource IconButton}"
-                            Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" SemanticProperties.Description="Махни последния връх" />
+                            Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" SemanticProperties.Description="{x:Static res:Strings.RemoveLastVertex}" />
                     <Button Grid.Column="2" Text="{x:Static app:Icons.Trash}" Style="{StaticResource IconButton}"
-                            Command="{Binding ClearCommand}" IsEnabled="{Binding CanUndo}" SemanticProperties.Description="Изчисти" />
+                            Command="{Binding ClearCommand}" IsEnabled="{Binding CanUndo}" SemanticProperties.Description="{x:Static res:Strings.Clear}" />
                     <Button Grid.Column="4" Text="{x:Static app:Icons.Xmark}" Style="{StaticResource IconButton}" TextColor="#C62828"
-                            Command="{Binding CloseCommand}" SemanticProperties.Description="Затвори измерването" />
+                            Command="{Binding CloseCommand}" SemanticProperties.Description="{x:Static res:Strings.CloseMeasuring}" />
                 </Grid>
             </VerticalStackLayout>
         </Border>
@@ -175,17 +176,17 @@
         <!-- Map buttons, within thumb reach -->
         <VerticalStackLayout VerticalOptions="End" HorizontalOptions="End" Margin="0,0,16,24" Spacing="14">
             <Button Text="{x:Static app:Icons.LayerGroup}" Style="{StaticResource MapFab}" Clicked="OnLayersClicked"
-                    HorizontalOptions="Center" SemanticProperties.Description="Подложка и слоеве" />
+                    HorizontalOptions="Center" SemanticProperties.Description="{x:Static res:Strings.BaseMapAndLayers}" />
             <Button x:Name="MeasureButton" Text="{x:Static app:Icons.Ruler}" Style="{StaticResource MapFab}" Clicked="OnMeasureClicked"
-                    HorizontalOptions="Center" SemanticProperties.Description="Измерване" />
+                    HorizontalOptions="Center" SemanticProperties.Description="{x:Static res:Strings.Measuring}" />
             <Button x:Name="DrawButton" Text="{x:Static app:Icons.DrawPolygon}" Style="{StaticResource MapFab}" Clicked="OnDrawClicked"
-                    HorizontalOptions="Center" SemanticProperties.Description="Нова линия или полигон" />
+                    HorizontalOptions="Center" SemanticProperties.Description="{x:Static res:Strings.NewLineOrPolygon}" />
             <Button Text="{x:Static app:Icons.ZoomToExtent}" Style="{StaticResource MapFab}" Clicked="OnZoomToPointsClicked"
-                    HorizontalOptions="Center" SemanticProperties.Description="Покажи всички точки" />
+                    HorizontalOptions="Center" SemanticProperties.Description="{x:Static res:Strings.ShowAllPoints}" />
             <Button x:Name="FollowButton" Text="{x:Static app:Icons.LocationCrosshairs}" Style="{StaticResource MapFab}"
-                    Clicked="OnFollowClicked" HorizontalOptions="Center" SemanticProperties.Description="Следвай позицията" />
+                    Clicked="OnFollowClicked" HorizontalOptions="Center" SemanticProperties.Description="{x:Static res:Strings.FollowPosition}" />
             <Button Text="{x:Static app:Icons.Plus}" Style="{StaticResource MapFabMain}" Clicked="OnRecordClicked"
-                    SemanticProperties.Description="Запиши точка" />
+                    SemanticProperties.Description="{x:Static res:Strings.RecordPoint}" />
         </VerticalStackLayout>
     </Grid>
 

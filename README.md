@@ -15,23 +15,32 @@ src/
     Gnss/               NMEA парсер, разделяне на потока, GnssReceiver, GnssSnapshot
     Coordinates/        Lambert 2SP, КС 2005 (EPSG:7801)
     Ogc/                WMS/WFS: GetCapabilities, GetFeature, GeoJSON и GML, оси и проекции
-  GeoMap.App/           MAUI приложение (net10.0-android)
-    Services/           GnssService (връзката с приемника), IBluetoothConnector
+  GeoMap.Data/          GeoPackage проекти и MBTiles (SQLite)
+  GeoMap.Presentation/  ViewModels и услугите на приложението, без MAUI (net10.0)
+    Services/           GnssService, NtripService, проекти, слоеве; интерфейси към платформата
     ViewModels/         MVVM (CommunityToolkit.Mvvm)
-    Views/              Карта, Приемник
+  GeoMap.App/           MAUI приложение (net10.0-android)
+    Services/           MAUI реализации на интерфейсите: диалози, настройки, споделяне
+    Views/              Карта, Приемник и останалите страници
     Platforms/Android/  Bluetooth SPP, разрешения, MainActivity
 tests/
   GeoMap.Core.Tests/    xUnit тестове за NMEA и проекциите
+  GeoMap.Presentation.Tests/  тестове на услугите и ViewModels с фалшива платформа
 tools/
   nmea-sim/             симулатор на GNSS приемник по Bluetooth SPP (Linux, BlueZ)
   ntrip-sim/            тестов NTRIP кастер
   ogc-sim/              тестов WMS/WFS сървър
-  GeoMap.Analyzers/     проверки на стила (GM0001 summary, GM0002 празни редове)
+  GeoMap.Analyzers/     проверки на стила (GM0001-GM0008, виж docs/code-style.md)
 docs/
   code-style.md         правила за форматиране на кода
 ```
 
-Логиката е в `GeoMap.Core` и не зависи от MAUI, така че може да се тества на компютър и да се ползва с друг UI.
+Логиката е в `GeoMap.Core`, `GeoMap.Data` и `GeoMap.Presentation` и не зависи от MAUI, така че може да се тества на
+компютър и да се ползва с друг UI (например Windows или Avalonia за Linux). `GeoMap.Presentation` стига до платформата само
+през малки интерфейси (`IDialogService`, `ISettings`, `IUiThread` и т.н.), а `GeoMap.App` ги реализира с MAUI.
+
+Приложението е на български и английски според езика на телефона (английски за всички останали езици). Текстовете са в
+`src/GeoMap.Presentation/Resources/Strings*.resx` и `src/GeoMap.Core/Resources/CoreStrings*.resx`.
 
 ## Какво работи
 
@@ -76,6 +85,7 @@ docs/
 
 ```bash
 dotnet test tests/GeoMap.Core.Tests
+dotnet test tests/GeoMap.Presentation.Tests
 dotnet build src/GeoMap.App -f net10.0-android
 # инсталиране и стартиране на свързан телефон (USB debugging):
 dotnet build src/GeoMap.App -f net10.0-android -t:Run

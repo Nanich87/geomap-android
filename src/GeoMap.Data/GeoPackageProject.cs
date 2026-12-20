@@ -7,6 +7,7 @@ namespace GeoMap.Data
     using System.Linq;
     using GeoMap.Core.Calibration;
     using GeoMap.Core.Gnss;
+    using GeoMap.Core.Resources;
     using GeoMap.Core.Survey;
     using Microsoft.Data.Sqlite;
 
@@ -228,7 +229,7 @@ namespace GeoMap.Data
         {
             if (FeaturesUsingPoint(id) is { Count: > 0 } users)
             {
-                throw new InvalidOperationException($"Точката е връх на: {string.Join(", ", users)}. Изтрийте първо тях.");
+                throw new InvalidOperationException(string.Format(CultureInfo.CurrentCulture, CoreStrings.PointIsVertexOf, string.Join(", ", users)));
             }
 
             using var c = Connect();
@@ -302,12 +303,12 @@ namespace GeoMap.Data
         {
             if (!f.IsComplete)
             {
-                throw new ArgumentException($"Нужни са поне {SurveyFeature.MinimumVertices(f.Kind)} върха.", nameof(f));
+                throw new ArgumentException(string.Format(CultureInfo.CurrentCulture, CoreStrings.NeedsVertices, SurveyFeature.MinimumVertices(f.Kind)), nameof(f));
             }
 
             if (vertices.Count != f.PointIds.Count || vertices.Where((v, i) => v.Id != f.PointIds[i]).Any())
             {
-                throw new ArgumentException("Върховете не съвпадат с точките на обекта.", nameof(vertices));
+                throw new ArgumentException(CoreStrings.VerticesDoNotMatch, nameof(vertices));
             }
 
             var polygon = f.Kind == FeatureKind.Polygon;

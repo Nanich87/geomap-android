@@ -1,5 +1,7 @@
 namespace GeoMap.Core.Gnss
 {
+    using GeoMap.Core.Resources;
+
     /// <summary>Helpers for <see cref="FixQuality"/>.</summary>
     public static class FixQualityExtensions
     {
@@ -28,15 +30,15 @@ namespace GeoMap.Core.Gnss
         {
             return q switch
             {
-                FixQuality.Invalid => "Няма решение",
-                FixQuality.Autonomous => "Автономно",
+                FixQuality.Invalid => CoreStrings.FixNone,
+                FixQuality.Autonomous => CoreStrings.FixAutonomous,
                 FixQuality.Dgps => "DGPS",
                 FixQuality.Pps => "PPS",
                 FixQuality.RtkFixed => "RTK Fixed",
                 FixQuality.RtkFloat => "RTK Float",
-                FixQuality.DeadReckoning => "Оценка (DR)",
-                FixQuality.Manual => "Ръчно",
-                FixQuality.Simulation => "Симулация",
+                FixQuality.DeadReckoning => CoreStrings.FixEstimated,
+                FixQuality.Manual => CoreStrings.FixManual,
+                FixQuality.Simulation => CoreStrings.FixSimulation,
                 _ => q.ToString(),
             };
         }

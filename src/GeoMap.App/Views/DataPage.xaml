@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:vm="clr-namespace:GeoMap.App.ViewModels"
-             xmlns:app="clr-namespace:GeoMap.App"
+             xmlns:res="clr-namespace:GeoMap.Presentation.Resources;assembly=GeoMap.Presentation"
+             xmlns:vm="clr-namespace:GeoMap.Presentation.ViewModels;assembly=GeoMap.Presentation"
+             xmlns:app="clr-namespace:GeoMap.Presentation;assembly=GeoMap.Presentation"
              x:Class="GeoMap.App.Views.DataPage"
              x:DataType="vm:DataViewModel"
-             Title="Данни на проекта">
+             Title="{x:Static res:Strings.ProjectData}">
 
     <Grid RowDefinitions="Auto,Auto,*" Padding="12" RowSpacing="8">
 
@@ -55,15 +56,15 @@
                             </VerticalStackLayout>
                             <!-- Points: stakeout; lines and polygons: rename -->
                             <Button Grid.Column="2" Text="{x:Static app:Icons.Bullseye}" Style="{StaticResource IconButton}"
-                                    IsVisible="{Binding IsPoint}" SemanticProperties.Description="Трасирай"
+                                    IsVisible="{Binding IsPoint}" SemanticProperties.Description="{x:Static res:Strings.StakeOut}"
                                     Command="{Binding StakeoutCommand, Source={RelativeSource AncestorType={x:Type vm:DataViewModel}}, x:DataType=vm:DataViewModel}"
                                     CommandParameter="{Binding .}" />
                             <Button Grid.Column="2" Text="{x:Static app:Icons.Pen}" Style="{StaticResource IconButton}"
-                                    IsVisible="{Binding IsPoint, Converter={StaticResource InverseBool}}" SemanticProperties.Description="Преименувай"
+                                    IsVisible="{Binding IsPoint, Converter={StaticResource InverseBool}}" SemanticProperties.Description="{x:Static res:Strings.Rename}"
                                     Command="{Binding EditCommand, Source={RelativeSource AncestorType={x:Type vm:DataViewModel}}, x:DataType=vm:DataViewModel}"
                                     CommandParameter="{Binding .}" />
                             <Button Grid.Column="3" Text="{x:Static app:Icons.Trash}" Style="{StaticResource IconButton}" TextColor="#C62828"
-                                    SemanticProperties.Description="Изтрий"
+                                    SemanticProperties.Description="{x:Static res:Strings.Delete}"
                                     Command="{Binding DeleteCommand, Source={RelativeSource AncestorType={x:Type vm:DataViewModel}}, x:DataType=vm:DataViewModel}"
                                     CommandParameter="{Binding .}" />
                         </Grid>

@@ -3,13 +3,13 @@ namespace GeoMap.App.Views
     using System;
     using System.Collections.Generic;
     using System.Linq;
-    using System.Net.Http;
     using System.Threading.Tasks;
     using BruTile;
     using BruTile.Predefined;
     using BruTile.Web;
-    using GeoMap.App.Services;
     using GeoMap.Core.Ogc;
+    using GeoMap.Presentation.Resources;
+    using GeoMap.Presentation.Services;
     using Mapsui;
     using Mapsui.Layers;
     using Mapsui.Nts;
@@ -32,28 +32,6 @@ namespace GeoMap.App.Views
             new(245, 124, 0),   // orange
         ];
 
-        /// <summary>The cache key of a base map; null for none.</summary>
-        /// <param name="basemap">The base map.</param>
-        /// <returns>The key, e.g. "osm", or null.</returns>
-        public static string? CacheKey(Basemap basemap)
-        {
-            return basemap switch
-            {
-                Basemap.Osm => "osm",
-                Basemap.Imagery => "maf",
-                Basemap.Topo => "topo",
-                _ => null,
-            };
-        }
-
-        /// <summary>The cache key of a WMS layer.</summary>
-        /// <param name="o">The WMS layer.</param>
-        /// <returns>The key, "wms-" and the layer's ID.</returns>
-        public static string CacheKey(MapOverlay o)
-        {
-            return "wms-" + o.Id;
-        }
-
         /// <summary>
         /// The base map, keeping every tile it shows in a cache on the device. OSM tiles are refreshed after 7 days as the
         /// OSM tile policy asks; the others after 30. Offline the cached tiles are shown whatever their age.
@@ -71,19 +49,19 @@ namespace GeoMap.App.Views
                     name: "OpenStreetMap",
                     persistentCache: cache.PersistentCache("osm", "OpenStreetMap", TimeSpan.FromDays(7)),
                     attribution: new Attribution("© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"),
-                    configureHttpRequestMessage: UserAgent))
-                { Name = "Подложка" },
+                    configureHttpRequestMessage: TileSources.AddUserAgent))
+                { Name = Strings.BaseMap },
 
                 // The latest orthophoto of the Ministry of Agriculture and Food (Bulgaria only), served by the OSM
                 // Foundation for OSM mappers: the OSM tile rules apply (a real User-Agent, caching, no bulk downloads).
                 Basemap.Imagery => new TileLayer(new HttpTileSource(
-                    new GlobalSphericalMercator(0, 20, "МЗХ ортофото"),
+                    new GlobalSphericalMercator(0, 20, Strings.MafOrthophotoAttribution),
                     "https://bg-imagery.openstreetmap.org/layer/maf-orthophoto-latest/{z}/{x}/{y}.png",
-                    name: "Ортофото (МЗХ)",
-                    persistentCache: cache.PersistentCache("maf", "МЗХ ортофото", TimeSpan.FromDays(30)),
-                    attribution: new Attribution("© Министерство на земеделието и храните", "https://www.mzh.government.bg/"),
-                    configureHttpRequestMessage: UserAgent))
-                { Name = "Подложка" },
+                    name: Strings.MafOrthophoto,
+                    persistentCache: cache.PersistentCache("maf", Strings.MafOrthophotoAttribution, TimeSpan.FromDays(30)),
+                    attribution: new Attribution(Strings.MafCopyright, "https://www.mzh.government.bg/"),
+                    configureHttpRequestMessage: TileSources.AddUserAgent))
+                { Name = Strings.BaseMap },
                 Basemap.Topo => new TileLayer(new HttpTileSource(
                     new GlobalSphericalMercator(0, 17, "OpenTopoMap"),
                     "https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",
@@ -91,24 +69,10 @@ namespace GeoMap.App.Views
                     name: "OpenTopoMap",
                     persistentCache: cache.PersistentCache("topo", "OpenTopoMap", TimeSpan.FromDays(30)),
                     attribution: new Attribution("© OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)", "https://opentopomap.org"),
-                    configureHttpRequestMessage: UserAgent))
-                { Name = "Подложка" },
+                    configureHttpRequestMessage: TileSources.AddUserAgent))
+                { Name = Strings.BaseMap },
                 _ => null,
             };
-        }
-
-        /// <summary>A WMS layer as 256 px Web Mercator tiles in its own cache (which also holds downloaded areas).</summary>
-        /// <param name="o">The WMS layer.</param>
-        /// <param name="cache">The tile caches.</param>
-        /// <returns>The tile source.</returns>
-        public static HttpTileSource WmsSource(MapOverlay o, TileCacheService cache)
-        {
-            return new(
-                new GlobalSphericalMercator(0, 21, o.Title),
-                new WmsTileUrlBuilder(o),
-                name: o.Title,
-                persistentCache: cache.PersistentCache(CacheKey(o), o.Title, TimeSpan.FromDays(30)),
-                configureHttpRequestMessage: UserAgent);
         }
 
         /// <summary>A WMS layer for the map, with its opacity.</summary>
@@ -117,7 +81,7 @@ namespace GeoMap.App.Views
         /// <returns>The map layer.</returns>
         public static ILayer CreateWms(MapOverlay o, TileCacheService cache)
         {
-            return new TileLayer(WmsSource(o, cache))
+            return new TileLayer(TileSources.WmsSource(o, cache))
             {
                 Name = o.Title,
                 Opacity = o.Opacity,
@@ -138,18 +102,6 @@ namespace GeoMap.App.Views
                 Opacity = o.Opacity,
                 Tag = o.Id,
             };
-        }
-
-        /// <summary>A tile's box in Web Mercator metres.</summary>
-        /// <param name="z">The zoom level.</param>
-        /// <param name="x">The column.</param>
-        /// <param name="y">The row.</param>
-        /// <returns>The box.</returns>
-        public static Extent TileExtent(int z, int x, int y)
-        {
-            const double origin = 20037508.342789244;
-            var size = 2 * origin / (1 << z);
-            return new Extent(-origin + (x * size), origin - ((y + 1) * size), -origin + ((x + 1) * size), origin - (y * size));
         }
 
         /// <summary>The colour for the WFS layer at <paramref name="index"/>, repeating the palette.</summary>
@@ -210,13 +162,6 @@ namespace GeoMap.App.Views
             }
 
             return list;
-        }
-
-        /// <summary>Adds GeoMap's User-Agent to a tile request, as the OSM tile policy asks.</summary>
-        /// <param name="m">The request.</param>
-        private static void UserAgent(HttpRequestMessage m)
-        {
-            m.Headers.TryAddWithoutValidation("User-Agent", MapLayersService.UserAgent);
         }
 
         /// <summary>
@@ -280,29 +225,6 @@ namespace GeoMap.App.Views
                 {
                     return Task.FromResult<byte[]?>(null); // file closed while the layer was being removed
                 }
-            }
-        }
-
-        /// <summary>The GetMap URL of a 256 px Web Mercator tile.</summary>
-        /// <param name="o">The WMS layer.</param>
-        private sealed class WmsTileUrlBuilder(MapOverlay o) : IUrlBuilder
-        {
-            /// <inheritdoc />
-            public Uri GetUrl(TileInfo info)
-            {
-                var e = info.Extent;
-                return new Uri(WmsRequest.GetMapForMercatorBox(
-                    o.Url,
-                    o.Version,
-                    o.LayerName,
-                    o.Crs ?? "EPSG:3857",
-                    o.Format ?? "image/png",
-                    e.MinX,
-                    e.MinY,
-                    e.MaxX,
-                    e.MaxY,
-                    256,
-                    256));
             }
         }
     }

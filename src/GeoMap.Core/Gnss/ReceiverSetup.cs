@@ -5,6 +5,7 @@ namespace GeoMap.Core.Gnss
     using System.Collections.Generic;
     using System.Globalization;
     using System.Text;
+    using GeoMap.Core.Resources;
 
     /// <summary>
     /// Commands that make a receiver output what GeoMap reads: GGA, RMC and GST every epoch (GST gives the accuracy),
@@ -159,20 +160,20 @@ namespace GeoMap.Core.Gnss
 
             var rate = $"{rateHz.ToString("0.#", CultureInfo.InvariantCulture)} Hz";
             var ram = new SetupStep(
-                $"Настройка {rate}, GGA/RMC/GST, NMEA с висока точност (RAM+BBR)",
+                string.Format(CultureInfo.CurrentCulture, CoreStrings.UbloxSetupPermanent, rate),
                 ValSet(LayerRam | LayerBbr, keys),
                 new SetupAck.Ubx(0x06, 0x8A));
             if (!save)
             {
                 return new SetupStep(
-                    $"Настройка {rate}, GGA/RMC/GST, NMEA с висока точност (до изключване)",
+                    string.Format(CultureInfo.CurrentCulture, CoreStrings.UbloxSetupSession, rate),
                     ValSet(LayerRam, keys),
                     new SetupAck.Ubx(0x06, 0x8A));
             }
 
             // Not every board accepts the flash layer; then the settings at least survive in battery-backed RAM.
             return new SetupStep(
-                $"Настройка {rate}, GGA/RMC/GST, NMEA с висока точност (запис във Flash)",
+                string.Format(CultureInfo.CurrentCulture, CoreStrings.UbloxSetupFlash, rate),
                 ValSet(LayerRam | LayerBbr | LayerFlash, keys),
                 new SetupAck.Ubx(0x06, 0x8A),
                 Fallback: ram);
@@ -195,7 +196,7 @@ namespace GeoMap.Core.Gnss
                      })
             {
                 steps.Add(new SetupStep(
-                    rate == 0 ? $"{name}: изключено" : $"{name}: всеки {(rate == 1 ? "епоха" : $"{rate} епохи")}",
+                    rate == 0 ? string.Format(CultureInfo.CurrentCulture, CoreStrings.MessageOff, name) : string.Format(CultureInfo.CurrentCulture, CoreStrings.MessageEvery, name, (rate == 1 ? CoreStrings.Epoch : string.Format(CultureInfo.CurrentCulture, CoreStrings.EpochCount, rate))),
                     Ubx(0x06, 0x01, [0xF0, id, rate]),
                     new SetupAck.Ubx(0x06, 0x01)));
             }
@@ -205,14 +206,14 @@ namespace GeoMap.Core.Gnss
             BinaryPrimitives.WriteUInt16LittleEndian(cfgRate, meas);
             BinaryPrimitives.WriteUInt16LittleEndian(cfgRate.AsSpan(2), 1); // navRate
             BinaryPrimitives.WriteUInt16LittleEndian(cfgRate.AsSpan(4), 1); // GPS time
-            steps.Add(new SetupStep($"Честота {rateHz.ToString("0.#", CultureInfo.InvariantCulture)} Hz", Ubx(0x06, 0x08, cfgRate), new SetupAck.Ubx(0x06, 0x08)));
+            steps.Add(new SetupStep(string.Format(CultureInfo.CurrentCulture, CoreStrings.RateHz, rateHz.ToString("0.#", CultureInfo.InvariantCulture)), Ubx(0x06, 0x08, cfgRate), new SetupAck.Ubx(0x06, 0x08)));
 
             if (save)
             {
                 var cfg = new byte[13];
                 BinaryPrimitives.WriteUInt32LittleEndian(cfg.AsSpan(4), 0x00001F1F); // saveMask: all sections
                 cfg[12] = 0x17;                                                       // BBR, Flash, EEPROM, SPI flash
-                steps.Add(new SetupStep("Запис в паметта на приемника", Ubx(0x06, 0x09, cfg), new SetupAck.Ubx(0x06, 0x09)));
+                steps.Add(new SetupStep(CoreStrings.SaveToReceiverMemory, Ubx(0x06, 0x09, cfg), new SetupAck.Ubx(0x06, 0x09)));
             }
 
             return steps;
@@ -227,15 +228,15 @@ namespace GeoMap.Core.Gnss
             var period = (1 / rateHz).ToString("0.###", CultureInfo.InvariantCulture);
             var steps = new List<SetupStep>();
 
-            steps.Add(UnicoreCommand($"GPGGA {period}", $"GGA на {period} s"));
-            steps.Add(UnicoreCommand($"GPRMC {period}", $"RMC на {period} s"));
-            steps.Add(UnicoreCommand($"GPGST {period}", $"GST на {period} s"));
-            steps.Add(UnicoreCommand("GPGSA 1", "GSA на 1 s"));
-            steps.Add(UnicoreCommand("GPGSV 1", "GSV на 1 s"));
-            steps.Add(UnicoreCommand($"GPHDT {period}", "HDT (посока, само UM982 с две антени)", optional: true));
+            steps.Add(UnicoreCommand($"GPGGA {period}", string.Format(CultureInfo.CurrentCulture, CoreStrings.GgaEvery, period)));
+            steps.Add(UnicoreCommand($"GPRMC {period}", string.Format(CultureInfo.CurrentCulture, CoreStrings.RmcEvery, period)));
+            steps.Add(UnicoreCommand($"GPGST {period}", string.Format(CultureInfo.CurrentCulture, CoreStrings.GstEvery, period)));
+            steps.Add(UnicoreCommand("GPGSA 1", CoreStrings.GsaEverySecond));
+            steps.Add(UnicoreCommand("GPGSV 1", CoreStrings.GsvEverySecond));
+            steps.Add(UnicoreCommand($"GPHDT {period}", CoreStrings.HdtStep, optional: true));
             if (save)
             {
-                steps.Add(UnicoreCommand("SAVECONFIG", "Запис в паметта на приемника"));
+                steps.Add(UnicoreCommand("SAVECONFIG", CoreStrings.SaveToReceiverMemory));
             }
 
             return steps;

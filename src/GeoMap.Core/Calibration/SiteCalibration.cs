@@ -2,7 +2,9 @@ namespace GeoMap.Core.Calibration
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
+    using GeoMap.Core.Resources;
 
     /// <summary>Computes a site calibration from control points by least squares.</summary>
     public static class SiteCalibration
@@ -73,17 +75,17 @@ namespace GeoMap.Core.Calibration
 
             if (temp.HasHorizontal && hRedundancy <= 0)
             {
-                warnings.Add("Хоризонтално: няма излишни точки, затова няма контрол на калибрацията.");
+                warnings.Add(CoreStrings.HorizontalNoRedundancy);
             }
 
             if (temp.HasVertical && vRedundancy <= 0)
             {
-                warnings.Add("Вертикално: няма излишни точки, затова няма контрол на калибрацията.");
+                warnings.Add(CoreStrings.VerticalNoRedundancy);
             }
 
             if (hMethod is HorizontalMethod.Helmert or HorizontalMethod.Affine && Math.Abs(temp.ScalePpm) > options.ScaleWarningPpm)
             {
-                warnings.Add($"Мащабът е {temp.ScalePpm:+0;-0} ppm. Проверете точките и координатната система.");
+                warnings.Add(string.Format(CultureInfo.CurrentCulture, CoreStrings.ScaleWarning, temp.ScalePpm));
             }
 
             if (vMethod == VerticalMethod.InclinedPlane)
@@ -91,18 +93,18 @@ namespace GeoMap.Core.Calibration
                 var (sx, sy) = temp.SlopePpm;
                 if (Math.Sqrt((sx * sx) + (sy * sy)) > options.SlopeWarningPpm)
                 {
-                    warnings.Add($"Наклонът на равнината е голям ({Math.Sqrt((sx * sx) + (sy * sy)):0} ppm). Проверете височините.");
+                    warnings.Add(string.Format(CultureInfo.CurrentCulture, CoreStrings.SlopeWarning, Math.Sqrt((sx * sx) + (sy * sy))));
                 }
             }
 
             foreach (var r in residuals.Where(r => r.HorizontalUsed && r.HorizontalExceeded))
             {
-                warnings.Add($"Точка {r.Name}: хоризонтално отклонение {r.HorizontalLength * 100:0.0} cm.");
+                warnings.Add(string.Format(CultureInfo.CurrentCulture, CoreStrings.HorizontalResidualWarning, r.Name, r.HorizontalLength * 100));
             }
 
             foreach (var r in residuals.Where(r => r.VerticalUsed && r.VerticalExceeded))
             {
-                warnings.Add($"Точка {r.Name}: вертикално отклонение {r.Dh * 100:+0.0;-0.0} cm.");
+                warnings.Add(string.Format(CultureInfo.CurrentCulture, CoreStrings.VerticalResidualWarning, r.Name, r.Dh * 100));
             }
 
             return new CalibrationResult(hMethod, hp.Count, h, vMethod, vp.Count, v)
@@ -138,7 +140,7 @@ namespace GeoMap.Core.Calibration
             };
             if (n < needed)
             {
-                warnings.Add($"Хоризонтално: нужни са поне {needed} точки, има {n}.");
+                warnings.Add(string.Format(CultureInfo.CurrentCulture, CoreStrings.HorizontalNeedsPoints, needed, n));
                 return HorizontalMethod.None;
             }
 
@@ -168,7 +170,7 @@ namespace GeoMap.Core.Calibration
             };
             if (n < needed)
             {
-                warnings.Add($"Вертикално: нужни са поне {needed} точки, има {n}.");
+                warnings.Add(string.Format(CultureInfo.CurrentCulture, CoreStrings.VerticalNeedsPoints, needed, n));
                 return VerticalMethod.None;
             }
 
@@ -245,7 +247,7 @@ namespace GeoMap.Core.Calibration
 
                     if (sxx < 1e-6)
                     {
-                        throw new CalibrationException("Контролните точки съвпадат: нужни са точки на разстояние една от друга.");
+                        throw new CalibrationException(CoreStrings.ControlPointsCoincide);
                     }
 
                     var a = num_a / sxx;
@@ -275,7 +277,7 @@ namespace GeoMap.Core.Calibration
                     var det = (sxx * syy) - (sxy * sxy);
                     if (Math.Abs(det) < 1e-9 * ((sxx * syy) + 1))
                     {
-                        throw new CalibrationException("Точките за афинната трансформация са на една линия.");
+                        throw new CalibrationException(CoreStrings.AffinePointsCollinear);
                     }
 
                     var m11 = ((sxX * syy) - (syX * sxy)) / det;
@@ -331,7 +333,7 @@ namespace GeoMap.Core.Calibration
             var det = (sxx * syy) - (sxy * sxy);
             if (Math.Abs(det) < 1e-9 * ((sxx * syy) + 1))
             {
-                throw new CalibrationException("Реперите за наклонената равнина са на една линия.");
+                throw new CalibrationException(CoreStrings.PlanePointsCollinear);
             }
 
             var c1 = ((sxd * syy) - (syd * sxy)) / det;

@@ -1,6 +1,5 @@
 namespace GeoMap.App
 {
-    using System;
     using Android.App;
     using Android.Runtime;
     using Microsoft.Maui;
@@ -14,7 +13,7 @@ namespace GeoMap.App
         /// <summary>Called by Android with the native handle.</summary>
         /// <param name="handle">The native object.</param>
         /// <param name="ownership">Who owns the handle.</param>
-        public MainApplication(IntPtr handle, JniHandleOwnership ownership)
+        public MainApplication(nint handle, JniHandleOwnership ownership)
             : base(handle, ownership)
         {
         }

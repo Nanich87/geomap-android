@@ -3,6 +3,7 @@ namespace GeoMap.Core.Ogc
     using System;
     using System.Collections.Generic;
     using System.Linq;
+    using GeoMap.Core.Resources;
 
     /// <summary>Builds OGC request URLs: keeps the service's own query parameters (map=..., key=...) and replaces ours.</summary>
     public static class OgcUrl
@@ -22,7 +23,7 @@ namespace GeoMap.Core.Ogc
 
             if (!Uri.TryCreate(u, UriKind.Absolute, out var uri) || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
             {
-                throw new OgcException("Невалиден адрес на услугата.");
+                throw new OgcException(CoreStrings.InvalidServiceAddress);
             }
 
             return With(u, []);

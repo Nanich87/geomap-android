@@ -5,6 +5,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # The analyzer must not need a newer Roslyn than the compiler in the .NET SDK, or it silently stops loading.
+      - dependency-name: Microsoft.CodeAnalysis.*
     groups:
       # Mapsui, BruTile and NetTopologySuite move together; one pull request for all minor and patch updates.
       minor-and-patch:

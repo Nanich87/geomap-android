@@ -2,8 +2,10 @@ namespace GeoMap.Core.Ogc
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.Linq;
     using System.Xml.Linq;
+    using GeoMap.Core.Resources;
 
     /// <summary>Reads WMS 1.1.1/1.3.0 and WFS 1.0.0/1.1.0/2.0.0 GetCapabilities documents, ignoring namespaces.</summary>
     public static class OgcCapabilitiesParser
@@ -22,7 +24,7 @@ namespace GeoMap.Core.Ogc
             }
             catch (System.Xml.XmlException)
             {
-                throw new OgcException("Отговорът не е XML. Проверете адреса на услугата.");
+                throw new OgcException(CoreStrings.NotXml);
             }
 
             var root = doc.Root!;
@@ -31,7 +33,7 @@ namespace GeoMap.Core.Ogc
             {
                 "WMS_Capabilities" or "WMT_MS_Capabilities" => ParseWms(root),
                 "WFS_Capabilities" => ParseWfs(root),
-                _ => throw new OgcException($"Това не е WMS или WFS услуга (получено „{root.Name.LocalName}“)."),
+                _ => throw new OgcException(string.Format(CultureInfo.CurrentCulture, CoreStrings.NotWmsOrWfs, root.Name.LocalName)),
             };
         }
 
@@ -47,7 +49,7 @@ namespace GeoMap.Core.Ogc
                         .Where(e => e.Name.LocalName is "ServiceException" or "ExceptionText")
                         .Select(e => e.Value.Trim())
                         .Where(t => t.Length > 0));
-                throw new OgcException("Услугата върна грешка: " + (text.Length > 0 ? text : "без описание"));
+                throw new OgcException(CoreStrings.ServiceErrorPrefix + (text.Length > 0 ? text : CoreStrings.NoDescription));
             }
         }
 

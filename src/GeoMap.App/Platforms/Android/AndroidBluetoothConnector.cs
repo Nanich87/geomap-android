@@ -2,6 +2,7 @@ namespace GeoMap.App.Droid
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.IO;
     using System.Linq;
     using System.Threading;
@@ -9,8 +10,9 @@ namespace GeoMap.App.Droid
     using Android;
     using Android.Bluetooth;
     using Android.Content;
-    using GeoMap.App.Services;
     using GeoMap.Core.Gnss;
+    using GeoMap.Presentation.Resources;
+    using GeoMap.Presentation.Services;
     using Java.Util;
     using Microsoft.Maui.ApplicationModel;
 
@@ -68,14 +70,14 @@ namespace GeoMap.App.Droid
         /// <inheritdoc />
         public async Task<IGnssConnection> ConnectAsync(BluetoothDeviceInfo device, CancellationToken ct)
         {
-            var adapter = Adapter ?? throw new InvalidOperationException("Устройството няма Bluetooth.");
+            var adapter = Adapter ?? throw new InvalidOperationException(Strings.NoBluetoothOnDevice);
             if (!adapter.IsEnabled)
             {
-                throw new InvalidOperationException("Bluetooth е изключен.");
+                throw new InvalidOperationException(Strings.BluetoothOff);
             }
 
             var remote = adapter.GetRemoteDevice(device.Address)
-                ?? throw new InvalidOperationException($"Няма устройство с адрес {device.Address}.");
+                ?? throw new InvalidOperationException(string.Format(CultureInfo.CurrentCulture, Strings.NoDeviceWithAddress, device.Address));
 
             // Discovery slows down RFCOMM connections a lot. On Android 12+ checking or cancelling it needs
             // BLUETOOTH_SCAN, which the app does not ask for (it never scans itself), so only do it when allowed.
@@ -116,7 +118,7 @@ namespace GeoMap.App.Droid
             ct.ThrowIfCancellationRequested();
             if (socket is null)
             {
-                throw new IOException($"Неуспешно свързване с {device.Name}.", firstError);
+                throw new IOException(string.Format(CultureInfo.CurrentCulture, Strings.CouldNotConnectTo, device.Name), firstError);
             }
 
             return new BluetoothGnssConnection(device.Name, socket);
@@ -141,10 +143,10 @@ namespace GeoMap.App.Droid
             public string Name { get; } = name;
 
             /// <inheritdoc />
-            public Stream Input { get; } = socket.InputStream ?? throw new IOException("Няма входен поток.");
+            public Stream Input { get; } = socket.InputStream ?? throw new IOException(Strings.NoInputStream);
 
             /// <inheritdoc />
-            public Stream Output { get; } = socket.OutputStream ?? throw new IOException("Няма изходен поток.");
+            public Stream Output { get; } = socket.OutputStream ?? throw new IOException(Strings.NoOutputStream);
 
             /// <summary>Closes the socket, which also ends a blocked read.</summary>
             public ValueTask DisposeAsync()

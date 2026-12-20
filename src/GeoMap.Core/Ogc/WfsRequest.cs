@@ -4,6 +4,7 @@ namespace GeoMap.Core.Ogc
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
+    using GeoMap.Core.Resources;
 
     /// <summary>Builds WFS GetFeature requests.</summary>
     public static class WfsRequest
@@ -73,8 +74,8 @@ namespace GeoMap.Core.Ogc
 
             if (list.Count == 0)
             {
-                throw new OgcException($"Слоят „{featureType.Title}“ не предлага координатна система, която приложението разбира " +
-                                       $"(EPSG:4258, 4326, 3857 или 7801). Предлага: {string.Join(", ", featureType.Crs.DefaultIfEmpty("няма"))}.");
+                throw new OgcException(string.Format(CultureInfo.CurrentCulture, CoreStrings.WfsNoKnownCrs, featureType.Title) +
+                                       string.Format(CultureInfo.CurrentCulture, CoreStrings.WfsKnownCrsList, string.Join(", ", featureType.Crs.DefaultIfEmpty(CoreStrings.None))));
             }
 
             return list;
