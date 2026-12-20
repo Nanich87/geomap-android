@@ -13,7 +13,7 @@
         <ContentView x:Name="MapHost" />
 
         <!-- Status panel: tap to fold to one line -->
-        <Border VerticalOptions="Start"
+        <Border x:Name="StatusPanel" VerticalOptions="Start"
                 Margin="8"
                 Padding="12,8"
                 StrokeThickness="0"
@@ -173,21 +173,41 @@
             </VerticalStackLayout>
         </Border>
 
+        <!-- The GPX track being recorded: its length and points -->
+        <Border x:Name="TrackBadge" x:DataType="vm:TrackViewModel" IsVisible="{Binding IsRecording}"
+                VerticalOptions="End" HorizontalOptions="Start" Margin="12,0,0,40" Padding="10,6"
+                BackgroundColor="#C62828" StrokeThickness="0">
+            <Border.StrokeShape>
+                <RoundRectangle CornerRadius="14" />
+            </Border.StrokeShape>
+            <Label TextColor="White" FontSize="14" FontAttributes="Bold">
+                <Label.FormattedText>
+                    <FormattedString>
+                        <Span Text="● " />
+                        <Span Text="{Binding StatusText}" />
+                    </FormattedString>
+                </Label.FormattedText>
+            </Label>
+        </Border>
+
         <!-- Map buttons, within thumb reach -->
-        <VerticalStackLayout VerticalOptions="End" HorizontalOptions="End" Margin="0,0,16,24" Spacing="14">
-            <Button Text="{x:Static app:Icons.LayerGroup}" Style="{StaticResource MapFab}" Clicked="OnLayersClicked"
+        <!-- One column; in landscape two, the first four on the left (MapPage.Orientation.cs) -->
+        <Grid x:Name="Fabs" VerticalOptions="End" HorizontalOptions="End" Margin="0,0,16,24" RowSpacing="14" ColumnSpacing="14">
+            <Button x:Name="LayersButton" Text="{x:Static app:Icons.LayerGroup}" Style="{StaticResource MapFab}" Clicked="OnLayersClicked"
                     HorizontalOptions="Center" SemanticProperties.Description="{x:Static res:Strings.BaseMapAndLayers}" />
             <Button x:Name="MeasureButton" Text="{x:Static app:Icons.Ruler}" Style="{StaticResource MapFab}" Clicked="OnMeasureClicked"
                     HorizontalOptions="Center" SemanticProperties.Description="{x:Static res:Strings.Measuring}" />
             <Button x:Name="DrawButton" Text="{x:Static app:Icons.DrawPolygon}" Style="{StaticResource MapFab}" Clicked="OnDrawClicked"
                     HorizontalOptions="Center" SemanticProperties.Description="{x:Static res:Strings.NewLineOrPolygon}" />
-            <Button Text="{x:Static app:Icons.ZoomToExtent}" Style="{StaticResource MapFab}" Clicked="OnZoomToPointsClicked"
+            <Button x:Name="ZoomButton" Text="{x:Static app:Icons.ZoomToExtent}" Style="{StaticResource MapFab}" Clicked="OnZoomToPointsClicked"
                     HorizontalOptions="Center" SemanticProperties.Description="{x:Static res:Strings.ShowAllPoints}" />
+            <Button x:Name="TrackButton" Text="{x:Static app:Icons.Route}" Style="{StaticResource MapFab}" Clicked="OnTrackClicked"
+                    HorizontalOptions="Center" SemanticProperties.Description="{x:Static res:Strings.RecordTrack}" />
             <Button x:Name="FollowButton" Text="{x:Static app:Icons.LocationCrosshairs}" Style="{StaticResource MapFab}"
                     Clicked="OnFollowClicked" HorizontalOptions="Center" SemanticProperties.Description="{x:Static res:Strings.FollowPosition}" />
-            <Button Text="{x:Static app:Icons.Plus}" Style="{StaticResource MapFabMain}" Clicked="OnRecordClicked"
+            <Button x:Name="RecordButton" Text="{x:Static app:Icons.Plus}" Style="{StaticResource MapFabMain}" Clicked="OnRecordClicked"
                     SemanticProperties.Description="{x:Static res:Strings.RecordPoint}" />
-        </VerticalStackLayout>
+        </Grid>
     </Grid>
 
 </ContentPage>

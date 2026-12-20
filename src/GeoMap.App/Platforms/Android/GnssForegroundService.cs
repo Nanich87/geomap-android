@@ -14,13 +14,17 @@ namespace GeoMap.App.Droid
     using Microsoft.Maui;
 
     /// <summary>
-    /// Foreground service that keeps the Bluetooth link and NMEA processing alive with the screen off.
+    /// Foreground service that keeps the Bluetooth link (or the phone's own GNSS chip) and NMEA processing alive with
+    /// the screen off.
     /// It owns nothing itself: the connection stays in <see cref="GnssService"/>; this only keeps the
     /// process in the foreground, holds a partial wake lock and shows the fix in a notification.
     /// </summary>
-    [Service(Exported = false, ForegroundServiceType = ForegroundService.TypeConnectedDevice)]
+    [Service(Exported = false, ForegroundServiceType = ForegroundService.TypeConnectedDevice | ForegroundService.TypeLocation)]
     public sealed class GnssForegroundService : Service
     {
+        /// <summary>The start intent's flag: the position comes from the phone's own chip, not over Bluetooth.</summary>
+        public const string UsesLocationExtra = "usesLocation";
+
         private const string ChannelId = "gnss";
         private const int NotificationId = 1001;
         private static readonly TimeSpan NotificationInterval = TimeSpan.FromSeconds(2);
@@ -49,7 +53,10 @@ namespace GeoMap.App.Droid
             var notification = BuildNotification(Strings.Connecting);
             if (OperatingSystem.IsAndroidVersionAtLeast(29))
             {
-                StartForeground(NotificationId, notification, ForegroundService.TypeConnectedDevice);
+                var type = intent?.GetBooleanExtra(UsesLocationExtra, false) == true
+                    ? ForegroundService.TypeLocation
+                    : ForegroundService.TypeConnectedDevice;
+                StartForeground(NotificationId, notification, type);
             }
             else
             {

@@ -1192,4 +1192,73 @@
   <data name="ZoomOption" xml:space="preserve">
     <value>to zoom {0}: {1} tiles, ~{2:0} MB</value>
   </data>
+  <data name="BuiltInGps" xml:space="preserve">
+    <value>Phone GPS</value>
+  </data>
+  <data name="BuiltInGpsHint" xml:space="preserve">
+    <value>Built-in receiver: no RTK, accuracy about 3–5 m. For finding your way, not for measuring.</value>
+  </data>
+  <data name="NoBuiltInGps" xml:space="preserve">
+    <value>The phone has no GPS.</value>
+  </data>
+  <data name="NoLocationPermission" xml:space="preserve">
+    <value>No permission to use the location.</value>
+  </data>
+  <data name="LocationOffTurnOn" xml:space="preserve">
+    <value>Location is off. Turn it on in the quick settings.</value>
+  </data>
+  <data name="LocationOff" xml:space="preserve">
+    <value>Location is off.</value>
+  </data>
+  <data name="RecordTrack" xml:space="preserve">
+    <value>GPX track</value>
+  </data>
+  <data name="GpxTrack" xml:space="preserve">
+    <value>GPX track</value>
+  </data>
+  <data name="GpxTracks" xml:space="preserve">
+    <value>GPX tracks</value>
+  </data>
+  <data name="NewTrackTitle" xml:space="preserve">
+    <value>New GPX track: take a point</value>
+  </data>
+  <data name="TrackEverySecond" xml:space="preserve">
+    <value>Every second</value>
+  </data>
+  <data name="TrackEvery5Metres" xml:space="preserve">
+    <value>Every 5 m</value>
+  </data>
+  <data name="TrackEvery10Metres" xml:space="preserve">
+    <value>Every 10 m</value>
+  </data>
+  <data name="SavedTracks" xml:space="preserve">
+    <value>Saved tracks ({0})</value>
+  </data>
+  <data name="NoSavedTracks" xml:space="preserve">
+    <value>No saved tracks.</value>
+  </data>
+  <data name="HideTrack" xml:space="preserve">
+    <value>Hide the track</value>
+  </data>
+  <data name="RecordingTrack" xml:space="preserve">
+    <value>Recording: {0} points · {1}</value>
+  </data>
+  <data name="StopAndSaveTrack" xml:space="preserve">
+    <value>Stop and save</value>
+  </data>
+  <data name="TrackSaved" xml:space="preserve">
+    <value>Track saved: {0} points · {1}.</value>
+  </data>
+  <data name="TrackWaitsForPosition" xml:space="preserve">
+    <value>The track starts with the first position from the receiver.</value>
+  </data>
+  <data name="ShowOnMap" xml:space="preserve">
+    <value>Show on the map</value>
+  </data>
+  <data name="ShareGpx" xml:space="preserve">
+    <value>Share the GPX file</value>
+  </data>
+  <data name="DeleteTrackQuestion" xml:space="preserve">
+    <value>Delete the track “{0}”? This cannot be undone.</value>
+  </data>
 </root>

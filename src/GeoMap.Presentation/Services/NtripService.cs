@@ -298,7 +298,8 @@ namespace GeoMap.Presentation.Services
         {
             switch (gnss.State)
             {
-                case ConnectionState.Connected when AutoConnect && !IsRunning && !string.IsNullOrWhiteSpace(Settings.Mountpoint):
+                // The phone's own chip cannot take corrections.
+                case ConnectionState.Connected when AutoConnect && !gnss.IsBuiltIn && !IsRunning && !string.IsNullOrWhiteSpace(Settings.Mountpoint):
                 {
                     _ = StartAsync();
                     break;

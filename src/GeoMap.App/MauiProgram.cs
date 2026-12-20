@@ -40,6 +40,7 @@ namespace GeoMap.App
             builder.Services.AddSingleton<IFilePickerService, MauiFilePickerService>();
             builder.Services.AddSingleton<IHaptics, MauiHaptics>();
             builder.Services.AddSingleton<IBluetoothConnector, Droid.AndroidBluetoothConnector>();
+            builder.Services.AddSingleton<IBuiltInGnss, Droid.AndroidBuiltInGnss>();
             builder.Services.AddSingleton<IBackgroundExecution, Droid.AndroidBackgroundExecution>();
             builder.Services.AddSingleton<GnssService>();
             builder.Services.AddSingleton<ProjectService>();
@@ -47,6 +48,7 @@ namespace GeoMap.App
             builder.Services.AddSingleton<StakeoutService>();
             builder.Services.AddSingleton<NtripService>();
             builder.Services.AddSingleton<DrawingService>();
+            builder.Services.AddSingleton<TrackService>();
             builder.Services.AddSingleton<MapLayersService>();
             builder.Services.AddSingleton<TileCacheService>();
             builder.Services.AddSingleton<TileDownloadService>();
@@ -65,6 +67,7 @@ namespace GeoMap.App
             builder.Services.AddSingleton<DrawingViewModel>();
             builder.Services.AddSingleton<DataViewModel>();
             builder.Services.AddSingleton<MeasureViewModel>();
+            builder.Services.AddSingleton<TrackViewModel>();
             builder.Services.AddSingleton<LayersViewModel>();
             builder.Services.AddTransient<LayersPage>();
             builder.Services.AddTransient<DataPage>();

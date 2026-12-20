@@ -62,24 +62,26 @@
                         </HorizontalStackLayout>
                     </Grid>
 
-                    <!-- Full screen: big arrow, big numbers, nothing else -->
-                    <VerticalStackLayout Spacing="6" IsVisible="{Binding IsFocus}">
-                        <GraphicsView x:Name="BigArrow" HeightRequest="300" WidthRequest="300" HorizontalOptions="Center" />
-                        <Label Text="{Binding DistanceText}" FontSize="56" FontAttributes="Bold" HorizontalTextAlignment="Center"
-                               TextColor="{Binding DistanceColor}" LineBreakMode="NoWrap" />
-                        <Label Text="{Binding Line1}" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
-                        <Label Text="{Binding Line2}" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
-                        <Label Text="{Binding HeightText}" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center"
-                               TextColor="{StaticResource Primary}" />
-                        <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
-                            <Border WidthRequest="12" HeightRequest="12" StrokeThickness="0" BackgroundColor="{Binding FixColor}" VerticalOptions="Center">
-                                <Border.StrokeShape>
-                                    <Ellipse />
-                                </Border.StrokeShape>
-                            </Border>
-                            <Label Text="{Binding FixText}" Style="{StaticResource Caption}" FontSize="13" VerticalOptions="Center" />
-                        </HorizontalStackLayout>
-                    </VerticalStackLayout>
+                    <!-- Full screen: big arrow, big numbers, nothing else; side by side in landscape (StakeoutPage.xaml.cs) -->
+                    <Grid x:Name="FocusGrid" RowDefinitions="Auto,Auto" RowSpacing="6" ColumnSpacing="16" IsVisible="{Binding IsFocus}">
+                        <GraphicsView x:Name="BigArrow" HeightRequest="300" WidthRequest="300" HorizontalOptions="Center" VerticalOptions="Center" />
+                        <VerticalStackLayout x:Name="FocusNumbers" Grid.Row="1" Spacing="6" VerticalOptions="Center">
+                            <Label Text="{Binding DistanceText}" FontSize="56" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                                   TextColor="{Binding DistanceColor}" LineBreakMode="NoWrap" />
+                            <Label Text="{Binding Line1}" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
+                            <Label Text="{Binding Line2}" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
+                            <Label Text="{Binding HeightText}" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                                   TextColor="{StaticResource Primary}" />
+                            <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
+                                <Border WidthRequest="12" HeightRequest="12" StrokeThickness="0" BackgroundColor="{Binding FixColor}" VerticalOptions="Center">
+                                    <Border.StrokeShape>
+                                        <Ellipse />
+                                    </Border.StrokeShape>
+                                </Border>
+                                <Label Text="{Binding FixText}" Style="{StaticResource Caption}" FontSize="13" VerticalOptions="Center" />
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+                    </Grid>
                 </Grid>
             </Border>
 

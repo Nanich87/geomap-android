@@ -1192,4 +1192,73 @@
   <data name="ZoomOption" xml:space="preserve">
     <value>до zoom {0}: {1} плочки, ~{2:0} MB</value>
   </data>
+  <data name="BuiltInGps" xml:space="preserve">
+    <value>GPS на телефона</value>
+  </data>
+  <data name="BuiltInGpsHint" xml:space="preserve">
+    <value>Вграден приемник: без RTK, точност около 3–5 m. За ориентиране, не за измерване.</value>
+  </data>
+  <data name="NoBuiltInGps" xml:space="preserve">
+    <value>Телефонът няма GPS.</value>
+  </data>
+  <data name="NoLocationPermission" xml:space="preserve">
+    <value>Няма разрешение за местоположението.</value>
+  </data>
+  <data name="LocationOffTurnOn" xml:space="preserve">
+    <value>Местоположението е изключено. Включете го от бързите настройки.</value>
+  </data>
+  <data name="LocationOff" xml:space="preserve">
+    <value>Местоположението е изключено.</value>
+  </data>
+  <data name="RecordTrack" xml:space="preserve">
+    <value>GPX следа</value>
+  </data>
+  <data name="GpxTrack" xml:space="preserve">
+    <value>GPX следа</value>
+  </data>
+  <data name="GpxTracks" xml:space="preserve">
+    <value>GPX следи</value>
+  </data>
+  <data name="NewTrackTitle" xml:space="preserve">
+    <value>Нова GPX следа: записвай точка</value>
+  </data>
+  <data name="TrackEverySecond" xml:space="preserve">
+    <value>На всяка секунда</value>
+  </data>
+  <data name="TrackEvery5Metres" xml:space="preserve">
+    <value>На всеки 5 m</value>
+  </data>
+  <data name="TrackEvery10Metres" xml:space="preserve">
+    <value>На всеки 10 m</value>
+  </data>
+  <data name="SavedTracks" xml:space="preserve">
+    <value>Записани следи ({0})</value>
+  </data>
+  <data name="NoSavedTracks" xml:space="preserve">
+    <value>Няма записани следи.</value>
+  </data>
+  <data name="HideTrack" xml:space="preserve">
+    <value>Скрий следата</value>
+  </data>
+  <data name="RecordingTrack" xml:space="preserve">
+    <value>Запис: {0} точки · {1}</value>
+  </data>
+  <data name="StopAndSaveTrack" xml:space="preserve">
+    <value>Спри и запази</value>
+  </data>
+  <data name="TrackSaved" xml:space="preserve">
+    <value>Следата е запазена: {0} точки · {1}.</value>
+  </data>
+  <data name="TrackWaitsForPosition" xml:space="preserve">
+    <value>Следата започва с първата позиция от приемника.</value>
+  </data>
+  <data name="ShowOnMap" xml:space="preserve">
+    <value>Покажи на картата</value>
+  </data>
+  <data name="ShareGpx" xml:space="preserve">
+    <value>Сподели GPX файла</value>
+  </data>
+  <data name="DeleteTrackQuestion" xml:space="preserve">
+    <value>Да се изтрие ли следата „{0}“? Това не може да се отмени.</value>
+  </data>
 </root>

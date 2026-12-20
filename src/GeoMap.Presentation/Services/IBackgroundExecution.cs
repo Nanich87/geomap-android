@@ -7,7 +7,8 @@ namespace GeoMap.Presentation.Services
     public interface IBackgroundExecution
     {
         /// <summary>Starts keeping the app running in the background.</summary>
-        public void Start();
+        /// <param name="usesLocation">Whether the position comes from the phone's own GNSS chip, not over Bluetooth.</param>
+        public void Start(bool usesLocation);
 
         /// <summary>Stops keeping the app running in the background.</summary>
         public void Stop();

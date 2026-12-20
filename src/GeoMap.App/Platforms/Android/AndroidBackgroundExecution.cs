@@ -11,10 +11,12 @@ namespace GeoMap.App.Droid
     public sealed class AndroidBackgroundExecution : IBackgroundExecution
     {
         /// <summary>Starts the foreground service.</summary>
-        public void Start()
+        /// <param name="usesLocation">Whether the position comes from the phone's own chip.</param>
+        public void Start(bool usesLocation)
         {
             var context = Platform.AppContext;
             var intent = new Intent(context, typeof(GnssForegroundService));
+            intent.PutExtra(GnssForegroundService.UsesLocationExtra, usesLocation);
             if (OperatingSystem.IsAndroidVersionAtLeast(26))
             {
                 context.StartForegroundService(intent);

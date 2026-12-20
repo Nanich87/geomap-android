@@ -14,6 +14,7 @@ namespace GeoMap.Presentation.Services
     public sealed class GnssService
     {
         private readonly IBluetoothConnector bluetooth;
+        private readonly IBuiltInGnss builtIn;
         private readonly IBackgroundExecution background;
         private readonly ILogger<GnssService> logger;
         private readonly SemaphoreSlim gate = new(1, 1);
@@ -24,11 +25,13 @@ namespace GeoMap.Presentation.Services
 
         /// <summary>Creates the service; it connects only when asked.</summary>
         /// <param name="bluetooth">The Bluetooth access.</param>
+        /// <param name="builtIn">The phone's own GNSS chip.</param>
         /// <param name="background">Keeps the app running in the background while connected.</param>
         /// <param name="logger">The log.</param>
-        public GnssService(IBluetoothConnector bluetooth, IBackgroundExecution background, ILogger<GnssService> logger)
+        public GnssService(IBluetoothConnector bluetooth, IBuiltInGnss builtIn, IBackgroundExecution background, ILogger<GnssService> logger)
         {
             this.bluetooth = bluetooth;
+            this.builtIn = builtIn;
             this.background = background;
             this.logger = logger;
         }
@@ -48,6 +51,9 @@ namespace GeoMap.Presentation.Services
         /// <summary>The name of the connected (or last) receiver.</summary>
         public string? DeviceName { get; private set; }
 
+        /// <summary>Whether the position comes from the phone's own GNSS chip: no RTK, and nothing can be sent to it.</summary>
+        public bool IsBuiltIn { get; private set; }
+
         /// <summary>Why the last connection failed or dropped, for the user.</summary>
         public string? LastError { get; private set; }
 
@@ -59,14 +65,47 @@ namespace GeoMap.Presentation.Services
 
         /// <summary>Connects to a paired receiver, closing any other link first, and starts reading.</summary>
         /// <param name="device">The receiver.</param>
-        public async Task ConnectAsync(BluetoothDeviceInfo device)
+        /// <returns>A task that completes when connected or failed.</returns>
+        public Task ConnectAsync(BluetoothDeviceInfo device)
+        {
+            return ConnectCoreAsync(device.Name, false, ct => bluetooth.ConnectAsync(device, ct));
+        }
+
+        /// <summary>Starts the phone's own GNSS chip as the receiver, closing any other link first.</summary>
+        /// <returns>A task that completes when started or failed.</returns>
+        public Task ConnectBuiltInAsync()
+        {
+            return ConnectCoreAsync(Strings.BuiltInGps, true, builtIn.OpenAsync);
+        }
+
+        /// <summary>Closes the link to the receiver.</summary>
+        public async Task DisconnectAsync()
+        {
+            await gate.WaitAsync();
+            try
+            {
+                await DisconnectCoreAsync();
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }
+
+        /// <summary>Opens a link, closing any other first, and starts reading.</summary>
+        /// <param name="name">The receiver's name, for the user.</param>
+        /// <param name="isBuiltIn">Whether it is the phone's own chip.</param>
+        /// <param name="open">Opens the connection.</param>
+        /// <returns>A task that completes when connected or failed.</returns>
+        private async Task ConnectCoreAsync(string name, bool isBuiltIn, Func<CancellationToken, Task<IGnssConnection>> open)
         {
             await gate.WaitAsync();
             try
             {
                 await DisconnectCoreAsync();
 
-                DeviceName = device.Name;
+                DeviceName = name;
+                IsBuiltIn = isBuiltIn;
                 LastError = null;
                 SetState(ConnectionState.Connecting);
 
@@ -75,11 +114,11 @@ namespace GeoMap.Presentation.Services
 
                 try
                 {
-                    connection = await bluetooth.ConnectAsync(device, ct);
+                    connection = await open(ct);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    logger.LogWarning(ex, "Bluetooth connect to {Device} failed", device.Name);
+                    logger.LogWarning(ex, "Connect to {Device} failed", name);
                     LastError = ex.Message;
                     SetState(ConnectionState.Disconnected);
                     return;
@@ -90,23 +129,9 @@ namespace GeoMap.Presentation.Services
                 receiver.SentenceReceived += (_, line) => SentenceReceived?.Invoke(this, line);
                 this.receiver = receiver;
                 SetState(ConnectionState.Connected);
-                StartBackground();
+                StartBackground(isBuiltIn);
 
                 _ = Task.Run(() => ReadLoopAsync(receiver, ct));
-            }
-            finally
-            {
-                gate.Release();
-            }
-        }
-
-        /// <summary>Closes the link to the receiver.</summary>
-        public async Task DisconnectAsync()
-        {
-            await gate.WaitAsync();
-            try
-            {
-                await DisconnectCoreAsync();
             }
             finally
             {
@@ -171,11 +196,12 @@ namespace GeoMap.Presentation.Services
         }
 
         /// <summary>Starts the foreground service that keeps the link alive with the screen off.</summary>
-        private void StartBackground()
+        /// <param name="usesLocation">Whether the position comes from the phone's own chip.</param>
+        private void StartBackground(bool usesLocation)
         {
             try
             {
-                background.Start();
+                background.Start(usesLocation);
             }
             catch (Exception ex)
             {

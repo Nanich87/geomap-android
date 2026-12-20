@@ -49,6 +49,7 @@ namespace GeoMap.Presentation
         public const string Play = "\uf04b";
         public const string FloppyDisk = "\uf0c7";
         public const string CircleDot = "\uf192";
+        public const string Route = "\uf4d7";
         public const string ZoomToExtent = "\uf689"; // magnifying-glass-location
     }
 }

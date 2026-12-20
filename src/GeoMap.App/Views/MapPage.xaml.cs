@@ -55,6 +55,8 @@ namespace GeoMap.App.Views
         private readonly StakeoutService stakeout;
         private readonly MeasureViewModel measure;
         private readonly MemoryLayer measureLayer = new() { Name = Strings.Measuring, Style = null };
+        private readonly TrackViewModel track;
+        private readonly MemoryLayer trackLayer = new() { Name = Strings.GpxTrack, Style = null };
         private ILayer? baseLayer;
         private CancellationTokenSource? wfsDelay;
         private bool follow = true;
@@ -67,6 +69,7 @@ namespace GeoMap.App.Views
         /// <param name="drawingViewModel">The drawing panel's view model.</param>
         /// <param name="stakeout">The stakeout, for its target and line.</param>
         /// <param name="measure">The measuring panel's view model.</param>
+        /// <param name="track">The GPX track button's view model.</param>
         /// <param name="layers">The base map and layers.</param>
         /// <param name="tiles">The tile caches.</param>
         /// <param name="services">The app's services, for opening the other pages.</param>
@@ -77,6 +80,7 @@ namespace GeoMap.App.Views
             DrawingViewModel drawingViewModel,
             StakeoutService stakeout,
             MeasureViewModel measure,
+            TrackViewModel track,
             MapLayersService layers,
             TileCacheService tiles,
             IServiceProvider services)
@@ -85,6 +89,7 @@ namespace GeoMap.App.Views
             BindingContext = this.viewModel = viewModel;
             DrawBar.BindingContext = this.drawingViewModel = drawingViewModel;
             MeasureBar.BindingContext = this.measure = measure;
+            TrackBadge.BindingContext = this.track = track;
             this.projects = projects;
             this.drawing = drawing;
             this.stakeout = stakeout;
@@ -93,6 +98,7 @@ namespace GeoMap.App.Views
             this.tiles = tiles;
 
             var map = mapControl.Map;
+            map.Layers.Add(trackLayer);
             map.Layers.Add(featuresLayer);
             map.Layers.Add(draftLayer);
             map.Layers.Add(pointsLayer);
@@ -133,7 +139,17 @@ namespace GeoMap.App.Views
                     UpdateToolButtons();
                 }
             };
+            this.track.LineChanged += (_, _) => UpdateTrack();
+            this.track.ZoomRequested += OnTrackZoomRequested;
+            this.track.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(TrackViewModel.IsRecording))
+                {
+                    UpdateTrack();
+                }
+            };
             UpdateToolButtons();
+            UpdateTrack();
             UpdatePoints();
             UpdateFeatures();
             UpdateDraft();

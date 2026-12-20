@@ -8,6 +8,7 @@ namespace GeoMap.Presentation.Tests
     using GeoMap.Core.Gnss;
     using GeoMap.Core.Ntrip;
     using GeoMap.Core.Survey;
+    using GeoMap.Core.Tracks;
     using GeoMap.Presentation.Services;
     using Microsoft.Extensions.Logging;
     using Microsoft.Extensions.Logging.Abstractions;
@@ -75,7 +76,7 @@ namespace GeoMap.Presentation.Tests
         [Fact]
         public async Task Ntrip_password_goes_to_the_secret_store_not_the_settings()
         {
-            var gnss = new GnssService(new NoBluetooth(), new NoBackground(), NullLogger<GnssService>.Instance);
+            var gnss = new GnssService(new NoBluetooth(), new PhoneGnss(), new NoBackground(), NullLogger<GnssService>.Instance);
             var ntrip = new NtripService(gnss, NullLogger<NtripService>.Instance, platform, platform);
             await ntrip.SaveSettingsAsync(new NtripSettings { Host = "caster.example", Mountpoint = "BG01", Username = "u", Password = "secret" });
 
@@ -84,6 +85,66 @@ namespace GeoMap.Presentation.Tests
             Assert.Equal("BG01", reloaded.Settings.Mountpoint);
             Assert.Equal(string.Empty, reloaded.Settings.Password);
             Assert.Equal("secret", await reloaded.GetPasswordAsync());
+        }
+
+        [Fact]
+        public async Task Phone_gnss_connects_without_bluetooth_and_keeps_running_with_location()
+        {
+            var phone = new PhoneGnss();
+            var background = new NoBackground();
+            var gnss = new GnssService(new NoBluetooth(), phone, background, NullLogger<GnssService>.Instance);
+            var epoch = new TaskCompletionSource<GnssSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
+            gnss.SnapshotUpdated += (_, s) => epoch.TrySetResult(s);
+
+            await gnss.ConnectBuiltInAsync();
+            Assert.Equal(ConnectionState.Connected, gnss.State);
+            Assert.True(gnss.IsBuiltIn);
+            Assert.True(background.UsesLocation);
+
+            phone.Feed.AddLine(NmeaWriter.Gga(DateTimeOffset.UtcNow, 42.7, 23.3, 550, 38, 8));
+            var s = await epoch.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(42.7, s.Latitude!.Value, 1e-9);
+
+            // Location switched off: the stream ends and the service reports the loss.
+            phone.Feed.Complete();
+            for (var i = 0; i < 50 && gnss.State != ConnectionState.Disconnected; i++)
+            {
+                await Task.Delay(20);
+            }
+
+            Assert.Equal(ConnectionState.Disconnected, gnss.State);
+        }
+
+        [Fact]
+        public void Track_records_the_positions_and_is_listed_after_stopping()
+        {
+            var gnss = new GnssService(new NoBluetooth(), new PhoneGnss(), new NoBackground(), NullLogger<GnssService>.Instance);
+            var tracks = new TrackService(gnss, platform, platform, NullLogger<TrackService>.Instance);
+            var start = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
+
+            // Not recording yet: nothing is kept.
+            tracks.Add(Epoch(start, 42.7));
+            Assert.Empty(tracks.Points);
+
+            var path = tracks.Start(TrackSpacing.Every5Metres, start);
+            Assert.True(tracks.IsRecording);
+            tracks.Add(Epoch(start, 42.7));
+            tracks.Add(Epoch(start.AddSeconds(1), 42.70001));
+            tracks.Add(Epoch(start.AddSeconds(2), 42.7001));
+            tracks.Add(GnssSnapshot.Empty);
+            Assert.Equal(2, tracks.Points.Count);
+            Assert.Equal(11.1, tracks.Length, 1);
+            Assert.Empty(tracks.List());
+
+            Assert.Equal(path, tracks.Stop());
+            Assert.False(tracks.IsRecording);
+            Assert.Equal(TrackSpacing.Every5Metres, tracks.LastSpacing);
+            var saved = Assert.Single(tracks.List());
+            Assert.Equal(path, saved.FilePath);
+            Assert.Equal(2, tracks.Load(path).Count);
+
+            tracks.Delete(path);
+            Assert.Empty(tracks.List());
         }
 
         [Fact]
@@ -109,6 +170,11 @@ namespace GeoMap.Presentation.Tests
             Assert.Contains("boom", text);
             Assert.Contains("line 5999 ", text);
             Assert.DoesNotContain("not written", text);
+        }
+
+        private static GnssSnapshot Epoch(DateTimeOffset time, double latitude)
+        {
+            return new GnssSnapshot { ReceivedAt = time, Quality = FixQuality.Autonomous, Latitude = latitude, Longitude = 23.3, AltitudeMsl = 550 };
         }
 
         private static SurveyPoint Point(string name, double x, double y)
@@ -138,10 +204,46 @@ namespace GeoMap.Presentation.Tests
             }
         }
 
+        private sealed class PhoneGnss : IBuiltInGnss
+        {
+            public NmeaFeedStream Feed { get; } = new();
+
+            public bool IsAvailable => true;
+
+            public bool IsEnabled => true;
+
+            public Task<bool> EnsurePermissionAsync()
+            {
+                return Task.FromResult(true);
+            }
+
+            public Task<IGnssConnection> OpenAsync(CancellationToken ct)
+            {
+                return Task.FromResult<IGnssConnection>(new FeedConnection(Feed));
+            }
+        }
+
+        private sealed class FeedConnection(Stream input) : IGnssConnection
+        {
+            public string Name => "phone";
+
+            public Stream Input { get; } = input;
+
+            public Stream Output { get; } = Stream.Null;
+
+            public ValueTask DisposeAsync()
+            {
+                return ValueTask.CompletedTask;
+            }
+        }
+
         private sealed class NoBackground : IBackgroundExecution
         {
-            public void Start()
+            public bool UsesLocation { get; private set; }
+
+            public void Start(bool usesLocation)
             {
+                UsesLocation = usesLocation;
             }
 
             public void Stop()
