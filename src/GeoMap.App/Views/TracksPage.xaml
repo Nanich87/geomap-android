@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:res="clr-namespace:GeoMap.Presentation.Resources;assembly=GeoMap.Presentation"
+             xmlns:vm="clr-namespace:GeoMap.Presentation.ViewModels;assembly=GeoMap.Presentation"
+             xmlns:app="clr-namespace:GeoMap.Presentation;assembly=GeoMap.Presentation"
+             x:Class="GeoMap.App.Views.TracksPage"
+             x:DataType="vm:TrackViewModel"
+             Title="{x:Static res:Strings.GpxTracks}">
+
+    <CollectionView ItemsSource="{Binding SavedTracks}" SelectionMode="None" Margin="12,6">
+        <CollectionView.EmptyView>
+            <Label Text="{x:Static res:Strings.NoSavedTracks}" Margin="0,12" TextColor="Gray" />
+        </CollectionView.EmptyView>
+        <CollectionView.ItemTemplate>
+            <DataTemplate x:DataType="vm:TrackItem">
+                <Border Margin="0,3" Padding="10,6" StrokeThickness="1" Stroke="#DADCE0">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="8" />
+                    </Border.StrokeShape>
+                    <!-- The track on the map has the line's colour around it -->
+                    <Border.Triggers>
+                        <DataTrigger TargetType="Border" Binding="{Binding IsShown}" Value="True">
+                            <Setter Property="Stroke" Value="#00838F" />
+                            <Setter Property="StrokeThickness" Value="2" />
+                        </DataTrigger>
+                    </Border.Triggers>
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="4">
+                        <Label Text="{x:Static app:Icons.Route}" Style="{StaticResource Icon}" FontSize="18" TextColor="#00838F" Margin="0,0,4,0" />
+                        <VerticalStackLayout Grid.Column="1" VerticalOptions="Center">
+                            <Label Text="{Binding Name}" FontSize="15" FontAttributes="Bold" />
+                            <Label Text="{Binding Details}" FontSize="12" TextColor="Gray" />
+                        </VerticalStackLayout>
+                        <!-- Show on the map, or hide the one shown -->
+                        <Button Grid.Column="2" Text="{x:Static app:Icons.Eye}" Style="{StaticResource IconButton}"
+                                IsVisible="{Binding IsShown, Converter={StaticResource InverseBool}}" SemanticProperties.Description="{x:Static res:Strings.ShowOnMap}"
+                                Command="{Binding ShowSavedCommand, Source={RelativeSource AncestorType={x:Type vm:TrackViewModel}}, x:DataType=vm:TrackViewModel}"
+                                CommandParameter="{Binding .}" />
+                        <Button Grid.Column="2" Text="{x:Static app:Icons.EyeSlash}" Style="{StaticResource IconButton}"
+                                IsVisible="{Binding IsShown}" SemanticProperties.Description="{x:Static res:Strings.HideTrack}"
+                                Command="{Binding ShowSavedCommand, Source={RelativeSource AncestorType={x:Type vm:TrackViewModel}}, x:DataType=vm:TrackViewModel}"
+                                CommandParameter="{Binding .}" />
+                        <Button Grid.Column="3" Text="{x:Static app:Icons.Share}" Style="{StaticResource IconButton}"
+                                SemanticProperties.Description="{x:Static res:Strings.ShareGpx}"
+                                Command="{Binding ShareSavedCommand, Source={RelativeSource AncestorType={x:Type vm:TrackViewModel}}, x:DataType=vm:TrackViewModel}"
+                                CommandParameter="{Binding .}" />
+                        <Button Grid.Column="4" Text="{x:Static app:Icons.Trash}" Style="{StaticResource IconButton}" TextColor="#C62828"
+                                SemanticProperties.Description="{x:Static res:Strings.Delete}"
+                                Command="{Binding DeleteSavedCommand, Source={RelativeSource AncestorType={x:Type vm:TrackViewModel}}, x:DataType=vm:TrackViewModel}"
+                                CommandParameter="{Binding .}" />
+                    </Grid>
+                </Border>
+            </DataTemplate>
+        </CollectionView.ItemTemplate>
+    </CollectionView>
+
+</ContentPage>

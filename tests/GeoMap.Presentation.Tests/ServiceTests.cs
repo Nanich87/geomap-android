@@ -2,6 +2,7 @@ namespace GeoMap.Presentation.Tests
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
@@ -9,7 +10,9 @@ namespace GeoMap.Presentation.Tests
     using GeoMap.Core.Ntrip;
     using GeoMap.Core.Survey;
     using GeoMap.Core.Tracks;
+    using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
+    using GeoMap.Presentation.ViewModels;
     using Microsoft.Extensions.Logging;
     using Microsoft.Extensions.Logging.Abstractions;
     using Xunit;
@@ -144,6 +147,47 @@ namespace GeoMap.Presentation.Tests
             Assert.Equal(2, tracks.Load(path).Count);
 
             tracks.Delete(path);
+            Assert.Empty(tracks.List());
+        }
+
+        [Fact]
+        public async Task Tracks_page_lists_shows_and_deletes_the_saved_tracks()
+        {
+            var gnss = new GnssService(new NoBluetooth(), new PhoneGnss(), new NoBackground(), NullLogger<GnssService>.Instance);
+            var tracks = new TrackService(gnss, platform, platform, NullLogger<TrackService>.Instance);
+            var start = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
+            tracks.Start(TrackSpacing.Every5Metres, start);
+            tracks.Add(Epoch(start, 42.7));
+            tracks.Add(Epoch(start.AddSeconds(2), 42.7001));
+            var path = tracks.Stop();
+            var vm = new TrackViewModel(tracks, gnss, platform, platform, platform, platform);
+
+            // The menu opens the page.
+            platform.Answers.Enqueue(string.Format(CultureInfo.CurrentCulture, Strings.SavedTracks, 1));
+            await vm.MenuCommand.ExecuteAsync(null);
+            Assert.Equal("tracks", Assert.Single(platform.Routes));
+
+            await vm.RefreshSavedTracksAsync();
+            var item = Assert.Single(vm.SavedTracks);
+            Assert.Contains("11 m", item.Details);
+            Assert.False(item.IsShown);
+
+            // Showing goes back to the map with the line; showing again hides it.
+            await vm.ShowSavedCommand.ExecuteAsync(item);
+            Assert.Equal("..", platform.Routes[^1]);
+            Assert.True(item.IsShown);
+            Assert.Equal(path, vm.ShownPath);
+            Assert.Equal(2, vm.Line.Count);
+            await vm.ShowSavedCommand.ExecuteAsync(item);
+            Assert.False(item.IsShown);
+            Assert.Empty(vm.Line);
+
+            await vm.ShareSavedCommand.ExecuteAsync(item);
+            Assert.Equal(path, Assert.Single(platform.Shared));
+
+            platform.Answers.Enqueue(true);
+            await vm.DeleteSavedCommand.ExecuteAsync(item);
+            Assert.Empty(vm.SavedTracks);
             Assert.Empty(tracks.List());
         }
 

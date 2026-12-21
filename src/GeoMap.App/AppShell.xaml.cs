@@ -6,7 +6,7 @@ namespace GeoMap.App
     public partial class AppShell : Shell
     {
         /// <summary>
-        /// Builds the tabs and registers the routes of the pages that are pushed (calibration, data, layers, NTRIP…).
+        /// Builds the tabs and registers the routes of the pages that are pushed (calibration, data, layers, tracks, NTRIP…).
         /// </summary>
         public AppShell()
         {
@@ -15,6 +15,7 @@ namespace GeoMap.App
             Routing.RegisterRoute("ntrip", typeof(Views.NtripPage));
             Routing.RegisterRoute("data", typeof(Views.DataPage));
             Routing.RegisterRoute("layers", typeof(Views.LayersPage));
+            Routing.RegisterRoute("tracks", typeof(Views.TracksPage));
         }
     }
 }

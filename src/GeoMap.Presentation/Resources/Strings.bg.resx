@@ -1261,4 +1261,7 @@
   <data name="DeleteTrackQuestion" xml:space="preserve">
     <value>Да се изтрие ли следата „{0}“? Това не може да се отмени.</value>
   </data>
+  <data name="TrackDetails" xml:space="preserve">
+    <value>{0} · {1} точки · {2}</value>
+  </data>
 </root>

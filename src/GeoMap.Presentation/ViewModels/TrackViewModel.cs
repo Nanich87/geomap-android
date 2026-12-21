@@ -2,7 +2,9 @@ namespace GeoMap.Presentation.ViewModels
 {
     using System;
     using System.Collections.Generic;
+    using System.Collections.ObjectModel;
     using System.Globalization;
+    using System.IO;
     using System.Linq;
     using System.Threading.Tasks;
     using CommunityToolkit.Mvvm.ComponentModel;
@@ -11,26 +13,31 @@ namespace GeoMap.Presentation.ViewModels
     using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
 
-    /// <summary>The map's track button: starting and stopping a GPX track, and the saved tracks.</summary>
+    /// <summary>The map's track button and the tracks page: starting and stopping a GPX track, and the saved tracks.</summary>
     public sealed partial class TrackViewModel : ObservableObject
     {
         private readonly TrackService tracks;
         private readonly GnssService gnss;
         private readonly IDialogService dialogs;
         private readonly IShareService sharing;
+        private readonly INavigationService navigation;
+        private readonly IUiThread uiThread;
 
         /// <summary>Creates the view model and follows the recording.</summary>
         /// <param name="tracks">The track recording.</param>
         /// <param name="gnss">The receiver, to warn when there is no position.</param>
         /// <param name="dialogs">Shows menus and questions.</param>
         /// <param name="sharing">Hands files to other apps.</param>
+        /// <param name="navigation">Opens the tracks page and goes back to the map.</param>
         /// <param name="uiThread">Runs updates on the UI thread.</param>
-        public TrackViewModel(TrackService tracks, GnssService gnss, IDialogService dialogs, IShareService sharing, IUiThread uiThread)
+        public TrackViewModel(TrackService tracks, GnssService gnss, IDialogService dialogs, IShareService sharing, INavigationService navigation, IUiThread uiThread)
         {
             this.tracks = tracks;
             this.gnss = gnss;
             this.dialogs = dialogs;
             this.sharing = sharing;
+            this.navigation = navigation;
+            this.uiThread = uiThread;
             tracks.Changed += (_, _) => uiThread.Post(Update);
             Update();
         }
@@ -49,6 +56,9 @@ namespace GeoMap.Presentation.ViewModels
         [ObservableProperty]
         public partial string StatusText { get; set; } = string.Empty;
 
+        /// <summary>The saved tracks, newest first, for the tracks page.</summary>
+        public ObservableCollection<TrackItem> SavedTracks { get; } = [];
+
         /// <summary>The track being recorded, or the saved track shown, for the line on the map.</summary>
         public IReadOnlyList<TrackPoint> Line { get; private set; } = [];
 
@@ -63,6 +73,50 @@ namespace GeoMap.Presentation.ViewModels
             return metres < 1000
                 ? metres.ToString("0", CultureInfo.CurrentCulture) + " m"
                 : (metres / 1000).ToString("0.00", CultureInfo.CurrentCulture) + " km";
+        }
+
+        /// <summary>
+        /// Lists the saved tracks for the tracks page, then reads the files in the background to show their length and
+        /// points.
+        /// </summary>
+        /// <returns>A task that completes when every row has its length.</returns>
+        public async Task RefreshSavedTracksAsync()
+        {
+            SavedTracks.Clear();
+            foreach (var info in tracks.List())
+            {
+                SavedTracks.Add(new TrackItem(info, SizeText(info), info.FilePath == ShownPath));
+            }
+
+            foreach (var item in SavedTracks.ToList())
+            {
+                string details;
+                try
+                {
+                    var points = await Task.Run(() => tracks.Load(item.Info.FilePath));
+                    double length = 0;
+                    for (var i = 1; i < points.Count; i++)
+                    {
+                        length += TrackFilter.Distance(points[i - 1], points[i]);
+                    }
+
+                    details = string.Format(CultureInfo.CurrentCulture, Strings.TrackDetails, FormatLength(length), points.Count, SizeText(item.Info));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    details = SizeText(item.Info);
+                }
+
+                uiThread.Post(() => item.Details = details);
+            }
+        }
+
+        /// <summary>A file's size for a row.</summary>
+        /// <param name="info">The saved track.</param>
+        /// <returns>The size in KB.</returns>
+        private static string SizeText(TrackInfo info)
+        {
+            return (info.Size / 1024.0).ToString("0", CultureInfo.CurrentCulture) + " KB";
         }
 
         /// <summary>The menu of the track button: stop the recording, or start one and open the saved tracks.</summary>
@@ -95,7 +149,7 @@ namespace GeoMap.Presentation.ViewModels
             var choice = await dialogs.DisplayActionSheetAsync(Strings.NewTrackTitle, Strings.Cancel, null, [.. options]);
             if (choice == saved)
             {
-                await SavedTracksAsync();
+                await navigation.GoToAsync("tracks");
                 return;
             }
 
@@ -137,43 +191,56 @@ namespace GeoMap.Presentation.ViewModels
             await dialogs.DisplayAlertAsync(Strings.GpxTrack, string.Format(CultureInfo.CurrentCulture, Strings.TrackSaved, count, FormatLength(length)), "OK");
         }
 
-        /// <summary>The saved tracks; picking one offers showing, sharing and deleting it.</summary>
-        /// <returns>A task that completes when the menu is done.</returns>
-        private async Task SavedTracksAsync()
+        /// <summary>Shows a row's track on the map and goes back to it; a track already shown is hidden.</summary>
+        /// <param name="item">The row.</param>
+        /// <returns>A task that completes when the map is back.</returns>
+        [RelayCommand]
+        private async Task ShowSavedAsync(TrackItem? item)
         {
-            var list = tracks.List();
-            if (list.Count == 0)
-            {
-                await dialogs.DisplayAlertAsync(Strings.GpxTrack, Strings.NoSavedTracks, "OK");
-                return;
-            }
-
-            var labels = list.Select(t => $"{t.Name} · {t.Size / 1024.0:0} KB").ToArray();
-            var picked = Array.IndexOf(labels, await dialogs.DisplayActionSheetAsync(Strings.GpxTracks, Strings.Cancel, null, labels));
-            if (picked < 0)
+            if (item is null)
             {
                 return;
             }
 
-            var track = list[picked];
-            string show = Strings.ShowOnMap, share = Strings.ShareGpx, delete = Strings.Delete;
-            var action = await dialogs.DisplayActionSheetAsync(track.Name, Strings.Cancel, delete, show, share);
-            if (action == show)
+            if (item.IsShown)
             {
-                ShowTrack(track.FilePath);
+                ShowTrack(null);
+                return;
             }
-            else if (action == share)
+
+            ShowTrack(item.Info.FilePath);
+            await navigation.GoToAsync("..");
+        }
+
+        /// <summary>Hands a row's GPX file to another app.</summary>
+        /// <param name="item">The row.</param>
+        /// <returns>A task that completes when the share sheet is shown.</returns>
+        [RelayCommand]
+        private async Task ShareSavedAsync(TrackItem? item)
+        {
+            if (item is not null)
             {
-                await sharing.ShareFileAsync(track.FilePath, track.Name, "application/gpx+xml");
+                await sharing.ShareFileAsync(item.Info.FilePath, item.Name, "application/gpx+xml");
             }
-            else if (action == delete
-                && await dialogs.DisplayAlertAsync(Strings.Deleting, string.Format(CultureInfo.CurrentCulture, Strings.DeleteTrackQuestion, track.Name), Strings.Delete, Strings.Cancel))
+        }
+
+        /// <summary>Deletes a row's track after asking, and hides it when it is on the map.</summary>
+        /// <param name="item">The row.</param>
+        /// <returns>A task that completes when the question is answered.</returns>
+        [RelayCommand]
+        private async Task DeleteSavedAsync(TrackItem? item)
+        {
+            if (item is null
+                || !await dialogs.DisplayAlertAsync(Strings.Deleting, string.Format(CultureInfo.CurrentCulture, Strings.DeleteTrackQuestion, item.Name), Strings.Delete, Strings.Cancel))
             {
-                tracks.Delete(track.FilePath);
-                if (ShownPath == track.FilePath)
-                {
-                    ShowTrack(null);
-                }
+                return;
+            }
+
+            tracks.Delete(item.Info.FilePath);
+            SavedTracks.Remove(item);
+            if (ShownPath == item.Info.FilePath)
+            {
+                ShowTrack(null);
             }
         }
 
@@ -182,6 +249,11 @@ namespace GeoMap.Presentation.ViewModels
         private void ShowTrack(string? path)
         {
             ShownPath = path;
+            foreach (var item in SavedTracks)
+            {
+                item.IsShown = item.Info.FilePath == path;
+            }
+
             IReadOnlyList<TrackPoint> points = path is null ? [] : tracks.Load(path);
             Line = points;
             LineChanged?.Invoke(this, EventArgs.Empty);

@@ -51,5 +51,7 @@ namespace GeoMap.Presentation
         public const string CircleDot = "\uf192";
         public const string Route = "\uf4d7";
         public const string ZoomToExtent = "\uf689"; // magnifying-glass-location
+        public const string Eye = "\uf06e";
+        public const string EyeSlash = "\uf070";
     }
 }

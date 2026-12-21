@@ -1261,4 +1261,7 @@
   <data name="DeleteTrackQuestion" xml:space="preserve">
     <value>Delete the track “{0}”? This cannot be undone.</value>
   </data>
+  <data name="TrackDetails" xml:space="preserve">
+    <value>{0} · {1} points · {2}</value>
+  </data>
 </root>
