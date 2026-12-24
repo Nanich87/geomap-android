@@ -20,7 +20,7 @@ namespace GeoMap.App.Views
     using NetTopologySuite.Geometries;
     using MapsuiColor = Mapsui.Styles.Color;
 
-    /// <summary>The map: base map and layers, project points and features, position, drawing and measuring.</summary>
+    /// <summary>The map: base map and layers, project points and features, position, stakeout, drawing and measuring.</summary>
     public partial class MapPage : ContentPage
     {
         private const double InitialResolution = 1200; // about zoom level 7: all of Bulgaria
@@ -57,6 +57,7 @@ namespace GeoMap.App.Views
         private readonly MemoryLayer measureLayer = new() { Name = Strings.Measuring, Style = null };
         private readonly TrackViewModel track;
         private readonly MemoryLayer trackLayer = new() { Name = Strings.GpxTrack, Style = null };
+        private readonly MemoryLayer stakeoutLayer = new() { Name = Strings.TabStakeout, Style = null };
         private ILayer? baseLayer;
         private CancellationTokenSource? wfsDelay;
         private bool follow = true;
@@ -102,6 +103,7 @@ namespace GeoMap.App.Views
             map.Layers.Add(featuresLayer);
             map.Layers.Add(draftLayer);
             map.Layers.Add(pointsLayer);
+            map.Layers.Add(stakeoutLayer);
             map.Layers.Add(measureLayer);
             map.Layers.Add(positionLayer);
             mapControl.MapTapped += OnMapTapped;
@@ -139,6 +141,9 @@ namespace GeoMap.App.Views
                     UpdateToolButtons();
                 }
             };
+
+            // Every target change recomputes the state, so this also covers a new or cleared target.
+            this.stakeout.StateChanged += (_, _) => UpdateStakeout();
             this.track.LineChanged += (_, _) => UpdateTrack();
             this.track.ZoomRequested += OnTrackZoomRequested;
             this.track.PropertyChanged += (_, e) =>
@@ -150,6 +155,7 @@ namespace GeoMap.App.Views
             };
             UpdateToolButtons();
             UpdateTrack();
+            UpdateStakeout();
             UpdatePoints();
             UpdateFeatures();
             UpdateDraft();
