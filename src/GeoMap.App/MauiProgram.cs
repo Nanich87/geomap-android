@@ -43,6 +43,7 @@ namespace GeoMap.App
             builder.Services.AddSingleton<IBuiltInGnss, Droid.AndroidBuiltInGnss>();
             builder.Services.AddSingleton<IUsbSerial, Droid.AndroidUsbSerial>();
             builder.Services.AddSingleton<IBackgroundExecution, Droid.AndroidBackgroundExecution>();
+            builder.Services.AddSingleton<GeoidService>();
             builder.Services.AddSingleton<GnssService>();
             builder.Services.AddSingleton<ProjectService>();
             builder.Services.AddSingleton<CalibrationService>();
@@ -63,6 +64,7 @@ namespace GeoMap.App
             builder.Services.AddTransient<RecordPointViewModel>();
             builder.Services.AddTransient<RecordPointPage>();
             builder.Services.AddSingleton<CalibrationViewModel>();
+            builder.Services.AddSingleton<GeoidViewModel>();
             builder.Services.AddSingleton<StakeoutViewModel>();
             builder.Services.AddSingleton<NtripViewModel>();
             builder.Services.AddSingleton<DrawingViewModel>();

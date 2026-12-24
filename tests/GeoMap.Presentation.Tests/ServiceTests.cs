@@ -4,6 +4,7 @@ namespace GeoMap.Presentation.Tests
     using System.Collections.Generic;
     using System.Globalization;
     using System.IO;
+    using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
     using GeoMap.Core.Coordinates;
@@ -80,7 +81,7 @@ namespace GeoMap.Presentation.Tests
         [Fact]
         public async Task Ntrip_password_goes_to_the_secret_store_not_the_settings()
         {
-            var gnss = new GnssService(new NoBluetooth(), new PhoneGnss(), new NoBackground(), NullLogger<GnssService>.Instance);
+            var gnss = new GnssService(new NoBluetooth(), new PhoneGnss(), new NoBackground(), Geoid(), NullLogger<GnssService>.Instance);
             var ntrip = new NtripService(gnss, NullLogger<NtripService>.Instance, platform, platform);
             await ntrip.SaveSettingsAsync(new NtripSettings { Host = "caster.example", Mountpoint = "BG01", Username = "u", Password = "secret" });
 
@@ -96,7 +97,7 @@ namespace GeoMap.Presentation.Tests
         {
             var phone = new PhoneGnss();
             var background = new NoBackground();
-            var gnss = new GnssService(new NoBluetooth(), phone, background, NullLogger<GnssService>.Instance);
+            var gnss = new GnssService(new NoBluetooth(), phone, background, Geoid(), NullLogger<GnssService>.Instance);
             var epoch = new TaskCompletionSource<GnssSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
             gnss.SnapshotUpdated += (_, s) => epoch.TrySetResult(s);
 
@@ -122,7 +123,7 @@ namespace GeoMap.Presentation.Tests
         [Fact]
         public void Track_records_the_positions_and_is_listed_after_stopping()
         {
-            var gnss = new GnssService(new NoBluetooth(), new PhoneGnss(), new NoBackground(), NullLogger<GnssService>.Instance);
+            var gnss = new GnssService(new NoBluetooth(), new PhoneGnss(), new NoBackground(), Geoid(), NullLogger<GnssService>.Instance);
             var tracks = new TrackService(gnss, platform, platform, NullLogger<TrackService>.Instance);
             var start = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
 
@@ -154,7 +155,7 @@ namespace GeoMap.Presentation.Tests
         [Fact]
         public async Task Tracks_page_lists_shows_and_deletes_the_saved_tracks()
         {
-            var gnss = new GnssService(new NoBluetooth(), new PhoneGnss(), new NoBackground(), NullLogger<GnssService>.Instance);
+            var gnss = new GnssService(new NoBluetooth(), new PhoneGnss(), new NoBackground(), Geoid(), NullLogger<GnssService>.Instance);
             var tracks = new TrackService(gnss, platform, platform, NullLogger<TrackService>.Instance);
             var start = new DateTimeOffset(2026, 12, 20, 9, 0, 0, TimeSpan.Zero);
             tracks.Start(TrackSpacing.Every5Metres, start);
@@ -199,7 +200,7 @@ namespace GeoMap.Presentation.Tests
             projects.Open(projects.Create("Ос").FilePath);
             var calibration = new CalibrationService(projects);
             var phone = new PhoneGnss();
-            var gnss = new GnssService(new NoBluetooth(), phone, new NoBackground(), NullLogger<GnssService>.Instance);
+            var gnss = new GnssService(new NoBluetooth(), phone, new NoBackground(), Geoid(), NullLogger<GnssService>.Instance);
             var stakeout = new StakeoutService(gnss, calibration, platform, platform);
             var vm = new StakeoutViewModel(stakeout, projects, calibration, platform, platform);
 
@@ -293,6 +294,77 @@ namespace GeoMap.Presentation.Tests
             Assert.DoesNotContain("not written", text);
         }
 
+        [Fact]
+        public async Task The_geoid_model_gives_the_heights_of_the_receiver_and_is_kept_between_starts()
+        {
+            var geoid = Geoid();
+            var phone = new PhoneGnss();
+            var gnss = new GnssService(new NoBluetooth(), phone, new NoBackground(), geoid, NullLogger<GnssService>.Instance);
+            var epochs = new List<GnssSnapshot>();
+            gnss.SnapshotUpdated += (_, s) =>
+            {
+                lock (epochs)
+                {
+                    epochs.Add(s);
+                }
+            };
+
+            // N rises 1 m per degree to the north: 44.7 at 42.7°.
+            var isg = "lat min : 42\nlat max : 43\nlon min : 23\nlon max : 24\ndelta lat : 1\ndelta lon : 1\nnrows : 2\nncols : 2\nend_of_head\n45 45\n44 44\n";
+            var model = await geoid.ImportAsync(new PickedFile("test.isg", () => Task.FromResult<Stream>(new MemoryStream(Encoding.UTF8.GetBytes(isg)))));
+            Assert.Equal("test", model.Name);
+            Assert.True(geoid.IsEnabled);
+
+            await gnss.ConnectBuiltInAsync();
+
+            // The receiver: MSL 550 with its own separation 38, i.e. h = 588.
+            phone.Feed.AddLine(NmeaWriter.Gga(DateTimeOffset.UtcNow, 42.7, 23.3, 550, 38, 8));
+            var s = await NextEpoch(epochs, 1);
+            Assert.Equal(588 - 44.7, s.AltitudeMsl!.Value, 1e-6);
+            Assert.Equal(588, s.EllipsoidalHeight!.Value, 1e-6);
+            Assert.Equal("test", s.HeightModel);
+            Assert.Equal(588 - 44.7, gnss.Snapshot.AltitudeMsl!.Value, 1e-6);
+
+            geoid.SetEnabled(false);
+            phone.Feed.AddLine(NmeaWriter.Gga(DateTimeOffset.UtcNow, 42.7, 23.3, 550, 38, 8));
+            s = await NextEpoch(epochs, 2);
+            Assert.Equal(550, s.AltitudeMsl!.Value, 1e-6);
+            Assert.Null(s.HeightModel);
+
+            // Outside the model the receiver's height stays.
+            geoid.SetEnabled(true);
+            phone.Feed.AddLine(NmeaWriter.Gga(DateTimeOffset.UtcNow, 41.5, 23.3, 550, 38, 8));
+            s = await NextEpoch(epochs, 3);
+            Assert.Equal(550, s.AltitudeMsl!.Value, 1e-6);
+
+            var again = Geoid();
+            Assert.True(again.IsEnabled);
+            Assert.Equal(44.7, again.Undulation(42.7, 23.3)!.Value, 1e-6);
+
+            again.Remove();
+            Assert.Null(again.Grid);
+            Assert.Empty(Directory.GetFiles(Path.Combine(platform.AppDataDirectory, "geoid")));
+            Assert.Null(Geoid().Grid);
+        }
+
+        private static async Task<GnssSnapshot> NextEpoch(List<GnssSnapshot> epochs, int count)
+        {
+            for (var i = 0; i < 250; i++)
+            {
+                lock (epochs)
+                {
+                    if (epochs.Count >= count)
+                    {
+                        return epochs[count - 1];
+                    }
+                }
+
+                await Task.Delay(20);
+            }
+
+            throw new TimeoutException();
+        }
+
         private static GnssSnapshot Epoch(DateTimeOffset time, double latitude)
         {
             return new GnssSnapshot { ReceivedAt = time, Quality = FixQuality.Autonomous, Latitude = latitude, Longitude = 23.3, AltitudeMsl = 550 };
@@ -301,6 +373,11 @@ namespace GeoMap.Presentation.Tests
         private static SurveyPoint Point(string name, double x, double y)
         {
             return new SurveyPoint { Name = name, X = x, Y = y, H = 500, StartedAt = DateTimeOffset.UtcNow };
+        }
+
+        private GeoidService Geoid()
+        {
+            return new GeoidService(platform, platform, NullLogger<GeoidService>.Instance);
         }
 
         private sealed class NoBluetooth : IBluetoothConnector

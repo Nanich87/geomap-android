@@ -169,6 +169,9 @@
   <data name="Ccs2005" xml:space="preserve">
     <value>КС 2005</value>
   </data>
+  <data name="ChooseGeoidFile" xml:space="preserve">
+    <value>Изберете грид на геоида (ISG, GTX или ESRI ASCII)</value>
+  </data>
   <data name="ChooseMbTilesFile" xml:space="preserve">
     <value>Изберете .mbtiles файл</value>
   </data>
@@ -436,6 +439,24 @@
   <data name="FullScreen" xml:space="preserve">
     <value>Цял екран</value>
   </data>
+  <data name="GeoidArea" xml:space="preserve">
+    <value>{0}–{1}° с.ш., {2}–{3}° и.д.</value>
+  </data>
+  <data name="GeoidHeightsHere" xml:space="preserve">
+    <value>Антена: h {0} m → H {1} m</value>
+  </data>
+  <data name="GeoidHere" xml:space="preserve">
+    <value>N тук: {0} m</value>
+  </data>
+  <data name="GeoidOutside" xml:space="preserve">
+    <value>Текущата позиция е извън модела: използват се височините на приемника.</value>
+  </data>
+  <data name="GeoidRange" xml:space="preserve">
+    <value>N от {0} до {1} m</value>
+  </data>
+  <data name="GeoidSpacing" xml:space="preserve">
+    <value>Стъпка {0}′ × {1}′, {2} × {3} възела</value>
+  </data>
   <data name="GeoMapLog" xml:space="preserve">
     <value>Дневник на GeoMap</value>
   </data>
@@ -466,11 +487,20 @@
   <data name="HeightAndAntenna" xml:space="preserve">
     <value>H {0}   (антена {1}){2}</value>
   </data>
+  <data name="HeightModel" xml:space="preserve">
+    <value>Височинен модел</value>
+  </data>
+  <data name="HeightModelHint" xml:space="preserve">
+    <value>За всички проекти. С включен модел H = h − N (елипсоидната височина минус модела) вместо височината от приемника. Измерените вече точки запазват височините си.</value>
+  </data>
   <data name="HeightOnGrade" xml:space="preserve">
     <value>Кота: на ниво</value>
   </data>
   <data name="HeightOptional" xml:space="preserve">
     <value>H (по избор)</value>
+  </data>
+  <data name="HeightWithModel" xml:space="preserve">
+    <value>H ({0}), m</value>
   </data>
   <data name="Helmert" xml:space="preserve">
     <value>Хелмерт</value>
@@ -537,6 +567,9 @@
   </data>
   <data name="List" xml:space="preserve">
     <value>Списък</value>
+  </data>
+  <data name="LoadGeoidGrid" xml:space="preserve">
+    <value>Зареди грид</value>
   </data>
   <data name="Loading" xml:space="preserve">
     <value>Зареждане…</value>
@@ -705,6 +738,9 @@
   </data>
   <data name="NoDeviceWithAddress" xml:space="preserve">
     <value>Няма устройство с адрес {0}.</value>
+  </data>
+  <data name="NoGeoidModel" xml:space="preserve">
+    <value>Няма зареден модел: височините са тези на приемника.</value>
   </data>
   <data name="NoGst" xml:space="preserve">
     <value>{0}Няма GST: точността не се знае. Бутон „Настрой“ го включва.</value>
@@ -966,6 +1002,12 @@
   </data>
   <data name="RemoveFromCalibration" xml:space="preserve">
     <value>Да се премахне ли {0} от калибрацията?</value>
+  </data>
+  <data name="RemoveGeoidQuestion" xml:space="preserve">
+    <value>Да се премахне ли моделът на геоида? Височините отново ще са тези на приемника. Измерените точки запазват височините си.</value>
+  </data>
+  <data name="RemoveGeoidTitle" xml:space="preserve">
+    <value>Премахване на модела</value>
   </data>
   <data name="RemoveLastVertex" xml:space="preserve">
     <value>Махни последния връх</value>

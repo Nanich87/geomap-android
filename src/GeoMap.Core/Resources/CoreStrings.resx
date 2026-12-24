@@ -82,6 +82,30 @@
   <data name="FixSimulation" xml:space="preserve">
     <value>Simulation</value>
   </data>
+  <data name="GeoidBadValue" xml:space="preserve">
+    <value>The grid has an unreadable value: {0}.</value>
+  </data>
+  <data name="GeoidDamaged" xml:space="preserve">
+    <value>The grid file is damaged.</value>
+  </data>
+  <data name="GeoidHeaderMismatch" xml:space="preserve">
+    <value>The number of values does not match the grid's header.</value>
+  </data>
+  <data name="GeoidMissingHeader" xml:space="preserve">
+    <value>The grid's header has no "{0}".</value>
+  </data>
+  <data name="GeoidNotGeographic" xml:space="preserve">
+    <value>Only grids in geographic coordinates (degrees) are supported.</value>
+  </data>
+  <data name="GeoidTooLarge" xml:space="preserve">
+    <value>The grid is too large ({0} × {1} nodes). Crop it to the working area.</value>
+  </data>
+  <data name="GeoidUnknownFormat" xml:space="preserve">
+    <value>The file is not a geoid grid in ISG, GTX or ESRI ASCII format.</value>
+  </data>
+  <data name="GeoidUnsupported" xml:space="preserve">
+    <value>The grid is not supported ({0}).</value>
+  </data>
   <data name="GgaEvery" xml:space="preserve">
     <value>GGA every {0} s</value>
   </data>

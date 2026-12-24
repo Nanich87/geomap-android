@@ -11,6 +11,11 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
   </ItemGroup>
 
+  <!-- Small geoid grids cut from EGM2008 around Sofia, in each supported format. -->
+  <ItemGroup>
+    <None Include="Data\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\GeoMap.Core\GeoMap.Core.csproj" />
     <ProjectReference Include="..\..\src\GeoMap.Data\GeoMap.Data.csproj" />

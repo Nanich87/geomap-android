@@ -34,6 +34,12 @@ namespace GeoMap.Core.Gnss
         /// <summary>Geoid separation reported by the receiver, metres.</summary>
         public double? GeoidSeparation { get; init; }
 
+        /// <summary>
+        /// The geoid model the app put in <see cref="AltitudeMsl"/> and <see cref="GeoidSeparation"/>;
+        /// null when they are the receiver's own.
+        /// </summary>
+        public string? HeightModel { get; init; }
+
         /// <summary>Ellipsoidal height (MSL + separation), metres.</summary>
         public double? EllipsoidalHeight => AltitudeMsl + GeoidSeparation;
 

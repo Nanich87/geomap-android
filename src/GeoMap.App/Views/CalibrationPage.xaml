@@ -11,6 +11,33 @@
     <ScrollView>
         <VerticalStackLayout Padding="12" Spacing="10">
 
+            <!-- Geoid model, for the whole app; it has its own view model. -->
+            <Border x:Name="GeoidSection" x:DataType="vm:GeoidViewModel" Padding="10" StrokeThickness="1" Stroke="#DADCE0">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="8" />
+                </Border.StrokeShape>
+                <VerticalStackLayout Spacing="6">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <VerticalStackLayout>
+                            <Label Text="{x:Static res:Strings.HeightModel}" FontSize="16" FontAttributes="Bold" />
+                            <Label Text="{x:Static res:Strings.HeightModelHint}" Style="{StaticResource Caption}" />
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1" IsToggled="{Binding IsEnabled}" IsVisible="{Binding HasModel}" VerticalOptions="Center" OnColor="{StaticResource Primary}" />
+                    </Grid>
+                    <Label Text="{Binding Info}" FontFamily="monospace" FontSize="13" />
+                    <Label Text="{Binding HereText}" FontFamily="monospace" FontSize="13" IsVisible="{Binding HereText, Converter={StaticResource NotEmpty}}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Button Text="{x:Static res:Strings.LoadGeoidGrid}" Command="{Binding LoadCommand}"
+                                IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}"
+                                ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.FolderOpen}, Color=White, Size=16}" ContentLayout="Left,8" />
+                        <Button Grid.Column="1" Text="{x:Static app:Icons.Trash}" Style="{StaticResource IconButton}" TextColor="#C62828"
+                                IsVisible="{Binding HasModel}" SemanticProperties.Description="{x:Static res:Strings.RemoveGeoidTitle}"
+                                Command="{Binding RemoveCommand}" />
+                    </Grid>
+                    <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HeightRequest="24" />
+                </VerticalStackLayout>
+            </Border>
+
             <!-- On/off and local system name -->
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                 <VerticalStackLayout>

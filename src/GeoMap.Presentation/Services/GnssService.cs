@@ -16,6 +16,7 @@ namespace GeoMap.Presentation.Services
         private readonly IBluetoothConnector bluetooth;
         private readonly IBuiltInGnss builtIn;
         private readonly IBackgroundExecution background;
+        private readonly GeoidService geoid;
         private readonly ILogger<GnssService> logger;
         private readonly SemaphoreSlim gate = new(1, 1);
 
@@ -27,9 +28,11 @@ namespace GeoMap.Presentation.Services
         /// <param name="bluetooth">The Bluetooth access.</param>
         /// <param name="builtIn">The phone's own GNSS chip.</param>
         /// <param name="background">Keeps the app running in the background while connected.</param>
+        /// <param name="geoid">The geoid model that gives the heights, when one is in use.</param>
         /// <param name="logger">The log.</param>
-        public GnssService(IBluetoothConnector bluetooth, IBuiltInGnss builtIn, IBackgroundExecution background, ILogger<GnssService> logger)
+        public GnssService(IBluetoothConnector bluetooth, IBuiltInGnss builtIn, IBackgroundExecution background, GeoidService geoid, ILogger<GnssService> logger)
         {
+            this.geoid = geoid;
             this.bluetooth = bluetooth;
             this.builtIn = builtIn;
             this.background = background;
@@ -39,7 +42,7 @@ namespace GeoMap.Presentation.Services
         /// <summary>Raised when the link state changes, on a background thread.</summary>
         public event EventHandler? StateChanged;
 
-        /// <summary>Raised once per epoch with the receiver's state, on a background thread.</summary>
+        /// <summary>Raised once per epoch with the receiver's state, heights from the geoid model when one is in use, on a background thread.</summary>
         public event EventHandler<GnssSnapshot>? SnapshotUpdated;
 
         /// <summary>Raised for every valid NMEA line, on a background thread.</summary>
@@ -58,7 +61,7 @@ namespace GeoMap.Presentation.Services
         public string? LastError { get; private set; }
 
         /// <summary>The receiver's latest state; empty when not connected.</summary>
-        public GnssSnapshot Snapshot => receiver?.Current ?? GnssSnapshot.Empty;
+        public GnssSnapshot Snapshot => receiver is null ? GnssSnapshot.Empty : geoid.Apply(receiver.Current);
 
         /// <summary>The active receiver, for the NTRIP client to send corrections through.</summary>
         public GnssReceiver? Receiver => receiver;
@@ -134,7 +137,7 @@ namespace GeoMap.Presentation.Services
                 }
 
                 var receiver = new GnssReceiver(connection);
-                receiver.EpochCompleted += (_, s) => SnapshotUpdated?.Invoke(this, s);
+                receiver.EpochCompleted += (_, s) => SnapshotUpdated?.Invoke(this, geoid.Apply(s));
                 receiver.SentenceReceived += (_, line) => SentenceReceived?.Invoke(this, line);
                 this.receiver = receiver;
                 SetState(ConnectionState.Connected);

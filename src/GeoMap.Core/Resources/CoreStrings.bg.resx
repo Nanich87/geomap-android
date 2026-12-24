@@ -82,6 +82,30 @@
   <data name="FixSimulation" xml:space="preserve">
     <value>Симулация</value>
   </data>
+  <data name="GeoidBadValue" xml:space="preserve">
+    <value>Гридът съдържа стойност, която не може да се прочете: {0}.</value>
+  </data>
+  <data name="GeoidDamaged" xml:space="preserve">
+    <value>Файлът на грида е повреден.</value>
+  </data>
+  <data name="GeoidHeaderMismatch" xml:space="preserve">
+    <value>Броят на стойностите не отговаря на заглавието на грида.</value>
+  </data>
+  <data name="GeoidMissingHeader" xml:space="preserve">
+    <value>В заглавието на грида липсва „{0}“.</value>
+  </data>
+  <data name="GeoidNotGeographic" xml:space="preserve">
+    <value>Поддържат се само гридове в географски координати (градуси).</value>
+  </data>
+  <data name="GeoidTooLarge" xml:space="preserve">
+    <value>Гридът е твърде голям ({0} × {1} възела). Изрежете го до района на работа.</value>
+  </data>
+  <data name="GeoidUnknownFormat" xml:space="preserve">
+    <value>Файлът не е грид на геоида във формат ISG, GTX или ESRI ASCII.</value>
+  </data>
+  <data name="GeoidUnsupported" xml:space="preserve">
+    <value>Гридът не се поддържа ({0}).</value>
+  </data>
   <data name="GgaEvery" xml:space="preserve">
     <value>GGA на {0} s</value>
   </data>

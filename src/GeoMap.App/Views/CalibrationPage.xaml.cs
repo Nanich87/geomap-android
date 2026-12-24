@@ -10,10 +10,12 @@ namespace GeoMap.App.Views
 
         /// <summary>Creates the page with its view model.</summary>
         /// <param name="viewModel">The page's view model.</param>
-        public CalibrationPage(CalibrationViewModel viewModel)
+        /// <param name="geoid">The view model of the geoid model section.</param>
+        public CalibrationPage(CalibrationViewModel viewModel, GeoidViewModel geoid)
         {
             InitializeComponent();
             BindingContext = this.viewModel = viewModel;
+            GeoidSection.BindingContext = geoid;
         }
 
         /// <summary>Saves the system name when the field loses focus.</summary>

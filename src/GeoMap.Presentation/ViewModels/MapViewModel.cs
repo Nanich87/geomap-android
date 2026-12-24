@@ -291,7 +291,7 @@ namespace GeoMap.Presentation.ViewModels
             HeightText = s.AltitudeMsl is double h ? h.ToString("0.000", Num) : "—";
             XCaption = Strings.XNorth;
             YCaption = Strings.YEast;
-            HCaption = "H, m";
+            HCaption = s.HeightModel is string model ? string.Format(CultureInfo.CurrentCulture, Strings.HeightWithModel, model) : "H, m";
 
             if (s.HasPosition)
             {

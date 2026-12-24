@@ -169,6 +169,9 @@
   <data name="Ccs2005" xml:space="preserve">
     <value>CCS2005</value>
   </data>
+  <data name="ChooseGeoidFile" xml:space="preserve">
+    <value>Choose a geoid grid (ISG, GTX or ESRI ASCII)</value>
+  </data>
   <data name="ChooseMbTilesFile" xml:space="preserve">
     <value>Choose an .mbtiles file</value>
   </data>
@@ -436,6 +439,24 @@
   <data name="FullScreen" xml:space="preserve">
     <value>Full screen</value>
   </data>
+  <data name="GeoidArea" xml:space="preserve">
+    <value>{0}–{1}° N, {2}–{3}° E</value>
+  </data>
+  <data name="GeoidHeightsHere" xml:space="preserve">
+    <value>Antenna: h {0} m → H {1} m</value>
+  </data>
+  <data name="GeoidHere" xml:space="preserve">
+    <value>N here: {0} m</value>
+  </data>
+  <data name="GeoidOutside" xml:space="preserve">
+    <value>The current position is outside the model: the receiver's heights are used.</value>
+  </data>
+  <data name="GeoidRange" xml:space="preserve">
+    <value>N from {0} to {1} m</value>
+  </data>
+  <data name="GeoidSpacing" xml:space="preserve">
+    <value>Spacing {0}′ × {1}′, {2} × {3} nodes</value>
+  </data>
   <data name="GeoMapLog" xml:space="preserve">
     <value>GeoMap log</value>
   </data>
@@ -466,11 +487,20 @@
   <data name="HeightAndAntenna" xml:space="preserve">
     <value>H {0}   (antenna {1}){2}</value>
   </data>
+  <data name="HeightModel" xml:space="preserve">
+    <value>Height model</value>
+  </data>
+  <data name="HeightModelHint" xml:space="preserve">
+    <value>For all projects. With the model on, H = h − N (ellipsoidal height minus the model) instead of the receiver's height above sea level. Points already measured keep their heights.</value>
+  </data>
   <data name="HeightOnGrade" xml:space="preserve">
     <value>Height: on grade</value>
   </data>
   <data name="HeightOptional" xml:space="preserve">
     <value>H (optional)</value>
+  </data>
+  <data name="HeightWithModel" xml:space="preserve">
+    <value>H ({0}), m</value>
   </data>
   <data name="Helmert" xml:space="preserve">
     <value>Helmert</value>
@@ -537,6 +567,9 @@
   </data>
   <data name="List" xml:space="preserve">
     <value>List</value>
+  </data>
+  <data name="LoadGeoidGrid" xml:space="preserve">
+    <value>Load grid</value>
   </data>
   <data name="Loading" xml:space="preserve">
     <value>Loading…</value>
@@ -705,6 +738,9 @@
   </data>
   <data name="NoDeviceWithAddress" xml:space="preserve">
     <value>No device with address {0}.</value>
+  </data>
+  <data name="NoGeoidModel" xml:space="preserve">
+    <value>No model loaded: the heights are the receiver's own.</value>
   </data>
   <data name="NoGst" xml:space="preserve">
     <value>{0}No GST: the accuracy is unknown. The “Set up” button turns it on.</value>
@@ -966,6 +1002,12 @@
   </data>
   <data name="RemoveFromCalibration" xml:space="preserve">
     <value>Remove {0} from the calibration?</value>
+  </data>
+  <data name="RemoveGeoidQuestion" xml:space="preserve">
+    <value>Remove the geoid model? The heights will again be the receiver's own. Points already measured keep their heights.</value>
+  </data>
+  <data name="RemoveGeoidTitle" xml:space="preserve">
+    <value>Remove the model</value>
   </data>
   <data name="RemoveLastVertex" xml:space="preserve">
     <value>Remove the last vertex</value>
