@@ -29,4 +29,6 @@
 
   <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
   <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+  <!-- Receivers on a USB cable (OTG). -->
+  <uses-feature android:name="android.hardware.usb.host" android:required="false" />
 </manifest>

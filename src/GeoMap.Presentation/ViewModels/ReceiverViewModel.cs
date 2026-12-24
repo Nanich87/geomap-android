@@ -14,16 +14,19 @@ namespace GeoMap.Presentation.ViewModels
     using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
 
-    /// <summary>Choosing the receiver among paired devices, connecting, and the raw NMEA log.</summary>
+    /// <summary>Choosing the receiver among USB and paired Bluetooth devices, connecting, and the raw NMEA log.</summary>
     public sealed partial class ReceiverViewModel : ObservableObject
     {
         private const int MaxLogLines = 60;
         private const string LastDeviceKey = "receiver.lastAddress";
 
         private const string SetupModelKey = "receiver.setupModel";
+        private const string UsbBaudKey = "receiver.usbBaud.";
+        private const int DefaultUsbBaud = 115200;
 
         private readonly IBluetoothConnector bluetooth;
         private readonly IBuiltInGnss builtIn;
+        private readonly IUsbSerial usb;
         private readonly GnssService gnss;
         private readonly FileLoggerProvider logFile;
         private readonly ConcurrentQueue<string> pending = new();
@@ -42,6 +45,7 @@ namespace GeoMap.Presentation.ViewModels
         /// <summary>Creates the view model; it follows the link and batches the NMEA log twice a second.</summary>
         /// <param name="bluetooth">The Bluetooth access.</param>
         /// <param name="builtIn">The phone's own GNSS chip.</param>
+        /// <param name="usb">Receivers on a USB cable.</param>
         /// <param name="gnss">The receiver connection.</param>
         /// <param name="logFile">The app's log file, for sharing it.</param>
         /// <param name="dialogs">Shows messages and questions.</param>
@@ -50,7 +54,7 @@ namespace GeoMap.Presentation.ViewModels
         /// <param name="uiThread">Runs updates on the UI thread.</param>
         /// <param name="environment">Where the app keeps its files.</param>
         /// <param name="sharing">Hands files to other apps.</param>
-        public ReceiverViewModel(IBluetoothConnector bluetooth, IBuiltInGnss builtIn, GnssService gnss, FileLoggerProvider logFile, IDialogService dialogs, INavigationService navigation, ISettings settings, IUiThread uiThread, IAppEnvironment environment, IShareService sharing)
+        public ReceiverViewModel(IBluetoothConnector bluetooth, IBuiltInGnss builtIn, IUsbSerial usb, GnssService gnss, FileLoggerProvider logFile, IDialogService dialogs, INavigationService navigation, ISettings settings, IUiThread uiThread, IAppEnvironment environment, IShareService sharing)
         {
             this.sharing = sharing;
             this.dialogs = dialogs;
@@ -60,6 +64,7 @@ namespace GeoMap.Presentation.ViewModels
             this.environment = environment;
             this.bluetooth = bluetooth;
             this.builtIn = builtIn;
+            this.usb = usb;
             this.gnss = gnss;
             this.logFile = logFile;
 
@@ -95,6 +100,10 @@ namespace GeoMap.Presentation.ViewModels
         [ObservableProperty]
         public partial bool ShowBuiltIn { get; set; }
 
+        /// <summary>Whether to list USB devices: some are plugged in and nothing is connected.</summary>
+        [ObservableProperty]
+        public partial bool ShowUsb { get; set; }
+
         /// <summary>Whether the receiver is being set up.</summary>
         [ObservableProperty]
         public partial bool IsBusy { get; set; }
@@ -113,6 +122,24 @@ namespace GeoMap.Presentation.ViewModels
 
         /// <summary>The paired Bluetooth devices.</summary>
         public ObservableCollection<BluetoothDeviceInfo> Devices { get; } = [];
+
+        /// <summary>The USB serial devices plugged into the phone.</summary>
+        public ObservableCollection<UsbDeviceInfo> UsbDevices { get; } = [];
+
+        /// <summary>Lists the plugged-in USB serial devices again; cheap, so the page does it each time it is shown.</summary>
+        public void RefreshUsb()
+        {
+            UsbDevices.Clear();
+            if (usb.IsAvailable)
+            {
+                foreach (var d in usb.GetDevices().OrderBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase))
+                {
+                    UsbDevices.Add(d);
+                }
+            }
+
+            ShowUsb = !IsConnected && UsbDevices.Count > 0;
+        }
 
         /// <summary>The order of sentence types in the statistics: the most important first.</summary>
         /// <param name="type">The sentence type, e.g. "GGA".</param>
@@ -141,6 +168,7 @@ namespace GeoMap.Presentation.ViewModels
         [RelayCommand]
         private async Task RefreshAsync()
         {
+            RefreshUsb();
             if (!bluetooth.IsAvailable)
             {
                 StatusText = Strings.NoBluetoothOnDevice;
@@ -199,6 +227,57 @@ namespace GeoMap.Presentation.ViewModels
                 if (gnss.State == ConnectionState.Connected)
                 {
                     settings.Set(LastDeviceKey, device.Address);
+                }
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        /// <summary>
+        /// Connects to a USB receiver: asks for access to the device and, for a USB-to-serial cable, the baud rate
+        /// (the last one used with this device first).
+        /// </summary>
+        /// <param name="device">The device.</param>
+        /// <returns>A task that completes when connected or failed.</returns>
+        [RelayCommand]
+        private async Task ConnectUsbAsync(UsbDeviceInfo? device)
+        {
+            if (device is null || IsBusy)
+            {
+                return;
+            }
+
+            var key = UsbBaudKey + string.Create(CultureInfo.InvariantCulture, $"{device.VendorId:X4}{device.ProductId:X4}");
+            var baud = settings.Get(key, DefaultUsbBaud);
+            if (device.NeedsBaudRate)
+            {
+                var rates = Core.Usb.UsbSerialBaud.Common.OrderByDescending(r => r == baud).ToArray();
+                var labels = rates.Select(r => r == baud ? $"{r}  ✓" : r.ToString(CultureInfo.InvariantCulture)).ToArray();
+                var picked = await dialogs.DisplayActionSheetAsync(string.Format(CultureInfo.CurrentCulture, Strings.UsbBaudRate, device.Name), Strings.Cancel, null, labels);
+                var i = Array.IndexOf(labels, picked);
+                if (i < 0)
+                {
+                    return;
+                }
+
+                baud = rates[i];
+            }
+
+            if (!await usb.EnsurePermissionAsync(device))
+            {
+                StatusText = string.Format(CultureInfo.CurrentCulture, Strings.NoUsbPermission, device.Name);
+                return;
+            }
+
+            IsBusy = true;
+            try
+            {
+                await gnss.ConnectAsync(device.Name, ct => usb.ConnectAsync(device, baud, ct));
+                if (gnss.State == ConnectionState.Connected)
+                {
+                    settings.Set(key, baud);
                 }
             }
             finally
@@ -373,6 +452,7 @@ namespace GeoMap.Presentation.ViewModels
             IsConnected = gnss.State == ConnectionState.Connected;
             CanSetUp = IsConnected && !gnss.IsBuiltIn;
             ShowBuiltIn = !IsConnected && builtIn.IsAvailable;
+            ShowUsb = !IsConnected && UsbDevices.Count > 0;
             StatusText = gnss.State switch
             {
                 ConnectionState.Connected => string.Format(CultureInfo.CurrentCulture, Strings.ConnectedTo, gnss.DeviceName),

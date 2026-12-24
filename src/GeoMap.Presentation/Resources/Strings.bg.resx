@@ -781,6 +781,9 @@
   <data name="NotificationSatellites" xml:space="preserve">
     <value> · {0} сат.</value>
   </data>
+  <data name="NoUsbPermission" xml:space="preserve">
+    <value>Приложението няма достъп до {0}.</value>
+  </data>
   <data name="NowOnLine" xml:space="preserve">
     <value>Сега: станция {0} · отместване {1}</value>
   </data>
@@ -1188,6 +1191,21 @@
   </data>
   <data name="UntilPowerOff" xml:space="preserve">
     <value>Само до изключване</value>
+  </data>
+  <data name="UsbBaudRate" xml:space="preserve">
+    <value>Скорост на порта · {0}</value>
+  </data>
+  <data name="UsbNoSerialPort" xml:space="preserve">
+    <value>{0} няма сериен порт за данни.</value>
+  </data>
+  <data name="UsbOpenFailed" xml:space="preserve">
+    <value>{0} не може да се отвори.</value>
+  </data>
+  <data name="UsbSetupFailed" xml:space="preserve">
+    <value>{0} не прие настройките на порта.</value>
+  </data>
+  <data name="UsbWriteFailed" xml:space="preserve">
+    <value>Не може да се изпрати към USB приемника.</value>
   </data>
   <data name="User" xml:space="preserve">
     <value>потребител</value>

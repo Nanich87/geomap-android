@@ -71,6 +71,15 @@ namespace GeoMap.Presentation.Services
             return ConnectCoreAsync(device.Name, false, ct => bluetooth.ConnectAsync(device, ct));
         }
 
+        /// <summary>Connects to another kind of receiver (e.g. on USB), closing any other link first, and starts reading.</summary>
+        /// <param name="name">The receiver's name, for the user.</param>
+        /// <param name="open">Opens the connection.</param>
+        /// <returns>A task that completes when connected or failed.</returns>
+        public Task ConnectAsync(string name, Func<CancellationToken, Task<IGnssConnection>> open)
+        {
+            return ConnectCoreAsync(name, false, open);
+        }
+
         /// <summary>Starts the phone's own GNSS chip as the receiver, closing any other link first.</summary>
         /// <returns>A task that completes when started or failed.</returns>
         public Task ConnectBuiltInAsync()

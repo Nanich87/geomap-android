@@ -41,6 +41,7 @@ namespace GeoMap.App
             builder.Services.AddSingleton<IHaptics, MauiHaptics>();
             builder.Services.AddSingleton<IBluetoothConnector, Droid.AndroidBluetoothConnector>();
             builder.Services.AddSingleton<IBuiltInGnss, Droid.AndroidBuiltInGnss>();
+            builder.Services.AddSingleton<IUsbSerial, Droid.AndroidUsbSerial>();
             builder.Services.AddSingleton<IBackgroundExecution, Droid.AndroidBackgroundExecution>();
             builder.Services.AddSingleton<GnssService>();
             builder.Services.AddSingleton<ProjectService>();

@@ -3,7 +3,7 @@ namespace GeoMap.App.Views
     using GeoMap.Presentation.ViewModels;
     using Microsoft.Maui.Controls;
 
-    /// <summary>The receiver page: paired devices, connection and the NMEA log.</summary>
+    /// <summary>The receiver page: USB and paired devices, connection and the NMEA log.</summary>
     public partial class ReceiverPage : ContentPage
     {
         private readonly ReceiverViewModel viewModel;
@@ -16,13 +16,17 @@ namespace GeoMap.App.Views
             BindingContext = this.viewModel = viewModel;
         }
 
-        /// <summary>Lists the paired devices the first time.</summary>
+        /// <summary>Lists the paired devices the first time, and the USB devices every time: one may have been plugged in.</summary>
         protected override void OnAppearing()
         {
             base.OnAppearing();
             if (!viewModel.IsConnected && viewModel.Devices.Count == 0)
             {
                 viewModel.RefreshCommand.Execute(null);
+            }
+            else
+            {
+                viewModel.RefreshUsb();
             }
         }
     }

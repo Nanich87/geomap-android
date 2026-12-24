@@ -781,6 +781,9 @@
   <data name="NotificationSatellites" xml:space="preserve">
     <value> · {0} sat.</value>
   </data>
+  <data name="NoUsbPermission" xml:space="preserve">
+    <value>The app may not use {0}.</value>
+  </data>
   <data name="NowOnLine" xml:space="preserve">
     <value>Now: station {0} · offset {1}</value>
   </data>
@@ -1188,6 +1191,21 @@
   </data>
   <data name="UntilPowerOff" xml:space="preserve">
     <value>Until power-off only</value>
+  </data>
+  <data name="UsbBaudRate" xml:space="preserve">
+    <value>Baud rate · {0}</value>
+  </data>
+  <data name="UsbNoSerialPort" xml:space="preserve">
+    <value>{0} has no serial data port.</value>
+  </data>
+  <data name="UsbOpenFailed" xml:space="preserve">
+    <value>Could not open {0}.</value>
+  </data>
+  <data name="UsbSetupFailed" xml:space="preserve">
+    <value>{0} did not accept the port settings.</value>
+  </data>
+  <data name="UsbWriteFailed" xml:space="preserve">
+    <value>Could not send to the USB receiver.</value>
   </data>
   <data name="User" xml:space="preserve">
     <value>user</value>
