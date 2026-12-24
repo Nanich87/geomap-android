@@ -27,7 +27,7 @@ namespace GeoMap.Presentation.ViewModels
         /// <summary>Creates the view model and follows project changes.</summary>
         /// <param name="projects">The projects, whose open project is listed.</param>
         /// <param name="calibration">The calibration, for local coordinates.</param>
-        /// <param name="stakeout">The stakeout, for staking out a row's point.</param>
+        /// <param name="stakeout">The stakeout, for staking out a row's point or line.</param>
         /// <param name="dialogs">Shows messages and questions.</param>
         /// <param name="navigation">Opens the other pages.</param>
         public DataViewModel(ProjectService projects, CalibrationService calibration, StakeoutService stakeout, IDialogService dialogs, INavigationService navigation)
@@ -228,17 +228,24 @@ namespace GeoMap.Presentation.ViewModels
             return (string.Format(CultureInfo.CurrentCulture, Strings.LineDetails, length.ToString("0.00", Num), code, Environment.NewLine, n, vertices), length, null);
         }
 
-        /// <summary>Stakes out the row's point and opens the stakeout page.</summary>
+        /// <summary>Stakes out the row's point, line or polygon boundary and opens the stakeout page.</summary>
         /// <param name="item">The row.</param>
         [RelayCommand]
         private async Task StakeoutAsync(DataItem? item)
         {
-            if (item?.Point is not SurveyPoint p)
+            if (item?.Point is SurveyPoint p)
+            {
+                stakeout.SetTarget(p);
+            }
+            else if (item?.Feature is SurveyFeature f && projects.Vertices(f) is IReadOnlyList<SurveyPoint> v && f.IsComplete)
+            {
+                stakeout.SetLine(f, v);
+            }
+            else
             {
                 return;
             }
 
-            stakeout.SetTarget(p);
             await navigation.GoToAsync("//stakeout");
         }
 

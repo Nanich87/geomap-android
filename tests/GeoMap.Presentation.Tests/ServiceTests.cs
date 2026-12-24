@@ -6,6 +6,7 @@ namespace GeoMap.Presentation.Tests
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using GeoMap.Core.Coordinates;
     using GeoMap.Core.Gnss;
     using GeoMap.Core.Ntrip;
     using GeoMap.Core.Survey;
@@ -189,6 +190,82 @@ namespace GeoMap.Presentation.Tests
             await vm.DeleteSavedCommand.ExecuteAsync(item);
             Assert.Empty(vm.SavedTracks);
             Assert.Empty(tracks.List());
+        }
+
+        [Fact]
+        public async Task A_line_is_staked_out_by_offset_and_station()
+        {
+            var projects = new ProjectService(platform, platform);
+            projects.Open(projects.Create("Ос").FilePath);
+            var calibration = new CalibrationService(projects);
+            var phone = new PhoneGnss();
+            var gnss = new GnssService(new NoBluetooth(), phone, new NoBackground(), NullLogger<GnssService>.Instance);
+            var stakeout = new StakeoutService(gnss, calibration, platform, platform);
+            var vm = new StakeoutViewModel(stakeout, projects, calibration, platform, platform);
+
+            // A line 20 m long to the north, 2 m east of where the receiver will be.
+            var (gx, gy) = Ccs2005.FromGeographic(42.7, 23.3);
+            var a = projects.AddPoint(new SurveyPoint { Name = "A", X = gx - 10, Y = gy + 2, H = 548.0 });
+            var b = projects.AddPoint(new SurveyPoint { Name = "B", X = gx + 10, Y = gy + 2, H = 549.0 });
+            projects.AddFeature(new SurveyFeature { Name = "Ос 1", Kind = FeatureKind.Line, PointIds = [a.Id, b.Id] });
+            Assert.Equal(["Ос 1"], vm.LineNames);
+
+            vm.SelectedLineIndex = 0;
+            Assert.True(vm.IsLine);
+            Assert.False(vm.IsStation);
+            Assert.NotNull(stakeout.Line);
+
+            var epoch = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            stakeout.StateChanged += (_, _) =>
+            {
+                if (stakeout.State is not null)
+                {
+                    epoch.TrySetResult();
+                }
+            };
+            await gnss.ConnectBuiltInAsync();
+            phone.Feed.AddLine(NmeaWriter.Gga(DateTimeOffset.UtcNow, 42.7, 23.3, 550, 38, 8));
+            await epoch.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+            var line = stakeout.State!.Line!;
+            Assert.Equal(10, line.Station, 1e-3);
+            Assert.Equal(-2, line.Offset, 1e-3);
+            Assert.Equal("2.000 m", vm.DistanceText);
+            Assert.Equal(string.Format(CultureInfo.CurrentCulture, Strings.LeftOfLine, "2.000 m"), vm.Line1);
+            Assert.Equal(string.Format(CultureInfo.CurrentCulture, Strings.StationValue, "0+010.000"), vm.Line2);
+
+            // The design height on the line is 548.5; the ground is 550 − 1.8 = 548.2.
+            Assert.Equal(string.Format(CultureInfo.CurrentCulture, Strings.Fill, "30.0 cm"), vm.HeightText);
+
+            // A station on the line: the target is the point there; the line still gives the current station.
+            vm.StationInput = "5";
+            vm.OffsetInput = "-1";
+            vm.StakeStationCommand.Execute(null);
+            Assert.True(vm.IsStation);
+            Assert.Equal(gx - 5, stakeout.Target!.GridX, 1e-6);
+            Assert.Equal(gy + 1, stakeout.Target.GridY, 1e-6);
+            Assert.Equal(548.25, stakeout.Target.ReceiverH!.Value, 1e-9);
+            Assert.StartsWith(string.Format(CultureInfo.CurrentCulture, Strings.NowOnLine, "0+010.000", string.Empty).TrimEnd(), vm.StationText);
+
+            vm.StepInput = "10";
+            vm.NextStationCommand.Execute(null);
+            Assert.Equal("15", vm.StationInput);
+            vm.NextStationCommand.Execute(null);
+            Assert.Equal("20", vm.StationInput);
+            Assert.Equal(gx + 10, stakeout.Target!.GridX, 1e-6);
+
+            vm.StationInput = "25";
+            vm.StakeStationCommand.Execute(null);
+            Assert.NotEmpty(vm.StationError);
+
+            vm.BackToLineCommand.Execute(null);
+            Assert.False(vm.IsStation);
+            Assert.Null(stakeout.Target);
+
+            // Choosing a point lets the line go.
+            vm.SelectedPointIndex = 0;
+            Assert.False(vm.IsLine);
+            Assert.Equal(-1, vm.SelectedLineIndex);
         }
 
         [Fact]

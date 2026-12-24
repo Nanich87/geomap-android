@@ -1,6 +1,7 @@
 namespace GeoMap.Presentation.ViewModels
 {
     using System;
+    using System.Collections.Generic;
     using System.Collections.ObjectModel;
     using System.Globalization;
     using System.Linq;
@@ -8,14 +9,16 @@ namespace GeoMap.Presentation.ViewModels
     using CommunityToolkit.Mvvm.Input;
     using GeoMap.Core.Gnss;
     using GeoMap.Core.Stakeout;
+    using GeoMap.Core.Survey;
     using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
     using Microsoft.Maui.Graphics;
 
-    /// <summary>The stakeout page: target choice, distance and direction, and the arrow.</summary>
+    /// <summary>The stakeout page: point or line choice, distance and direction, station and offset, and the arrow.</summary>
     public sealed partial class StakeoutViewModel : ObservableObject
     {
         private const string ToleranceKey = "stakeout.tolerance";
+        private const string StepKey = "stakeout.step";
         private static readonly CultureInfo Num = CultureInfo.InvariantCulture;
 
         private readonly StakeoutService stakeout;
@@ -23,6 +26,7 @@ namespace GeoMap.Presentation.ViewModels
         private readonly CalibrationService calibration;
         private readonly ISettings settings;
         private readonly IHaptics haptics;
+        private readonly List<SurveyFeature> lines = [];
         private bool wasOnTarget;
 
         /// <summary>Creates the view model and follows the target, the position and the project.</summary>
@@ -39,12 +43,15 @@ namespace GeoMap.Presentation.ViewModels
             this.projects = projects;
             this.calibration = calibration;
             Tolerance = settings.Get(ToleranceKey, 0.02).ToString("0.000", Num);
+            StepInput = settings.Get(StepKey, 10.0).ToString("0.###", Num);
 
             this.stakeout.StateChanged += (_, _) => Update();
             this.stakeout.TargetChanged += (_, _) => UpdateTarget();
             this.projects.PointsChanged += (_, _) => RefreshPoints();
+            this.projects.FeaturesChanged += (_, _) => RefreshLines();
             this.calibration.Changed += (_, _) => UpdateTarget();
             RefreshPoints();
+            RefreshLines();
             UpdateTarget();
             Update();
         }
@@ -55,6 +62,38 @@ namespace GeoMap.Presentation.ViewModels
         /// <summary>The project point chosen in the picker; -1 when none.</summary>
         [ObservableProperty]
         public partial int SelectedPointIndex { get; set; } = -1;
+
+        /// <summary>The project line or polygon chosen in the picker; -1 when none.</summary>
+        [ObservableProperty]
+        public partial int SelectedLineIndex { get; set; } = -1;
+
+        /// <summary>Whether a line is staked out (alone or with a station on it).</summary>
+        [ObservableProperty]
+        public partial bool IsLine { get; set; }
+
+        /// <summary>Whether a station on the line is staked out.</summary>
+        [ObservableProperty]
+        public partial bool IsStation { get; set; }
+
+        /// <summary>The station typed for a point on the line, metres.</summary>
+        [ObservableProperty]
+        public partial string StationInput { get; set; } = "0";
+
+        /// <summary>The offset typed for a point on the line, metres; positive to the right.</summary>
+        [ObservableProperty]
+        public partial string OffsetInput { get; set; } = "0";
+
+        /// <summary>The step for the next station, metres.</summary>
+        [ObservableProperty]
+        public partial string StepInput { get; set; }
+
+        /// <summary>Why the typed station was not accepted; empty when it was.</summary>
+        [ObservableProperty]
+        public partial string StationError { get; set; } = string.Empty;
+
+        /// <summary>The position along the line: how much is left, or how far before the start or past the end.</summary>
+        [ObservableProperty]
+        public partial string StationText { get; set; } = string.Empty;
 
         /// <summary>The target's name and coordinates.</summary>
         [ObservableProperty]
@@ -131,6 +170,9 @@ namespace GeoMap.Presentation.ViewModels
         /// <summary>The project's point names for the picker.</summary>
         public ObservableCollection<string> PointNames { get; } = [];
 
+        /// <summary>The project's line and polygon names for the picker.</summary>
+        public ObservableCollection<string> LineNames { get; } = [];
+
         /// <summary>The arrow's angle on screen, degrees clockwise from up; null without a direction.</summary>
         public double? ArrowAngle { get; private set; }
 
@@ -191,6 +233,91 @@ namespace GeoMap.Presentation.ViewModels
             }
         }
 
+        /// <summary>Stakes out the line or polygon chosen in the picker.</summary>
+        /// <param name="value">The picker index.</param>
+        partial void OnSelectedLineIndexChanged(int value)
+        {
+            if (value < 0 || value >= lines.Count)
+            {
+                return;
+            }
+
+            var f = lines[value];
+            if (stakeout.Line?.Name == f.Name && !IsStation)
+            {
+                return;
+            }
+
+            if (projects.Vertices(f) is IReadOnlyList<SurveyPoint> v)
+            {
+                stakeout.SetLine(f, v);
+                SelectedPointIndex = -1;
+            }
+        }
+
+        /// <summary>Stakes out the typed station and offset on the line.</summary>
+        [RelayCommand]
+        private void StakeStation()
+        {
+            StationError = string.Empty;
+            if (!TryParse(StationInput, out var station) || !TryParse(OffsetInput, out var offset) || station is null)
+            {
+                StationError = Strings.EnterStation;
+                return;
+            }
+
+            if (!stakeout.SetStation(station.Value, offset ?? 0))
+            {
+                StationError = string.Format(CultureInfo.CurrentCulture, Strings.StationOffLine, LineLength().ToString("0.000", Num));
+            }
+        }
+
+        /// <summary>Moves the staked-out station on by the step (stopping at the end) and stakes it out; the first time it stakes out the typed station.</summary>
+        [RelayCommand]
+        private void NextStation()
+        {
+            StationError = string.Empty;
+            if (!TryParse(StepInput, out var step) || step is not > 0)
+            {
+                StationError = Strings.EnterStation;
+                return;
+            }
+
+            settings.Set(StepKey, step.Value);
+            if (!TryParse(StationInput, out var station) || station is null)
+            {
+                station = 0;
+            }
+            else if (IsStation)
+            {
+                var length = LineLength();
+                station = Math.Min(station.Value + step.Value, length);
+            }
+
+            StationInput = station.Value.ToString("0.###", Num);
+            StakeStation();
+        }
+
+        /// <summary>Goes back from the station to the whole line.</summary>
+        [RelayCommand]
+        private void BackToLine()
+        {
+            stakeout.ClearStation();
+        }
+
+        /// <summary>The staked-out line's length in the working plane, metres; 0 without a line.</summary>
+        /// <returns>The length.</returns>
+        private double LineLength()
+        {
+            if (stakeout.Line is not StakeLine line)
+            {
+                return 0;
+            }
+
+            var vertices = line.Vertices.Select(v => calibration.ToLocal(v.GridX, v.GridY) ?? (v.GridX, v.GridY)).Select(p => (p.X, p.Y, (double?)null)).ToList();
+            return LineStakeoutMath.Length(vertices, line.Closed);
+        }
+
         /// <summary>Stakes out typed coordinates, in the local system when calibrated.</summary>
         [RelayCommand]
         private void SetManual()
@@ -231,6 +358,7 @@ namespace GeoMap.Presentation.ViewModels
         {
             stakeout.Clear();
             SelectedPointIndex = -1;
+            SelectedLineIndex = -1;
             IsFocus = false;
         }
 
@@ -270,6 +398,24 @@ namespace GeoMap.Presentation.ViewModels
             }
         }
 
+        /// <summary>Fills the line picker again, keeping the chosen line.</summary>
+        private void RefreshLines()
+        {
+            var current = SelectedLineIndex >= 0 && SelectedLineIndex < LineNames.Count ? LineNames[SelectedLineIndex] : null;
+            lines.Clear();
+            LineNames.Clear();
+            foreach (var f in projects.Features.Where(f => f.IsComplete))
+            {
+                lines.Add(f);
+                LineNames.Add(f.Name);
+            }
+
+            if (current is not null)
+            {
+                SelectedLineIndex = LineNames.IndexOf(current);
+            }
+        }
+
         /// <summary>Shows the target and the coordinate system it is in.</summary>
         private void UpdateTarget()
         {
@@ -278,16 +424,62 @@ namespace GeoMap.Presentation.ViewModels
                 ? string.Format(CultureInfo.CurrentCulture, Strings.LocalSystemName, (string.IsNullOrEmpty(calibration.SystemName) ? string.Empty : $": {calibration.SystemName}"))
                 : Strings.Ccs2005;
 
+            IsLine = stakeout.Line is not null;
+            IsStation = IsLine && stakeout.Target is not null;
+            if (!IsLine)
+            {
+                SelectedLineIndex = -1;
+            }
+
             if (stakeout.Target is not StakeTarget t)
             {
-                HasTarget = false;
-                TargetText = Strings.ChooseStakeoutPoint;
+                HasTarget = IsLine;
+                TargetText = stakeout.Line is StakeLine line
+                    ? string.Format(CultureInfo.CurrentCulture, Strings.LineTargetInfo, line.Name, line.Vertices.Count, LineLength().ToString("0.000", Num))
+                    : Strings.ChooseStakeoutPoint;
                 return;
             }
 
             HasTarget = true;
             var (x, y) = local ? calibration.ToLocal(t.GridX, t.GridY)!.Value : (t.GridX, t.GridY);
             TargetText = string.Format(CultureInfo.CurrentCulture, Strings.TargetXY, t.Name, x.ToString("0.000", Num), y.ToString("0.000", Num));
+        }
+
+        /// <summary>
+        /// Shows where the position is on the line: with the line alone the distance is the offset from it and the
+        /// main lines are the side and the station; with a station target, only the current station and offset.
+        /// </summary>
+        /// <param name="l">The position relative to the line, if a line is staked out.</param>
+        /// <param name="tol">The tolerance, metres.</param>
+        private void ShowLine(LineStakeoutSolution? l, double tol)
+        {
+            if (l is null)
+            {
+                StationText = string.Empty;
+                return;
+            }
+
+            var station = LineStakeoutMath.FormatStation(l.Station);
+            if (stakeout.Target is not null)
+            {
+                StationText = string.Format(CultureInfo.CurrentCulture, Strings.NowOnLine, station, $"{l.Offset.ToString("+0.000;-0.000;0.000", Num)} m");
+                return;
+            }
+
+            var off = Math.Abs(l.Offset);
+            OnTarget = off <= tol && l.Position == LinePosition.OnLine;
+            DistanceText = Metres(off);
+            DistanceColor = OnTarget ? Color.FromArgb("#2E7D32") : off < 1 ? Color.FromArgb("#F9A825") : Color.FromArgb("#C62828");
+            Line1 = off <= tol
+                ? Strings.OnTheLine
+                : string.Format(CultureInfo.CurrentCulture, l.Offset > 0 ? Strings.RightOfLine : Strings.LeftOfLine, Metres(off));
+            Line2 = string.Format(CultureInfo.CurrentCulture, Strings.StationValue, station);
+            StationText = l.Position switch
+            {
+                LinePosition.BeforeStart => string.Format(CultureInfo.CurrentCulture, Strings.BeforeLineStart, Metres(-l.Station)),
+                LinePosition.AfterEnd => string.Format(CultureInfo.CurrentCulture, Strings.AfterLineEnd, Metres(-l.ToEnd)),
+                _ => string.Format(CultureInfo.CurrentCulture, Strings.ToEndOfLine, Metres(l.ToEnd), l.Segment + 1, l.SegmentCount),
+            };
         }
 
         /// <summary>Shows distance, direction, offsets, cut/fill and the arrow for the current state.</summary>
@@ -300,7 +492,7 @@ namespace GeoMap.Presentation.ViewModels
             {
                 DistanceText = stakeout.Target is null ? "—" : Strings.NoPositionLower;
                 DistanceColor = Colors.Gray;
-                Line1 = Line2 = DeltaText = HeightText = DirectionText = string.Empty;
+                Line1 = Line2 = DeltaText = HeightText = DirectionText = StationText = string.Empty;
                 FixText = string.Empty;
                 ArrowAngle = null;
                 OnTarget = false;
@@ -350,6 +542,8 @@ namespace GeoMap.Presentation.ViewModels
                       (snap.HorizontalAccuracy is double ha ? $" · ±{Metres(ha)}" : string.Empty) +
                       (state.InLocalSystem ? Strings.LocalTag : string.Empty);
             FixColor = MapViewModel.ColorFor(snap.Quality);
+
+            ShowLine(state.Line, tol);
 
             if (OnTarget && !wasOnTarget)
             {

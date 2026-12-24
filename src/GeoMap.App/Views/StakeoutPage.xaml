@@ -30,6 +30,11 @@
                     </Button.Triggers>
                 </Button>
             </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" IsVisible="{Binding IsFocus, Converter={StaticResource InverseBool}}">
+                <Picker ItemsSource="{Binding LineNames}" SelectedIndex="{Binding SelectedLineIndex}" Title="{x:Static res:Strings.ProjectLine}" />
+                <Button Grid.Column="1" Text="{x:Static app:Icons.Route}" Style="{StaticResource IconButton}" Command="{Binding BackToLineCommand}"
+                        IsVisible="{Binding IsStation}" SemanticProperties.Description="{x:Static res:Strings.BackToLine}" />
+            </Grid>
             <Label Text="{Binding TargetText}" FontFamily="monospace" FontSize="12" LineBreakMode="NoWrap" />
             <Label Text="{Binding SystemText}" Style="{StaticResource Caption}" IsVisible="{Binding IsFocus, Converter={StaticResource InverseBool}}" />
 
@@ -41,7 +46,7 @@
                 </Border.StrokeShape>
                 <Grid>
                     <!-- Normal: arrow on the left, numbers on the right -->
-                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8"
+                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8"
                           IsVisible="{Binding IsFocus, Converter={StaticResource InverseBool}}">
                         <GraphicsView x:Name="Arrow" Grid.RowSpan="4" HeightRequest="160" WidthRequest="160" />
                         <Label Grid.Column="1" Text="{Binding DistanceText}" FontSize="30" FontAttributes="Bold" LineBreakMode="NoWrap"
@@ -50,8 +55,10 @@
                         <Label Grid.Column="1" Grid.Row="2" Text="{Binding Line2}" FontSize="17" FontAttributes="Bold" LineBreakMode="NoWrap" />
                         <Label Grid.Column="1" Grid.Row="3" Text="{Binding HeightText}" FontSize="17" FontAttributes="Bold"
                                TextColor="{StaticResource Primary}" />
-                        <Label Grid.Row="4" Grid.ColumnSpan="2" Text="{Binding DeltaText}" FontFamily="monospace" FontSize="12" LineBreakMode="NoWrap" />
-                        <HorizontalStackLayout Grid.Row="5" Grid.ColumnSpan="2" Spacing="8">
+                        <Label Grid.Row="4" Grid.ColumnSpan="2" Text="{Binding StationText}" FontSize="14"
+                               IsVisible="{Binding StationText, Converter={StaticResource NotEmpty}}" />
+                        <Label Grid.Row="5" Grid.ColumnSpan="2" Text="{Binding DeltaText}" FontFamily="monospace" FontSize="12" LineBreakMode="NoWrap" />
+                        <HorizontalStackLayout Grid.Row="6" Grid.ColumnSpan="2" Spacing="8">
                             <Border WidthRequest="12" HeightRequest="12" StrokeThickness="0" BackgroundColor="{Binding FixColor}" VerticalOptions="Center">
                                 <Border.StrokeShape>
                                     <Ellipse />
@@ -72,6 +79,8 @@
                             <Label Text="{Binding Line2}" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
                             <Label Text="{Binding HeightText}" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center"
                                    TextColor="{StaticResource Primary}" />
+                            <Label Text="{Binding StationText}" FontSize="18" HorizontalTextAlignment="Center"
+                                   IsVisible="{Binding StationText, Converter={StaticResource NotEmpty}}" />
                             <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
                                 <Border WidthRequest="12" HeightRequest="12" StrokeThickness="0" BackgroundColor="{Binding FixColor}" VerticalOptions="Center">
                                     <Border.StrokeShape>
@@ -92,6 +101,28 @@
                     <Entry Grid.Column="1" Text="{Binding Tolerance}" Keyboard="Numeric" ReturnCommand="{Binding SaveToleranceCommand}"
                            Unfocused="OnToleranceUnfocused" />
                 </Grid>
+
+                <!-- Station and offset on the chosen line -->
+                <Border Padding="10" StrokeThickness="1" Stroke="#DADCE0" IsVisible="{Binding IsLine}">
+                    <Border.StrokeShape>
+                        <RoundRectangle CornerRadius="8" />
+                    </Border.StrokeShape>
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="{x:Static res:Strings.StakeoutByStation}" FontAttributes="Bold" />
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                            <Entry Text="{Binding StationInput}" Placeholder="{x:Static res:Strings.StationPlaceholder}" Keyboard="Numeric" />
+                            <Entry Grid.Column="1" Text="{Binding OffsetInput}" Placeholder="{x:Static res:Strings.OffsetPlaceholder}" Keyboard="Numeric" />
+                            <Entry Grid.Column="2" Text="{Binding StepInput}" Placeholder="{x:Static res:Strings.StepPlaceholder}" Keyboard="Numeric" />
+                        </Grid>
+                        <Label Text="{Binding StationError}" TextColor="#C62828" IsVisible="{Binding StationError, Converter={StaticResource NotEmpty}}" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Button Text="{x:Static res:Strings.StakeOut}" Command="{Binding StakeStationCommand}"
+                                    ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.Bullseye}, Color=White, Size=16}" ContentLayout="Left,8" />
+                            <Button Grid.Column="1" Text="{x:Static res:Strings.NextStation}" Command="{Binding NextStationCommand}"
+                                    ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.ForwardStep}, Color=White, Size=16}" ContentLayout="Left,8" />
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
 
                 <Border Padding="10" StrokeThickness="1" Stroke="#DADCE0">
                     <Border.StrokeShape>

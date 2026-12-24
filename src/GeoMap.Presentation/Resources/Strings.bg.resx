@@ -34,6 +34,9 @@
   <data name="Affine" xml:space="preserve">
     <value>афинна</value>
   </data>
+  <data name="AfterLineEnd" xml:space="preserve">
+    <value>След края с {0}</value>
+  </data>
   <data name="Angle" xml:space="preserve">
     <value>Ъгъл</value>
   </data>
@@ -94,6 +97,9 @@
   <data name="Back" xml:space="preserve">
     <value>Назад</value>
   </data>
+  <data name="BackToLine" xml:space="preserve">
+    <value>Обратно към линията</value>
+  </data>
   <data name="Backward" xml:space="preserve">
     <value>Назад {0}</value>
   </data>
@@ -114,6 +120,9 @@
   </data>
   <data name="BaselineKm" xml:space="preserve">
     <value>{0}Базова линия {1} km</value>
+  </data>
+  <data name="BeforeLineStart" xml:space="preserve">
+    <value>Преди началото с {0}</value>
   </data>
   <data name="BluetoothOff" xml:space="preserve">
     <value>Bluetooth е изключен.</value>
@@ -176,7 +185,7 @@
     <value>Изберете приемник.</value>
   </data>
   <data name="ChooseStakeoutPoint" xml:space="preserve">
-    <value>Изберете точка за трасиране.</value>
+    <value>Изберете точка или линия за трасиране.</value>
   </data>
   <data name="Clear" xml:space="preserve">
     <value>Изчисти</value>
@@ -343,6 +352,9 @@
   <data name="EnterPointName" xml:space="preserve">
     <value>Въведете номер на точката.</value>
   </data>
+  <data name="EnterStation" xml:space="preserve">
+    <value>Въведете станцията и отместването в метри.</value>
+  </data>
   <data name="EnterXY" xml:space="preserve">
     <value>Въведете X и Y.</value>
   </data>
@@ -499,6 +511,9 @@
   <data name="Left" xml:space="preserve">
     <value>Наляво {0}</value>
   </data>
+  <data name="LeftOfLine" xml:space="preserve">
+    <value>Вляво от линията {0}</value>
+  </data>
   <data name="Length" xml:space="preserve">
     <value>Дължина</value>
   </data>
@@ -516,6 +531,9 @@
   </data>
   <data name="LinesTab" xml:space="preserve">
     <value>Линии ({0})</value>
+  </data>
+  <data name="LineTargetInfo" xml:space="preserve">
+    <value>{0} · {1} върха · {2} m</value>
   </data>
   <data name="List" xml:space="preserve">
     <value>Списък</value>
@@ -652,6 +670,9 @@
   <data name="NextPoint" xml:space="preserve">
     <value>Следваща точка</value>
   </data>
+  <data name="NextStation" xml:space="preserve">
+    <value>Следваща станция</value>
+  </data>
   <data name="NmeaStream" xml:space="preserve">
     <value>NMEA поток</value>
   </data>
@@ -760,6 +781,9 @@
   <data name="NotificationSatellites" xml:space="preserve">
     <value> · {0} сат.</value>
   </data>
+  <data name="NowOnLine" xml:space="preserve">
+    <value>Сега: станция {0} · отместване {1}</value>
+  </data>
   <data name="Ntrip1Compatible" xml:space="preserve">
     <value>NTRIP 1.0 (по-съвместим)</value>
   </data>
@@ -775,8 +799,14 @@
   <data name="OfflineSummary" xml:space="preserve">
     <value>). Офлайн: {0} плочки, {1:0.0} MB</value>
   </data>
+  <data name="OffsetPlaceholder" xml:space="preserve">
+    <value>Отместв. (+ дясно)</value>
+  </data>
   <data name="OnePoint" xml:space="preserve">
     <value>1 точка</value>
+  </data>
+  <data name="OnTheLine" xml:space="preserve">
+    <value>На линията</value>
   </data>
   <data name="OpacityMenu" xml:space="preserve">
     <value>Плътност…</value>
@@ -858,6 +888,9 @@
   </data>
   <data name="ProjectHasNoPoints" xml:space="preserve">
     <value>Проектът няма точки.</value>
+  </data>
+  <data name="ProjectLine" xml:space="preserve">
+    <value>Линия или полигон</value>
   </data>
   <data name="ProjectPoint" xml:space="preserve">
     <value>точка от проекта</value>
@@ -948,6 +981,9 @@
   </data>
   <data name="Right" xml:space="preserve">
     <value>Надясно {0}</value>
+  </data>
+  <data name="RightOfLine" xml:space="preserve">
+    <value>Вдясно от линията {0}</value>
   </data>
   <data name="RtkFixedOnly" xml:space="preserve">
     <value>Само RTK Fixed</value>
@@ -1069,6 +1105,9 @@
   <data name="StakeOut" xml:space="preserve">
     <value>Трасирай</value>
   </data>
+  <data name="StakeoutByStation" xml:space="preserve">
+    <value>Станция и отместване</value>
+  </data>
   <data name="StakeOutNearestVertex" xml:space="preserve">
     <value>Трасирай най-близкия връх</value>
   </data>
@@ -1077,6 +1116,18 @@
   </data>
   <data name="StakeoutByCoordinates" xml:space="preserve">
     <value>Трасиране по координати</value>
+  </data>
+  <data name="StationOffLine" xml:space="preserve">
+    <value>Станцията е извън линията (0–{0} m).</value>
+  </data>
+  <data name="StationPlaceholder" xml:space="preserve">
+    <value>Станция, m</value>
+  </data>
+  <data name="StationValue" xml:space="preserve">
+    <value>Станция {0}</value>
+  </data>
+  <data name="StepPlaceholder" xml:space="preserve">
+    <value>Стъпка, m</value>
   </data>
   <data name="Stop" xml:space="preserve">
     <value>Спри</value>
@@ -1104,6 +1155,9 @@
   </data>
   <data name="TilesWillBeDeletedSuffix" xml:space="preserve">
     <value> Изтеглените плочки също се изтриват.</value>
+  </data>
+  <data name="ToEndOfLine" xml:space="preserve">
+    <value>До края {0} · отсечка {1}/{2}</value>
   </data>
   <data name="ToleranceHint" xml:space="preserve">
     <value>Допуск, m (вибрация при достигане)</value>

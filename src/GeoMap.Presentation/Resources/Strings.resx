@@ -34,6 +34,9 @@
   <data name="Affine" xml:space="preserve">
     <value>affine</value>
   </data>
+  <data name="AfterLineEnd" xml:space="preserve">
+    <value>Past the end by {0}</value>
+  </data>
   <data name="Angle" xml:space="preserve">
     <value>Angle</value>
   </data>
@@ -94,6 +97,9 @@
   <data name="Back" xml:space="preserve">
     <value>Back</value>
   </data>
+  <data name="BackToLine" xml:space="preserve">
+    <value>Back to the line</value>
+  </data>
   <data name="Backward" xml:space="preserve">
     <value>Back {0}</value>
   </data>
@@ -114,6 +120,9 @@
   </data>
   <data name="BaselineKm" xml:space="preserve">
     <value>{0}Baseline {1} km</value>
+  </data>
+  <data name="BeforeLineStart" xml:space="preserve">
+    <value>Before the start by {0}</value>
   </data>
   <data name="BluetoothOff" xml:space="preserve">
     <value>Bluetooth is off.</value>
@@ -176,7 +185,7 @@
     <value>Choose a receiver.</value>
   </data>
   <data name="ChooseStakeoutPoint" xml:space="preserve">
-    <value>Choose a point to stake out.</value>
+    <value>Choose a point or a line to stake out.</value>
   </data>
   <data name="Clear" xml:space="preserve">
     <value>Clear</value>
@@ -343,6 +352,9 @@
   <data name="EnterPointName" xml:space="preserve">
     <value>Enter the point's name.</value>
   </data>
+  <data name="EnterStation" xml:space="preserve">
+    <value>Enter the station and offset in metres.</value>
+  </data>
   <data name="EnterXY" xml:space="preserve">
     <value>Enter X and Y.</value>
   </data>
@@ -499,6 +511,9 @@
   <data name="Left" xml:space="preserve">
     <value>Left {0}</value>
   </data>
+  <data name="LeftOfLine" xml:space="preserve">
+    <value>Left of the line {0}</value>
+  </data>
   <data name="Length" xml:space="preserve">
     <value>Length</value>
   </data>
@@ -516,6 +531,9 @@
   </data>
   <data name="LinesTab" xml:space="preserve">
     <value>Lines ({0})</value>
+  </data>
+  <data name="LineTargetInfo" xml:space="preserve">
+    <value>{0} · {1} vertices · {2} m</value>
   </data>
   <data name="List" xml:space="preserve">
     <value>List</value>
@@ -652,6 +670,9 @@
   <data name="NextPoint" xml:space="preserve">
     <value>Next point</value>
   </data>
+  <data name="NextStation" xml:space="preserve">
+    <value>Next station</value>
+  </data>
   <data name="NmeaStream" xml:space="preserve">
     <value>NMEA stream</value>
   </data>
@@ -760,6 +781,9 @@
   <data name="NotificationSatellites" xml:space="preserve">
     <value> · {0} sat.</value>
   </data>
+  <data name="NowOnLine" xml:space="preserve">
+    <value>Now: station {0} · offset {1}</value>
+  </data>
   <data name="Ntrip1Compatible" xml:space="preserve">
     <value>NTRIP 1.0 (more compatible)</value>
   </data>
@@ -775,8 +799,14 @@
   <data name="OfflineSummary" xml:space="preserve">
     <value>). Offline: {0} tiles, {1:0.0} MB</value>
   </data>
+  <data name="OffsetPlaceholder" xml:space="preserve">
+    <value>Offset (+ right)</value>
+  </data>
   <data name="OnePoint" xml:space="preserve">
     <value>1 point</value>
+  </data>
+  <data name="OnTheLine" xml:space="preserve">
+    <value>On the line</value>
   </data>
   <data name="OpacityMenu" xml:space="preserve">
     <value>Opacity…</value>
@@ -858,6 +888,9 @@
   </data>
   <data name="ProjectHasNoPoints" xml:space="preserve">
     <value>The project has no points.</value>
+  </data>
+  <data name="ProjectLine" xml:space="preserve">
+    <value>Line or polygon</value>
   </data>
   <data name="ProjectPoint" xml:space="preserve">
     <value>project point</value>
@@ -948,6 +981,9 @@
   </data>
   <data name="Right" xml:space="preserve">
     <value>Right {0}</value>
+  </data>
+  <data name="RightOfLine" xml:space="preserve">
+    <value>Right of the line {0}</value>
   </data>
   <data name="RtkFixedOnly" xml:space="preserve">
     <value>RTK Fixed only</value>
@@ -1069,6 +1105,9 @@
   <data name="StakeOut" xml:space="preserve">
     <value>Stake out</value>
   </data>
+  <data name="StakeoutByStation" xml:space="preserve">
+    <value>Station and offset</value>
+  </data>
   <data name="StakeOutNearestVertex" xml:space="preserve">
     <value>Stake out the nearest vertex</value>
   </data>
@@ -1077,6 +1116,18 @@
   </data>
   <data name="StakeoutByCoordinates" xml:space="preserve">
     <value>Stake out by coordinates</value>
+  </data>
+  <data name="StationOffLine" xml:space="preserve">
+    <value>The station is off the line (0–{0} m).</value>
+  </data>
+  <data name="StationPlaceholder" xml:space="preserve">
+    <value>Station, m</value>
+  </data>
+  <data name="StationValue" xml:space="preserve">
+    <value>Station {0}</value>
+  </data>
+  <data name="StepPlaceholder" xml:space="preserve">
+    <value>Step, m</value>
   </data>
   <data name="Stop" xml:space="preserve">
     <value>Stop</value>
@@ -1104,6 +1155,9 @@
   </data>
   <data name="TilesWillBeDeletedSuffix" xml:space="preserve">
     <value> The downloaded tiles are deleted too.</value>
+  </data>
+  <data name="ToEndOfLine" xml:space="preserve">
+    <value>{0} to the end · segment {1}/{2}</value>
   </data>
   <data name="ToleranceHint" xml:space="preserve">
     <value>Tolerance, m (vibrates when reached)</value>
