@@ -82,6 +82,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the release notes list the commits since the previous tag
 
       - uses: actions/setup-dotnet@v6
         with:
@@ -120,10 +122,29 @@ jobs:
             -o artifacts
           mv artifacts/com.geomap.app-Signed.apk "artifacts/GeoMap-$VERSION.apk"
 
+      # GitHub's own notes list only pull requests, and most changes here are pushed directly.
+      - name: Write the release notes from the commits
+        run: |
+          previous=$(git describe --tags --abbrev=0 --match 'v*' "$GITHUB_REF_NAME^" 2> /dev/null || true)
+
+          {
+            echo "## Changes"
+            echo
+            git log --reverse --no-merges --perl-regexp --author='^(?!.*\[bot\])' --format='- %s' \
+              "${previous:+$previous..}$GITHUB_REF_NAME"
+
+            if [ -n "$previous" ]; then
+              echo
+              echo "**All changes**: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$previous...$GITHUB_REF_NAME"
+            fi
+          } > "$RUNNER_TEMP/notes.md"
+
+          cat "$RUNNER_TEMP/notes.md"
+
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.check.outputs.version }}
         run: >
           gh release create "$GITHUB_REF_NAME" "artifacts/GeoMap-$VERSION.apk"
-          --verify-tag --title "GeoMap $VERSION" --generate-notes
+          --verify-tag --title "GeoMap $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
