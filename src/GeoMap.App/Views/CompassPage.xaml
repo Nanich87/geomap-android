@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:res="clr-namespace:GeoMap.Presentation.Resources;assembly=GeoMap.Presentation"
+             xmlns:vm="clr-namespace:GeoMap.Presentation.ViewModels;assembly=GeoMap.Presentation"
+             x:Class="GeoMap.App.Views.CompassPage"
+             x:DataType="vm:CompassViewModel"
+             Title="{x:Static res:Strings.Compass}"
+             BackgroundColor="{AppThemeBinding Light=White, Dark=#121212}">
+
+    <!-- Portrait: the rose above the numbers. Landscape: side by side (code-behind). -->
+    <Grid x:Name="Root" Padding="12" RowSpacing="12" ColumnSpacing="12">
+        <GraphicsView x:Name="Rose" />
+
+        <VerticalStackLayout x:Name="Numbers" Spacing="4" VerticalOptions="Center">
+            <Label Text="{x:Static res:Strings.AzimuthTrue}" Style="{StaticResource Caption}" FontSize="13" HorizontalTextAlignment="Center" />
+            <Label Text="{Binding HeadingText}" Style="{StaticResource Value}" FontSize="40" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
+            <Label Text="{Binding DegreesText}" Style="{StaticResource Value}" FontSize="22" HorizontalTextAlignment="Center" />
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" Margin="0,8,0,0">
+                <Label Text="{x:Static res:Strings.AzimuthGrid}" Style="{StaticResource Caption}" FontSize="13" HorizontalTextAlignment="Center" />
+                <Label Grid.Row="1" Text="{Binding GridText}" Style="{StaticResource Value}" HorizontalTextAlignment="Center" />
+                <Label Grid.Column="1" Text="{x:Static res:Strings.AzimuthMagnetic}" Style="{StaticResource Caption}" FontSize="13" HorizontalTextAlignment="Center" />
+                <Label Grid.Row="1" Grid.Column="1" Text="{Binding MagneticText}" Style="{StaticResource Value}" HorizontalTextAlignment="Center" />
+            </Grid>
+            <Label Text="{Binding Note}" Style="{StaticResource Caption}" FontSize="12" HorizontalTextAlignment="Center" Margin="0,8,0,0" />
+        </VerticalStackLayout>
+    </Grid>
+
+</ContentPage>

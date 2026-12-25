@@ -8,6 +8,11 @@
              x:DataType="vm:StakeoutViewModel"
              Title="{x:Static res:Strings.TabStakeout}">
 
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{x:Static res:Strings.Compass}" Clicked="OnCompassClicked"
+                     IconImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.Compass}, Color=White, Size=20}" />
+    </ContentPage.ToolbarItems>
+
     <ScrollView>
         <VerticalStackLayout Padding="12" Spacing="8">
 

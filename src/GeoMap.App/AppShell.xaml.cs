@@ -17,6 +17,7 @@ namespace GeoMap.App
             Routing.RegisterRoute("layers", typeof(Views.LayersPage));
             Routing.RegisterRoute("tracks", typeof(Views.TracksPage));
             Routing.RegisterRoute("satellites", typeof(Views.SatellitesPage));
+            Routing.RegisterRoute("compass", typeof(Views.CompassPage));
         }
     }
 }

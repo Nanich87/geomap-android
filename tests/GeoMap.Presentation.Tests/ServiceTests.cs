@@ -157,6 +157,39 @@ namespace GeoMap.Presentation.Tests
         }
 
         [Fact]
+        public async Task The_compass_shows_true_magnetic_and_grid_azimuths()
+        {
+            var phone = new PhoneGnss();
+            var gnss = new GnssService(new NoBluetooth(), phone, new NoBackground(), Geoid(), NullLogger<GnssService>.Instance);
+            var stakeout = new StakeoutService(gnss, new CalibrationService(new ProjectService(platform, platform)), platform, platform);
+            var vm = new CompassViewModel(gnss, stakeout);
+
+            // Declination 5.5 degrees east; no position, so no grid azimuth.
+            vm.SetReading(39.5);
+            Assert.Equal(45, vm.Heading!.Value, 1e-9);
+            Assert.Equal($"50 gon  {Strings.CompassNorth}{Strings.CompassEast}", vm.HeadingText);
+            Assert.Equal("45°", vm.DegreesText);
+            Assert.Equal("44 gon · 40°", vm.MagneticText);
+            Assert.Equal(Strings.NeedsPosition, vm.GridText);
+
+            // Across north, and never "360" or "400".
+            vm.SetReading(354.4);
+            Assert.Equal("0°", vm.DegreesText);
+            Assert.Equal($"0 gon  {Strings.CompassNorth}", vm.HeadingText);
+
+            // In Sofia true north is at a grid azimuth of about 1.5 degrees.
+            var epoch = new TaskCompletionSource<GnssSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
+            gnss.SnapshotUpdated += (_, s) => epoch.TrySetResult(s);
+            await gnss.ConnectBuiltInAsync();
+            phone.Feed.AddLine(NmeaWriter.Gga(DateTimeOffset.UtcNow, 42.7, 23.3, 550, 38, 8));
+            await epoch.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            vm.SetReading(84.5);
+            Assert.Equal("90°", vm.DegreesText);
+            Assert.EndsWith("91°", vm.GridText);
+            await gnss.DisconnectAsync();
+        }
+
+        [Fact]
         public void The_map_view_is_remembered_between_starts()
         {
             // The first start: nothing stored.

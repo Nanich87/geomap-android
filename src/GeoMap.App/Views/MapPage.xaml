@@ -114,6 +114,11 @@
             </Grid>
         </Border>
 
+        <!-- Compass: under the status panel, wherever that ends (MapPage.Orientation.cs) -->
+        <Button x:Name="CompassButton" Text="{x:Static app:Icons.Compass}" Style="{StaticResource MapFab}" Clicked="OnCompassClicked"
+                WidthRequest="48" HeightRequest="48" CornerRadius="24" HorizontalOptions="Start" VerticalOptions="Start"
+                SemanticProperties.Description="{x:Static res:Strings.Compass}" />
+
         <!-- Drawing toolbar: while a line or polygon is being surveyed -->
         <Border x:Name="DrawBar" x:DataType="vm:DrawingViewModel" IsVisible="{Binding IsActive}"
                 VerticalOptions="End" HorizontalOptions="Fill" Margin="8,0,100,24" Padding="12,8"

@@ -1420,4 +1420,25 @@
   <data name="OtherSystem" xml:space="preserve">
     <value>Other</value>
   </data>
+  <data name="Compass" xml:space="preserve">
+    <value>Compass</value>
+  </data>
+  <data name="AzimuthTrue" xml:space="preserve">
+    <value>Azimuth from true north</value>
+  </data>
+  <data name="AzimuthGrid" xml:space="preserve">
+    <value>Grid azimuth (CCS2005)</value>
+  </data>
+  <data name="AzimuthMagnetic" xml:space="preserve">
+    <value>Magnetic azimuth</value>
+  </data>
+  <data name="NeedsPosition" xml:space="preserve">
+    <value>needs a position</value>
+  </data>
+  <data name="NoCompass" xml:space="preserve">
+    <value>This phone has no compass.</value>
+  </data>
+  <data name="CompassNote" xml:space="preserve">
+    <value>Hold the phone flat, away from metal and magnets. It is only a guide: errors of 5–10° are common. If it is wrong, move the phone in a figure of eight.</value>
+  </data>
 </root>

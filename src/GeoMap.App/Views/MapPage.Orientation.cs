@@ -39,6 +39,12 @@ namespace GeoMap.App.Views
             MeasureBar.Margin = bars;
         }
 
+        /// <summary>Keeps the compass button just under the status panel, folded or not.</summary>
+        private void PlaceCompassButton()
+        {
+            CompassButton.Margin = new Thickness(16, StatusPanel.Y + StatusPanel.Height + 12, 0, 0);
+        }
+
         /// <summary>
         /// One column of seven buttons is taller than a phone in landscape: there the first four go in a column on the
         /// left and the other three, with the record button at the bottom, on the right.

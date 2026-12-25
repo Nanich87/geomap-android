@@ -1420,4 +1420,25 @@
   <data name="OtherSystem" xml:space="preserve">
     <value>Друга</value>
   </data>
+  <data name="Compass" xml:space="preserve">
+    <value>Компас</value>
+  </data>
+  <data name="AzimuthTrue" xml:space="preserve">
+    <value>Азимут от истинския север</value>
+  </data>
+  <data name="AzimuthGrid" xml:space="preserve">
+    <value>Дирекционен ъгъл (КС 2005)</value>
+  </data>
+  <data name="AzimuthMagnetic" xml:space="preserve">
+    <value>Магнитен азимут</value>
+  </data>
+  <data name="NeedsPosition" xml:space="preserve">
+    <value>нужна е позиция</value>
+  </data>
+  <data name="NoCompass" xml:space="preserve">
+    <value>Този телефон няма компас.</value>
+  </data>
+  <data name="CompassNote" xml:space="preserve">
+    <value>Дръжте телефона хоризонтално, далеч от метал и магнити. Само за ориентиране: грешки от 5–10° са обичайни. Ако греши, раздвижете телефона във формата на осмица.</value>
+  </data>
 </root>

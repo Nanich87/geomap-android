@@ -1,14 +1,13 @@
 namespace GeoMap.App.Views
 {
     using System;
+    using GeoMap.App.Services;
     using GeoMap.Presentation.ViewModels;
     using Microsoft.Maui;
     using Microsoft.Maui.Controls;
-    using Microsoft.Maui.Devices;
-    using Microsoft.Maui.Devices.Sensors;
 
     /// <summary>The stakeout page.</summary>
-    public partial class StakeoutPage : ContentPage
+    public partial class StakeoutPage : ContentPage, ICompassPage
     {
         private readonly StakeoutViewModel viewModel;
         private readonly StakeoutArrow arrow = new();
@@ -35,42 +34,22 @@ namespace GeoMap.App.Views
             };
         }
 
-        /// <summary>Keeps the screen on and starts the compass.</summary>
-        protected override void OnAppearing()
+        /// <summary>Nothing to do: without a compass the course over ground is still used while walking.</summary>
+        /// <param name="isAvailable">Whether the phone has a compass.</param>
+        public void OnCompassStarted(bool isAvailable)
         {
-            base.OnAppearing();
-            DeviceDisplay.Current.KeepScreenOn = true;
-            try
-            {
-                if (Compass.Default.IsSupported && !Compass.Default.IsMonitoring)
-                {
-                    Compass.Default.ReadingChanged += OnCompass;
-                    Compass.Default.Start(SensorSpeed.UI, applyLowPassFilter: true);
-                }
-            }
-            catch (Exception)
-            {
-                // No compass: course over ground is still used while walking.
-            }
         }
 
-        /// <summary>Lets the screen sleep again and stops the compass.</summary>
-        protected override void OnDisappearing()
+        /// <summary>Passes the compass heading to the view model.</summary>
+        /// <param name="heading">The magnetic heading, degrees.</param>
+        public void OnCompassReading(double heading)
         {
-            base.OnDisappearing();
-            DeviceDisplay.Current.KeepScreenOn = false;
-            try
-            {
-                if (Compass.Default.IsMonitoring)
-                {
-                    Compass.Default.Stop();
-                    Compass.Default.ReadingChanged -= OnCompass;
-                }
-            }
-            catch (Exception)
-            {
-            }
+            viewModel.SetCompass(heading);
+        }
 
+        /// <summary>Forgets the last heading.</summary>
+        public void OnCompassStopped()
+        {
             viewModel.SetCompass(null);
         }
 
@@ -97,12 +76,12 @@ namespace GeoMap.App.Views
             BigArrow.HeightRequest = size;
         }
 
-        /// <summary>Passes the compass heading to the view model.</summary>
-        /// <param name="sender">The compass.</param>
-        /// <param name="e">The reading.</param>
-        private void OnCompass(object? sender, CompassChangedEventArgs e)
+        /// <summary>Opens the compass page.</summary>
+        /// <param name="sender">The toolbar item.</param>
+        /// <param name="e">Not used.</param>
+        private async void OnCompassClicked(object? sender, EventArgs e)
         {
-            viewModel.SetCompass(e.Reading.HeadingMagneticNorth);
+            await Shell.Current.GoToAsync("compass");
         }
 
         /// <summary>Saves the tolerance when the field loses focus.</summary>

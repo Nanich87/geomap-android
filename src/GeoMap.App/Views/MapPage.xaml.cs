@@ -121,6 +121,7 @@ namespace GeoMap.App.Views
             };
 
             RestoreView();
+            StatusPanel.SizeChanged += (_, _) => PlaceCompassButton();
 
             MapHost.Content = mapControl;
             UpdateFollowButton();
@@ -287,6 +288,14 @@ namespace GeoMap.App.Views
                 stakeout.SetTarget(point);
                 await Shell.Current.GoToAsync("//stakeout");
             }
+        }
+
+        /// <summary>Opens the compass.</summary>
+        /// <param name="sender">The button.</param>
+        /// <param name="e">Not used.</param>
+        private async void OnCompassClicked(object? sender, EventArgs e)
+        {
+            await Shell.Current.GoToAsync("compass");
         }
 
         /// <summary>Opens the point recording sheet.</summary>

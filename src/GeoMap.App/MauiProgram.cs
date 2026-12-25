@@ -39,6 +39,7 @@ namespace GeoMap.App
             builder.Services.AddSingleton<IShareService, MauiShareService>();
             builder.Services.AddSingleton<IFilePickerService, MauiFilePickerService>();
             builder.Services.AddSingleton<IHaptics, MauiHaptics>();
+            builder.Services.AddSingleton<CompassWatch>();
             builder.Services.AddSingleton<IBluetoothConnector, Droid.AndroidBluetoothConnector>();
             builder.Services.AddSingleton<IBuiltInGnss, Droid.AndroidBuiltInGnss>();
             builder.Services.AddSingleton<IUsbSerial, Droid.AndroidUsbSerial>();
@@ -77,6 +78,8 @@ namespace GeoMap.App
             builder.Services.AddTransient<DataPage>();
             builder.Services.AddTransient<TracksPage>();
             builder.Services.AddTransient<SatellitesPage>();
+            builder.Services.AddTransient<CompassViewModel>();
+            builder.Services.AddTransient<CompassPage>();
             builder.Services.AddTransient<NtripPage>();
             builder.Services.AddSingleton<StakeoutPage>();
             builder.Services.AddTransient<CalibrationPage>();
