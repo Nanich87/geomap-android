@@ -18,7 +18,8 @@
                 <Button Grid.Column="1" Text="{x:Static res:Strings.Import}" Command="{Binding ImportCommand}" Padding="4,8" FontSize="13" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.FileImport}, Color=White, Size=16}" ContentLayout="Left,6" />
                 <Button Grid.Column="2" Text="{x:Static res:Strings.Export}" Command="{Binding ExportCommand}" Padding="4,8" FontSize="13" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.FileExport}, Color=White, Size=16}" ContentLayout="Left,6" />
             </Grid>
-            <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="8">
+            <!-- The middle button has the longest text; it must fit with a large system font too. -->
+            <Grid Grid.Row="1" ColumnDefinitions="5*,8*,7*" ColumnSpacing="8">
                 <Button Text="{x:Static res:Strings.New}" Command="{Binding NewCommand}" Padding="4,8" FontSize="13" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.FolderPlus}, Color=White, Size=16}" ContentLayout="Left,6" />
                 <Button Grid.Column="1" Text="{x:Static res:Strings.Calibration}" Command="{Binding CalibrationCommand}" IsVisible="{Binding HasCurrent}" Padding="4,8" FontSize="13" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.RulerCombined}, Color=Black, Size=16}" ContentLayout="Left,6"
                         BackgroundColor="{StaticResource Accent}" TextColor="Black" />
