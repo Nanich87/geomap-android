@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:res="clr-namespace:GeoMap.Presentation.Resources;assembly=GeoMap.Presentation"
+             xmlns:vm="clr-namespace:GeoMap.Presentation.ViewModels;assembly=GeoMap.Presentation"
+             x:Class="GeoMap.App.Views.SatellitesPage"
+             x:DataType="vm:MapViewModel"
+             Title="{x:Static res:Strings.Satellites}"
+             BackgroundColor="{AppThemeBinding Light=White, Dark=#121212}">
+
+    <!-- Portrait: one under the other. Landscape: the sky on the left, the rest on the right (code-behind). -->
+    <Grid x:Name="Root" Padding="12" RowSpacing="8" ColumnSpacing="12">
+
+        <VerticalStackLayout x:Name="Header" Spacing="4">
+            <HorizontalStackLayout Spacing="8">
+                <Border WidthRequest="14" HeightRequest="14" StrokeThickness="0" BackgroundColor="{Binding FixColor}" VerticalOptions="Center">
+                    <Border.StrokeShape>
+                        <Ellipse />
+                    </Border.StrokeShape>
+                </Border>
+                <Label Text="{Binding FixText}" Style="{StaticResource Value}" FontSize="17" VerticalOptions="Center" />
+                <Label Text="{Binding CompactSatellitesText}" Style="{StaticResource Value}" VerticalOptions="Center" />
+            </HorizontalStackLayout>
+            <Label Text="{Binding DopText, StringFormat='DOP: {0}'}" Style="{StaticResource Caption}" FontSize="13" />
+            <Label x:Name="Systems" Style="{StaticResource Caption}" FontSize="13" />
+            <Label Text="{Binding SatellitesNote}" FontSize="13" TextColor="{AppThemeBinding Light=#B3261E, Dark=#F2B8B5}"
+                   IsVisible="{Binding SatellitesNote, Converter={StaticResource NotEmpty}}" />
+        </VerticalStackLayout>
+
+        <GraphicsView x:Name="Sky" />
+
+        <Grid x:Name="Signals" RowDefinitions="Auto,Auto,*" RowSpacing="2">
+            <Label Text="{x:Static res:Strings.SkyLegend}" Style="{StaticResource Caption}" />
+            <Label Grid.Row="1" Text="{x:Static res:Strings.SignalCaption}" Style="{StaticResource Caption}" />
+            <ScrollView Grid.Row="2" Orientation="Horizontal">
+                <GraphicsView x:Name="Bars" HorizontalOptions="Start" InputTransparent="True" />
+            </ScrollView>
+        </Grid>
+    </Grid>
+
+</ContentPage>

@@ -1,7 +1,9 @@
 namespace GeoMap.Presentation.ViewModels
 {
     using System;
+    using System.Collections.Generic;
     using System.Globalization;
+    using System.Linq;
     using System.Threading.Tasks;
     using CommunityToolkit.Mvvm.ComponentModel;
     using CommunityToolkit.Mvvm.Input;
@@ -96,6 +98,14 @@ namespace GeoMap.Presentation.ViewModels
         [ObservableProperty]
         public partial string SatellitesText { get; set; } = "—";
 
+        /// <summary>The satellites in view, for the sky view; empty without a receiver.</summary>
+        [ObservableProperty]
+        public partial IReadOnlyList<SkySatellite> Satellites { get; set; } = [];
+
+        /// <summary>Why the sky view is empty or incomplete; empty when it is complete.</summary>
+        [ObservableProperty]
+        public partial string SatellitesNote { get; set; } = string.Empty;
+
         /// <summary>The dilution of precision: HDOP, VDOP and PDOP.</summary>
         [ObservableProperty]
         public partial string DopText { get; set; } = "—";
@@ -152,8 +162,8 @@ namespace GeoMap.Presentation.ViewModels
         [ObservableProperty]
         public partial Color NtripColor { get; set; } = Colors.Gray;
 
-        /// <summary>One-line summary for the folded panel.</summary>
-        public string CompactText => string.Format(CultureInfo.CurrentCulture, Strings.CompactStatus, AccuracyText, SatellitesText, CorrectionAgeText);
+        /// <summary>The satellites used and in view with their unit, for the folded panel and the sky view.</summary>
+        public string CompactSatellitesText => string.Format(CultureInfo.CurrentCulture, Strings.CompactSatellites, SatellitesText);
 
         /// <summary>The receiver's latest state.</summary>
         public GnssSnapshot Snapshot { get; private set; } = GnssSnapshot.Empty;
@@ -212,25 +222,11 @@ namespace GeoMap.Presentation.ViewModels
             return value?.ToString(format, Num) ?? "—";
         }
 
-        /// <summary>Updates the compact panel text.</summary>
-        /// <param name="value">The new text.</param>
-        partial void OnAccuracyTextChanged(string value)
-        {
-            OnPropertyChanged(nameof(CompactText));
-        }
-
-        /// <summary>Updates the compact panel text.</summary>
+        /// <summary>Updates the text with the unit.</summary>
         /// <param name="value">The new text.</param>
         partial void OnSatellitesTextChanged(string value)
         {
-            OnPropertyChanged(nameof(CompactText));
-        }
-
-        /// <summary>Updates the compact panel text.</summary>
-        /// <param name="value">The new text.</param>
-        partial void OnCorrectionAgeTextChanged(string value)
-        {
-            OnPropertyChanged(nameof(CompactText));
+            OnPropertyChanged(nameof(CompactSatellitesText));
         }
 
         /// <summary>Remembers whether the panel is compact.</summary>
@@ -252,6 +248,13 @@ namespace GeoMap.Presentation.ViewModels
         private Task OpenReceiverAsync()
         {
             return navigation.GoToAsync("//receiver");
+        }
+
+        /// <summary>Opens the sky view.</summary>
+        [RelayCommand]
+        private Task OpenSatellitesAsync()
+        {
+            return navigation.GoToAsync("satellites");
         }
 
         /// <summary>Opens the NTRIP page.</summary>
@@ -285,6 +288,7 @@ namespace GeoMap.Presentation.ViewModels
             FixText = s.Quality.ToDisplayText();
             FixColor = ColorFor(s.Quality);
             SatellitesText = $"{s.SatellitesUsed?.ToString(Num) ?? "—"}/{s.SatellitesInView?.ToString(Num) ?? "—"}";
+            UpdateSatellites(s);
             DopText = $"H {Format(s.Hdop, "0.0")}  V {Format(s.Vdop, "0.0")}  P {Format(s.Pdop, "0.0")}";
             AccuracyText = FormatAccuracy(s.HorizontalAccuracy, s.VerticalAccuracy);
             CorrectionAgeText = s.CorrectionAge is double age ? $"{age.ToString("0.0", Num)} s" : "—";
@@ -324,6 +328,25 @@ namespace GeoMap.Presentation.ViewModels
             else
             {
                 XText = YText = "—";
+            }
+        }
+
+        /// <summary>Updates the sky view's satellites and the note about missing data.</summary>
+        /// <param name="s">The latest epoch.</param>
+        private void UpdateSatellites(GnssSnapshot s)
+        {
+            Satellites = s.Satellites;
+            if (gnss.State != ConnectionState.Connected)
+            {
+                SatellitesNote = Strings.NoReceiver;
+            }
+            else if (s.Satellites.Count == 0)
+            {
+                SatellitesNote = Strings.NoSatelliteList;
+            }
+            else
+            {
+                SatellitesNote = s.Satellites.All(x => x.IsUsed is null) ? Strings.NoUsedSatellites : string.Empty;
             }
         }
 

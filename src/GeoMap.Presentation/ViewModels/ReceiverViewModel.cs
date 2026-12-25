@@ -165,6 +165,14 @@ namespace GeoMap.Presentation.ViewModels
             };
         }
 
+        /// <summary>Opens the sky view.</summary>
+        /// <returns>A task that completes when the page is open.</returns>
+        [RelayCommand]
+        private Task SatellitesAsync()
+        {
+            return navigation.GoToAsync("satellites");
+        }
+
         /// <summary>Opens the NTRIP page.</summary>
         [RelayCommand]
         private Task NtripAsync()

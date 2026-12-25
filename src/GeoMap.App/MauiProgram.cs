@@ -75,6 +75,7 @@ namespace GeoMap.App
             builder.Services.AddTransient<LayersPage>();
             builder.Services.AddTransient<DataPage>();
             builder.Services.AddTransient<TracksPage>();
+            builder.Services.AddTransient<SatellitesPage>();
             builder.Services.AddTransient<NtripPage>();
             builder.Services.AddSingleton<StakeoutPage>();
             builder.Services.AddTransient<CalibrationPage>();

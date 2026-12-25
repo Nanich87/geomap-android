@@ -61,8 +61,17 @@
                 </Grid>
 
                 <!-- Folded: one line -->
-                <Label Grid.Row="1" Grid.ColumnSpan="3" Text="{Binding CompactText}" Style="{StaticResource Value}" FontSize="13"
-                       IsVisible="{Binding IsCompact}" LineBreakMode="TailTruncation" />
+                <HorizontalStackLayout Grid.Row="1" Grid.ColumnSpan="3" Spacing="6" IsVisible="{Binding IsCompact}">
+                    <Label Text="{Binding AccuracyText, StringFormat='{0} ·'}" Style="{StaticResource Value}" FontSize="13" VerticalOptions="Center" />
+                    <HorizontalStackLayout Spacing="4" Padding="0,4">
+                        <HorizontalStackLayout.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenSatellitesCommand}" />
+                        </HorizontalStackLayout.GestureRecognizers>
+                        <Label Text="{x:Static app:Icons.Satellite}" Style="{StaticResource Icon}" FontSize="13" TextColor="#80868B" />
+                        <Label Text="{Binding CompactSatellitesText}" Style="{StaticResource Value}" FontSize="13" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                    <Label Text="{Binding CorrectionAgeText, StringFormat='· {0}'}" Style="{StaticResource Value}" FontSize="13" VerticalOptions="Center" />
+                </HorizontalStackLayout>
 
                 <!-- Unfolded -->
                 <VerticalStackLayout Grid.Row="1" Grid.Column="0" IsVisible="{Binding IsCompact, Converter={StaticResource InverseBool}}">
@@ -82,10 +91,16 @@
                     <Label Text="{x:Static res:Strings.AccuracyHV}" Style="{StaticResource Caption}" />
                     <Label Text="{Binding AccuracyText}" Style="{StaticResource Value}" FontSize="13" LineBreakMode="NoWrap" />
                 </VerticalStackLayout>
-                <VerticalStackLayout Grid.Row="2" Grid.Column="1" IsVisible="{Binding IsCompact, Converter={StaticResource InverseBool}}">
-                    <Label Text="{x:Static res:Strings.Satellites}" Style="{StaticResource Caption}" />
-                    <Label Text="{Binding SatellitesText}" Style="{StaticResource Value}" FontSize="13" LineBreakMode="NoWrap" />
-                </VerticalStackLayout>
+                <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding IsCompact, Converter={StaticResource InverseBool}}">
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding OpenSatellitesCommand}" />
+                    </Grid.GestureRecognizers>
+                    <VerticalStackLayout>
+                        <Label Text="{x:Static res:Strings.Satellites}" Style="{StaticResource Caption}" />
+                        <Label Text="{Binding SatellitesText}" Style="{StaticResource Value}" FontSize="13" LineBreakMode="NoWrap" />
+                    </VerticalStackLayout>
+                    <Label Grid.Column="1" Text="{x:Static app:Icons.Satellite}" Style="{StaticResource Icon}" TextColor="#80868B" />
+                </Grid>
                 <VerticalStackLayout Grid.Row="2" Grid.Column="2" IsVisible="{Binding IsCompact, Converter={StaticResource InverseBool}}">
                     <Label Text="{x:Static res:Strings.Corrections}" Style="{StaticResource Caption}" />
                     <Label Text="{Binding CorrectionAgeText}" Style="{StaticResource Value}" FontSize="13" LineBreakMode="NoWrap" />

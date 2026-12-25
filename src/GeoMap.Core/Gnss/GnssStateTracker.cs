@@ -17,6 +17,7 @@ namespace GeoMap.Core.Gnss
         // (e.g. L1 and L5), so the same satellites are counted once per talker: the largest signal set.
         private readonly Dictionary<(string Talker, string? Signal), int> inView = new();
         private readonly TimeProvider time;
+        private readonly SatelliteTracker satellites;
         private GnssSnapshot current = GnssSnapshot.Empty;
         private DateOnly? lastDate;
 
@@ -25,6 +26,7 @@ namespace GeoMap.Core.Gnss
         public GnssStateTracker(TimeProvider? time = null)
         {
             this.time = time ?? TimeProvider.System;
+            satellites = new SatelliteTracker(this.time);
         }
 
         /// <summary>The state after the last applied message.</summary>
@@ -55,6 +57,7 @@ namespace GeoMap.Core.Gnss
                         SatellitesInView = inView.Count == 0
                             ? current.SatellitesInView
                             : inView.GroupBy(kv => kv.Key.Talker).Sum(g => g.Max(kv => kv.Value)),
+                        Satellites = satellites.CompleteEpoch(),
                     };
                     return true;
                 }
@@ -72,6 +75,7 @@ namespace GeoMap.Core.Gnss
 
                 case GsaMessage gsa:
                 {
+                    satellites.Apply(gsa);
                     current = current with
                     {
                         Pdop = gsa.Pdop ?? current.Pdop,
@@ -82,6 +86,7 @@ namespace GeoMap.Core.Gnss
 
                 case GsvMessage gsv:
                 {
+                    satellites.Apply(gsv);
                     inView[(gsv.Talker, gsv.SignalId)] = gsv.SatellitesInView;
                     return false;
                 }
@@ -115,6 +120,7 @@ namespace GeoMap.Core.Gnss
         public void Reset()
         {
             inView.Clear();
+            satellites.Reset();
             lastDate = null;
             current = GnssSnapshot.Empty;
         }

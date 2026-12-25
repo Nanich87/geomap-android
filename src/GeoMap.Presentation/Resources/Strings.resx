@@ -223,8 +223,8 @@
   <data name="CodeOptionalExample" xml:space="preserve">
     <value>Code (optional), e.g. FENCE, BLDG, ROAD:</value>
   </data>
-  <data name="CompactStatus" xml:space="preserve">
-    <value>{0} · {1} sat. · {2}</value>
+  <data name="CompactSatellites" xml:space="preserve">
+    <value>{0} sat.</value>
   </data>
   <data name="ComputedAreaPerimeter" xml:space="preserve">
     <value>Computed (CCS2005): {0}, P {1} m</value>
@@ -1392,5 +1392,32 @@
   </data>
   <data name="TcpReceiverHint" xml:space="preserve">
     <value>Over Wi-Fi, by IP address and port.</value>
+  </data>
+  <data name="NoSatelliteList" xml:space="preserve">
+    <value>The receiver sends no satellite list (GSV). Turn it on with “Set up” on the Receiver page.</value>
+  </data>
+  <data name="NoUsedSatellites" xml:space="preserve">
+    <value>The receiver does not say which satellites it uses (GSA is missing).</value>
+  </data>
+  <data name="CompassNorth" xml:space="preserve">
+    <value>N</value>
+  </data>
+  <data name="CompassEast" xml:space="preserve">
+    <value>E</value>
+  </data>
+  <data name="CompassSouth" xml:space="preserve">
+    <value>S</value>
+  </data>
+  <data name="CompassWest" xml:space="preserve">
+    <value>W</value>
+  </data>
+  <data name="SkyLegend" xml:space="preserve">
+    <value>Filled: used in the solution. Outline: only in view.</value>
+  </data>
+  <data name="SignalCaption" xml:space="preserve">
+    <value>Signal, dB-Hz</value>
+  </data>
+  <data name="OtherSystem" xml:space="preserve">
+    <value>Other</value>
   </data>
 </root>

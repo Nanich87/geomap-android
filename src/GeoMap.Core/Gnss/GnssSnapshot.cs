@@ -1,6 +1,7 @@
 namespace GeoMap.Core.Gnss
 {
     using System;
+    using System.Collections.Generic;
 
     /// <summary>
     /// The receiver's state after one epoch, put together from GGA, RMC, GSA, GSV and GST.
@@ -48,6 +49,9 @@ namespace GeoMap.Core.Gnss
 
         /// <summary>Satellites in view over all constellations (GSV).</summary>
         public int? SatellitesInView { get; init; }
+
+        /// <summary>The satellites in view with their direction and signal (GSV), and which are used (GSA).</summary>
+        public IReadOnlyList<SkySatellite> Satellites { get; init; } = [];
 
         /// <summary>Horizontal dilution of precision.</summary>
         public double? Hdop { get; init; }

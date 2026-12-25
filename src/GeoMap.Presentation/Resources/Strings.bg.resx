@@ -223,8 +223,8 @@
   <data name="CodeOptionalExample" xml:space="preserve">
     <value>Код (по избор), напр. ОГР, СГР, ПЪТ:</value>
   </data>
-  <data name="CompactStatus" xml:space="preserve">
-    <value>{0} · {1} сат. · {2}</value>
+  <data name="CompactSatellites" xml:space="preserve">
+    <value>{0} сат.</value>
   </data>
   <data name="ComputedAreaPerimeter" xml:space="preserve">
     <value>Изчислено (КС 2005): {0}, P {1} m</value>
@@ -1392,5 +1392,32 @@
   </data>
   <data name="TcpReceiverHint" xml:space="preserve">
     <value>През Wi-Fi, по IP адрес и порт.</value>
+  </data>
+  <data name="NoSatelliteList" xml:space="preserve">
+    <value>Приемникът не праща списък на сателитите (GSV). Включете го с „Настрой“ в „Приемник“.</value>
+  </data>
+  <data name="NoUsedSatellites" xml:space="preserve">
+    <value>Приемникът не казва кои сателити ползва (липсва GSA).</value>
+  </data>
+  <data name="CompassNorth" xml:space="preserve">
+    <value>С</value>
+  </data>
+  <data name="CompassEast" xml:space="preserve">
+    <value>И</value>
+  </data>
+  <data name="CompassSouth" xml:space="preserve">
+    <value>Ю</value>
+  </data>
+  <data name="CompassWest" xml:space="preserve">
+    <value>З</value>
+  </data>
+  <data name="SkyLegend" xml:space="preserve">
+    <value>Плътен: участва в решението. Кух: само се вижда.</value>
+  </data>
+  <data name="SignalCaption" xml:space="preserve">
+    <value>Сигнал, dB-Hz</value>
+  </data>
+  <data name="OtherSystem" xml:space="preserve">
+    <value>Друга</value>
   </data>
 </root>

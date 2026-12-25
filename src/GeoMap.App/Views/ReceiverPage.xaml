@@ -10,6 +10,8 @@
              Title="{x:Static res:Strings.GnssReceiver}">
 
     <ContentPage.ToolbarItems>
+        <ToolbarItem Text="{x:Static res:Strings.Satellites}" Command="{Binding SatellitesCommand}"
+                     IconImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.Satellite}, Color=White, Size=20}" />
         <ToolbarItem Text="{x:Static res:Strings.ShareLog}" Command="{Binding ShareAppLogCommand}" Order="Secondary" />
     </ContentPage.ToolbarItems>
 
