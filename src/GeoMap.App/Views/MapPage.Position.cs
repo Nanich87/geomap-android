@@ -49,15 +49,17 @@ namespace GeoMap.App.Views
                 return;
             }
 
-            if (hasCentredOnce)
+            // The first time zoom in to the receiver, unless the map is already closer.
+            if (hasCentredOnce || mapControl.Map.Navigator.Viewport.Resolution <= FollowResolution)
             {
                 mapControl.Map.Navigator.CenterOn(x, y);
             }
             else
             {
                 mapControl.Map.Navigator.CenterOnAndZoomTo(new MPoint(x, y), FollowResolution);
-                hasCentredOnce = true;
             }
+
+            hasCentredOnce = true;
         }
 
         /// <summary>Switches following the position on or off.</summary>
@@ -73,9 +75,11 @@ namespace GeoMap.App.Views
             }
         }
 
-        /// <summary>Shows whether following is on.</summary>
+        /// <summary>Shows whether following is on, and remembers it.</summary>
         private void UpdateFollowButton()
         {
+            ScheduleViewSave();
+
             // On: filled green; off: the normal white button.
             FollowButton.BackgroundColor = follow ? Microsoft.Maui.Graphics.Color.FromArgb("#1B5E20") : (Application.Current?.RequestedTheme == AppTheme.Dark ? Microsoft.Maui.Graphics.Color.FromArgb("#303134") : Colors.White);
             FollowButton.TextColor = follow ? Colors.White : (Application.Current?.RequestedTheme == AppTheme.Dark ? Microsoft.Maui.Graphics.Color.FromArgb("#E8EAED") : Microsoft.Maui.Graphics.Color.FromArgb("#202124"));

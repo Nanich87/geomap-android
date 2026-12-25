@@ -43,6 +43,7 @@ namespace GeoMap.App.Views
         private readonly IServiceProvider services;
         private readonly MapLayersService layers;
         private readonly TileCacheService tiles;
+        private readonly MapViewStore views;
         private readonly List<ILayer> overlayLayers = [];
         private readonly Dictionary<string, WfsState> wfs = [];
         private readonly MapControl mapControl = new();
@@ -73,6 +74,7 @@ namespace GeoMap.App.Views
         /// <param name="track">The GPX track button's view model.</param>
         /// <param name="layers">The base map and layers.</param>
         /// <param name="tiles">The tile caches.</param>
+        /// <param name="views">Remembers what the map shows between starts.</param>
         /// <param name="services">The app's services, for opening the other pages.</param>
         public MapPage(
             MapViewModel viewModel,
@@ -84,6 +86,7 @@ namespace GeoMap.App.Views
             TrackViewModel track,
             MapLayersService layers,
             TileCacheService tiles,
+            MapViewStore views,
             IServiceProvider services)
         {
             InitializeComponent();
@@ -97,6 +100,7 @@ namespace GeoMap.App.Views
             this.services = services;
             this.layers = layers;
             this.tiles = tiles;
+            this.views = views;
 
             var map = mapControl.Map;
             map.Layers.Add(trackLayer);
@@ -113,10 +117,10 @@ namespace GeoMap.App.Views
             {
                 UpdateCurrentView();
                 ScheduleWfsLoad();
+                ScheduleViewSave();
             };
 
-            var (x, y) = SphericalMercator.FromLonLat(25.5, 42.7);
-            map.Navigator.CenterOnAndZoomTo(new MPoint(x, y), InitialResolution);
+            RestoreView();
 
             MapHost.Content = mapControl;
             UpdateFollowButton();

@@ -157,6 +157,40 @@ namespace GeoMap.Presentation.Tests
         }
 
         [Fact]
+        public void The_map_view_is_remembered_between_starts()
+        {
+            // The first start: nothing stored.
+            var store = new MapViewStore(platform);
+            Assert.Null(store.Load());
+
+            var view = new MapView(42.6525, 24.7578, 1.5, false, true);
+            store.Save(view);
+            Assert.Equal(view, new MapViewStore(platform).Load());
+
+            // A receiver standing still moves the map by centimetres: not worth storing.
+            store.Save(view with { Latitude = view.Latitude + 0.0000001 });
+            Assert.Equal(view, new MapViewStore(platform).Load());
+
+            // Switching following on is stored even if the map did not move.
+            store.Save(view with { IsFollowing = true });
+            Assert.True(new MapViewStore(platform).Load()!.IsFollowing);
+        }
+
+        [Fact]
+        public void A_map_view_that_makes_no_sense_is_not_stored_or_restored()
+        {
+            var store = new MapViewStore(platform);
+            store.Save(new MapView(double.NaN, 24.7, 1.5, true, true));
+            store.Save(new MapView(42.6, 24.7, 0, true, true));
+            Assert.Null(store.Load());
+
+            platform.Set("map.latitude", 95.0);
+            platform.Set("map.longitude", 24.7);
+            platform.Set("map.resolution", 2.0);
+            Assert.Null(store.Load());
+        }
+
+        [Fact]
         public void Track_records_the_positions_and_is_listed_after_stopping()
         {
             var gnss = new GnssService(new NoBluetooth(), new PhoneGnss(), new NoBackground(), Geoid(), NullLogger<GnssService>.Instance);

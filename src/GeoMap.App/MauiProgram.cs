@@ -52,6 +52,7 @@ namespace GeoMap.App
             builder.Services.AddSingleton<DrawingService>();
             builder.Services.AddSingleton<TrackService>();
             builder.Services.AddSingleton<MapLayersService>();
+            builder.Services.AddSingleton<MapViewStore>();
             builder.Services.AddSingleton<TileCacheService>();
             builder.Services.AddSingleton<TileDownloadService>();
 
