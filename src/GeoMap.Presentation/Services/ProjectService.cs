@@ -149,7 +149,14 @@ namespace GeoMap.Presentation.Services
         /// <returns>The name, e.g. "13" after "12".</returns>
         public string NextPointName()
         {
-            return PointNaming.Next(Current?.LastPointName());
+            // It goes on from the last measured point; an imported one may already have the name.
+            var name = PointNaming.Next(Current?.LastPointName());
+            while (points.Exists(p => p.Name == name))
+            {
+                name = PointNaming.Next(name);
+            }
+
+            return name;
         }
 
         /// <summary>Saves a recorded point in the open project and raises the point events.</summary>
@@ -163,6 +170,18 @@ namespace GeoMap.Presentation.Services
             PointsChanged?.Invoke(this, EventArgs.Empty);
             PointAdded?.Invoke(this, saved);
             return saved;
+        }
+
+        /// <summary>
+        /// Saves imported points in the open project, all or none. <see cref="PointAdded"/> is not raised: they are not
+        /// measured, so they do not become vertices of the line being drawn.
+        /// </summary>
+        /// <param name="added">The points.</param>
+        public void AddPoints(IReadOnlyList<SurveyPoint> added)
+        {
+            var project = Current ?? throw new InvalidOperationException(Strings.NoOpenProject);
+            points.AddRange(project.AddPoints(added));
+            PointsChanged?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>Deletes a point. Throws <see cref="InvalidOperationException"/> if a line or polygon uses it.</summary>

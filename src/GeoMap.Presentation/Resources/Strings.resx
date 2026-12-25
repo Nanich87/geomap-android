@@ -1441,4 +1441,70 @@
   <data name="CompassNote" xml:space="preserve">
     <value>Hold the phone flat, away from metal and magnets. It is only a guide: errors of 5–10° are common. If it is wrong, move the phone in a figure of eight.</value>
   </data>
+  <data name="Import" xml:space="preserve">
+    <value>Import</value>
+  </data>
+  <data name="ImportPoints" xml:space="preserve">
+    <value>Import points</value>
+  </data>
+  <data name="ImportHint" xml:space="preserve">
+    <value>Choose a CSV or TXT file with name, X, Y, H and code. The columns are recognised and can be changed before importing.</value>
+  </data>
+  <data name="ChoosePointFile" xml:space="preserve">
+    <value>Choose a CSV or TXT file</value>
+  </data>
+  <data name="ImportNoRows" xml:space="preserve">
+    <value>The file has no points.</value>
+  </data>
+  <data name="ImportTooLarge" xml:space="preserve">
+    <value>The file is over 20 MB.</value>
+  </data>
+  <data name="NoColumn" xml:space="preserve">
+    <value>none</value>
+  </data>
+  <data name="ImportFile" xml:space="preserve">
+    <value>{0} · rows: {1}</value>
+  </data>
+  <data name="ImportNeedsXY" xml:space="preserve">
+    <value>Choose the columns for X and Y.</value>
+  </data>
+  <data name="ImportBadLines" xml:space="preserve">
+    <value>Left out, not valid numbers: {0} (lines {1})</value>
+  </data>
+  <data name="ImportOutside" xml:space="preserve">
+    <value>Left out, not CCS2005 coordinates in Bulgaria: {0} (lines {1}). Check the columns; a file in a local system needs a calibration in use.</value>
+  </data>
+  <data name="ImportRenamed" xml:space="preserve">
+    <value>Names already taken, imported under a new one: {0} ({1})</value>
+  </data>
+  <data name="ImportSkipped" xml:space="preserve">
+    <value>Left out, the name is already taken: {0} ({1})</value>
+  </data>
+  <data name="ImportDone" xml:space="preserve">
+    <value>Added to the project: {0}.</value>
+  </data>
+  <data name="ColumnName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ColumnX" xml:space="preserve">
+    <value>X (north)</value>
+  </data>
+  <data name="ColumnY" xml:space="preserve">
+    <value>Y (east)</value>
+  </data>
+  <data name="ColumnH" xml:space="preserve">
+    <value>Height H</value>
+  </data>
+  <data name="FileSystem" xml:space="preserve">
+    <value>Coordinate system of the file</value>
+  </data>
+  <data name="FileColumns" xml:space="preserve">
+    <value>Columns</value>
+  </data>
+  <data name="RenameDuplicates" xml:space="preserve">
+    <value>Import points with a taken name under a new one (12 → 12_2)</value>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>Preview: name, X, Y, H, code</value>
+  </data>
 </root>

@@ -23,6 +23,7 @@ namespace GeoMap.Presentation
         public const string FullScreen = "\uf424";
         public const string Trash = "\uf1f8";
         public const string Share = "\uf1e0";
+        public const string FileImport = "\uf56f";
         public const string FileExport = "\uf56e";
         public const string Sliders = "\uf1de";
         public const string Gear = "\uf013";

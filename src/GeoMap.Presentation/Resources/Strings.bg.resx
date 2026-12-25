@@ -1441,4 +1441,70 @@
   <data name="CompassNote" xml:space="preserve">
     <value>Дръжте телефона хоризонтално, далеч от метал и магнити. Само за ориентиране: грешки от 5–10° са обичайни. Ако греши, раздвижете телефона във формата на осмица.</value>
   </data>
+  <data name="Import" xml:space="preserve">
+    <value>Импорт</value>
+  </data>
+  <data name="ImportPoints" xml:space="preserve">
+    <value>Импорт на точки</value>
+  </data>
+  <data name="ImportHint" xml:space="preserve">
+    <value>Изберете CSV или TXT файл с номер, X, Y, H и код. Колоните се разпознават и могат да се сменят преди импорта.</value>
+  </data>
+  <data name="ChoosePointFile" xml:space="preserve">
+    <value>Изберете CSV или TXT файл</value>
+  </data>
+  <data name="ImportNoRows" xml:space="preserve">
+    <value>Във файла няма точки.</value>
+  </data>
+  <data name="ImportTooLarge" xml:space="preserve">
+    <value>Файлът е над 20 MB.</value>
+  </data>
+  <data name="NoColumn" xml:space="preserve">
+    <value>няма</value>
+  </data>
+  <data name="ImportFile" xml:space="preserve">
+    <value>{0} · редове: {1}</value>
+  </data>
+  <data name="ImportNeedsXY" xml:space="preserve">
+    <value>Изберете колоните за X и Y.</value>
+  </data>
+  <data name="ImportBadLines" xml:space="preserve">
+    <value>Пропуснати, невалидни числа: {0} (редове {1})</value>
+  </data>
+  <data name="ImportOutside" xml:space="preserve">
+    <value>Пропуснати, не са координати в КС 2005 в България: {0} (редове {1}). Проверете колоните; за файл в локална система е нужна включена калибрация.</value>
+  </data>
+  <data name="ImportRenamed" xml:space="preserve">
+    <value>Заети номера, импортират се с нов: {0} ({1})</value>
+  </data>
+  <data name="ImportSkipped" xml:space="preserve">
+    <value>Пропуснати, номерът вече е зает: {0} ({1})</value>
+  </data>
+  <data name="ImportDone" xml:space="preserve">
+    <value>Добавени в проекта: {0}.</value>
+  </data>
+  <data name="ColumnName" xml:space="preserve">
+    <value>Номер</value>
+  </data>
+  <data name="ColumnX" xml:space="preserve">
+    <value>X (север)</value>
+  </data>
+  <data name="ColumnY" xml:space="preserve">
+    <value>Y (изток)</value>
+  </data>
+  <data name="ColumnH" xml:space="preserve">
+    <value>Височина H</value>
+  </data>
+  <data name="FileSystem" xml:space="preserve">
+    <value>Координатна система на файла</value>
+  </data>
+  <data name="FileColumns" xml:space="preserve">
+    <value>Колони</value>
+  </data>
+  <data name="RenameDuplicates" xml:space="preserve">
+    <value>Импортирай точките със зает номер под нов (12 → 12_2)</value>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>Преглед: номер, X, Y, H, код</value>
+  </data>
 </root>

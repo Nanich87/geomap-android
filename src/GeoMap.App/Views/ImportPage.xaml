@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:res="clr-namespace:GeoMap.Presentation.Resources;assembly=GeoMap.Presentation"
+             xmlns:vm="clr-namespace:GeoMap.Presentation.ViewModels;assembly=GeoMap.Presentation"
+             xmlns:app="clr-namespace:GeoMap.Presentation;assembly=GeoMap.Presentation"
+             x:Class="GeoMap.App.Views.ImportPage"
+             x:DataType="vm:ImportViewModel"
+             Title="{x:Static res:Strings.ImportPoints}">
+
+    <!-- The import button stays in sight under the scrolled choices -->
+    <Grid RowDefinitions="*,Auto" Padding="12" RowSpacing="8">
+        <ScrollView>
+            <VerticalStackLayout Spacing="8">
+                <Label Text="{Binding FileText}" FontSize="15" />
+                <Button Text="{x:Static res:Strings.ChoosePointFile}" Command="{Binding ChooseCommand}" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.FolderOpen}, Color=White, Size=16}" ContentLayout="Left,8" />
+
+                <VerticalStackLayout Spacing="8" IsVisible="{Binding HasFile}">
+                    <Label Text="{x:Static res:Strings.Preview}" FontAttributes="Bold" Margin="0,6,0,0" />
+                    <Label Text="{Binding PreviewText}" FontFamily="monospace" FontSize="11" />
+                    <Label Text="{Binding WarningText}" TextColor="{AppThemeBinding Light=#B26A00, Dark=#F9A825}" IsVisible="{Binding WarningText, Converter={StaticResource NotEmpty}}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasDuplicates}">
+                        <Label Text="{x:Static res:Strings.RenameDuplicates}" VerticalOptions="Center" />
+                        <Switch Grid.Column="1" IsToggled="{Binding RenameDuplicates}" VerticalOptions="Center" />
+                    </Grid>
+
+                    <Label Text="{x:Static res:Strings.FileSystem}" FontAttributes="Bold" Margin="0,6,0,0" />
+                    <Picker ItemsSource="{Binding Systems}" SelectedIndex="{Binding SystemIndex}" IsEnabled="{Binding HasLocal}" Title="{x:Static res:Strings.FileSystem}" />
+
+                    <Label Text="{x:Static res:Strings.FileColumns}" FontAttributes="Bold" Margin="0,6,0,0" />
+                    <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                        <Label Grid.Row="0" Text="{x:Static res:Strings.ColumnName}" VerticalOptions="Center" />
+                        <Picker Grid.Row="0" Grid.Column="1" ItemsSource="{Binding ColumnNames}" SelectedIndex="{Binding NameIndex}" Title="{x:Static res:Strings.ColumnName}" />
+                        <Label Grid.Row="1" Text="{x:Static res:Strings.ColumnX}" VerticalOptions="Center" />
+                        <Picker Grid.Row="1" Grid.Column="1" ItemsSource="{Binding ColumnNames}" SelectedIndex="{Binding XIndex}" Title="{x:Static res:Strings.ColumnX}" />
+                        <Label Grid.Row="2" Text="{x:Static res:Strings.ColumnY}" VerticalOptions="Center" />
+                        <Picker Grid.Row="2" Grid.Column="1" ItemsSource="{Binding ColumnNames}" SelectedIndex="{Binding YIndex}" Title="{x:Static res:Strings.ColumnY}" />
+                        <Label Grid.Row="3" Text="{x:Static res:Strings.ColumnH}" VerticalOptions="Center" />
+                        <Picker Grid.Row="3" Grid.Column="1" ItemsSource="{Binding ColumnNames}" SelectedIndex="{Binding HIndex}" Title="{x:Static res:Strings.ColumnH}" />
+                        <Label Grid.Row="4" Text="{x:Static res:Strings.Code}" VerticalOptions="Center" />
+                        <Picker Grid.Row="4" Grid.Column="1" ItemsSource="{Binding ColumnNames}" SelectedIndex="{Binding CodeIndex}" Title="{x:Static res:Strings.Code}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Button Grid.Row="1" Text="{Binding ImportText}" Command="{Binding ImportCommand}" IsVisible="{Binding HasFile}" ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.FileImport}, Color=White, Size=16}" ContentLayout="Left,8" />
+    </Grid>
+
+</ContentPage>

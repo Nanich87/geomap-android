@@ -167,7 +167,7 @@ namespace GeoMap.Data
         public string? LastPointName()
         {
             using var c = Connect();
-            return Scalar(c, $"SELECT name FROM {PointsTable} ORDER BY fid DESC LIMIT 1") as string;
+            return Scalar(c, $"SELECT name FROM {PointsTable} WHERE epochs > 0 ORDER BY fid DESC LIMIT 1") as string;
         }
 
         /// <summary>Adds a point and returns it with its id.</summary>
@@ -175,51 +175,20 @@ namespace GeoMap.Data
         /// <returns>The point with its new ID.</returns>
         public SurveyPoint AddPoint(SurveyPoint p)
         {
+            return AddPoints([p])[0];
+        }
+
+        /// <summary>Adds points, all or none, and returns them with their ids.</summary>
+        /// <param name="points">The points; their IDs are ignored.</param>
+        /// <returns>The points with their new IDs, in the same order.</returns>
+        public IReadOnlyList<SurveyPoint> AddPoints(IReadOnlyList<SurveyPoint> points)
+        {
             using var c = Connect();
             using var tx = c.BeginTransaction();
-            using var cmd = c.CreateCommand();
-            cmd.Transaction = tx;
-            cmd.CommandText = $"""
-            INSERT INTO {PointsTable} (
-                geom, name, code, description, x, y, h, lat, lon, ell_h, antenna_height,
-                fix_quality, fix, satellites, hdop, pdop, h_acc, v_acc, sd_x, sd_y, sd_h,
-                epochs, started_utc, ended_utc, receiver)
-            VALUES (
-                $geom, $name, $code, $description, $x, $y, $h, $lat, $lon, $ell_h, $antenna_height,
-                $fix_quality, $fix, $satellites, $hdop, $pdop, $h_acc, $v_acc, $sd_x, $sd_y, $sd_h,
-                $epochs, $started, $ended, $receiver);
-            SELECT last_insert_rowid();
-            """;
-            cmd.Parameters.AddWithValue("$geom", GeoPackageGeometry.Point(SrsCcs2005, p.Y, p.X, p.H));
-            cmd.Parameters.AddWithValue("$name", p.Name);
-            Add(cmd, "$code", p.Code);
-            Add(cmd, "$description", p.Description);
-            cmd.Parameters.AddWithValue("$x", p.X);
-            cmd.Parameters.AddWithValue("$y", p.Y);
-            Add(cmd, "$h", p.H);
-            cmd.Parameters.AddWithValue("$lat", p.Latitude);
-            cmd.Parameters.AddWithValue("$lon", p.Longitude);
-            Add(cmd, "$ell_h", p.EllipsoidalHeight);
-            cmd.Parameters.AddWithValue("$antenna_height", p.AntennaHeight);
-            cmd.Parameters.AddWithValue("$fix_quality", (int)p.Quality);
-            cmd.Parameters.AddWithValue("$fix", p.Quality.ToString());
-            Add(cmd, "$satellites", p.Satellites);
-            Add(cmd, "$hdop", p.Hdop);
-            Add(cmd, "$pdop", p.Pdop);
-            Add(cmd, "$h_acc", p.HorizontalAccuracy);
-            Add(cmd, "$v_acc", p.VerticalAccuracy);
-            Add(cmd, "$sd_x", p.StdDevX);
-            Add(cmd, "$sd_y", p.StdDevY);
-            Add(cmd, "$sd_h", p.StdDevH);
-            cmd.Parameters.AddWithValue("$epochs", p.Epochs);
-            cmd.Parameters.AddWithValue("$started", FormatTime(p.StartedAt));
-            cmd.Parameters.AddWithValue("$ended", FormatTime(p.EndedAt));
-            Add(cmd, "$receiver", p.Receiver);
-
-            var id = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
+            var saved = points.Select(p => p with { Id = Insert(c, tx, p) }).ToList();
             UpdateExtent(c, tx);
             tx.Commit();
-            return p with { Id = id };
+            return saved;
         }
 
         /// <summary>Deletes a point. Throws if a line or polygon uses it: delete those first.</summary>
@@ -538,6 +507,55 @@ namespace GeoMap.Data
             cmd.CommandText = $"DELETE FROM {ControlPointsTable} WHERE id = $id";
             cmd.Parameters.AddWithValue("$id", id);
             return cmd.ExecuteNonQuery() > 0;
+        }
+
+        /// <summary>Writes one point.</summary>
+        /// <param name="c">The open connection.</param>
+        /// <param name="tx">Its transaction.</param>
+        /// <param name="p">The point; its ID is ignored.</param>
+        /// <returns>The point's new ID.</returns>
+        private static long Insert(SqliteConnection c, SqliteTransaction tx, SurveyPoint p)
+        {
+            using var cmd = c.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = $"""
+            INSERT INTO {PointsTable} (
+                geom, name, code, description, x, y, h, lat, lon, ell_h, antenna_height,
+                fix_quality, fix, satellites, hdop, pdop, h_acc, v_acc, sd_x, sd_y, sd_h,
+                epochs, started_utc, ended_utc, receiver)
+            VALUES (
+                $geom, $name, $code, $description, $x, $y, $h, $lat, $lon, $ell_h, $antenna_height,
+                $fix_quality, $fix, $satellites, $hdop, $pdop, $h_acc, $v_acc, $sd_x, $sd_y, $sd_h,
+                $epochs, $started, $ended, $receiver);
+            SELECT last_insert_rowid();
+            """;
+            cmd.Parameters.AddWithValue("$geom", GeoPackageGeometry.Point(SrsCcs2005, p.Y, p.X, p.H));
+            cmd.Parameters.AddWithValue("$name", p.Name);
+            Add(cmd, "$code", p.Code);
+            Add(cmd, "$description", p.Description);
+            cmd.Parameters.AddWithValue("$x", p.X);
+            cmd.Parameters.AddWithValue("$y", p.Y);
+            Add(cmd, "$h", p.H);
+            cmd.Parameters.AddWithValue("$lat", p.Latitude);
+            cmd.Parameters.AddWithValue("$lon", p.Longitude);
+            Add(cmd, "$ell_h", p.EllipsoidalHeight);
+            cmd.Parameters.AddWithValue("$antenna_height", p.AntennaHeight);
+            cmd.Parameters.AddWithValue("$fix_quality", (int)p.Quality);
+            cmd.Parameters.AddWithValue("$fix", p.Quality.ToString());
+            Add(cmd, "$satellites", p.Satellites);
+            Add(cmd, "$hdop", p.Hdop);
+            Add(cmd, "$pdop", p.Pdop);
+            Add(cmd, "$h_acc", p.HorizontalAccuracy);
+            Add(cmd, "$v_acc", p.VerticalAccuracy);
+            Add(cmd, "$sd_x", p.StdDevX);
+            Add(cmd, "$sd_y", p.StdDevY);
+            Add(cmd, "$sd_h", p.StdDevH);
+            cmd.Parameters.AddWithValue("$epochs", p.Epochs);
+            cmd.Parameters.AddWithValue("$started", FormatTime(p.StartedAt));
+            cmd.Parameters.AddWithValue("$ended", FormatTime(p.EndedAt));
+            Add(cmd, "$receiver", p.Receiver);
+
+            return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
         }
 
         /// <summary>The feature table of a kind.</summary>

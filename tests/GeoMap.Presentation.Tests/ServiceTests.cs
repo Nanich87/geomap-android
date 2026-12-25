@@ -4,6 +4,7 @@ namespace GeoMap.Presentation.Tests
     using System.Collections.Generic;
     using System.Globalization;
     using System.IO;
+    using System.Linq;
     using System.Net;
     using System.Net.Sockets;
     using System.Text;
@@ -187,6 +188,66 @@ namespace GeoMap.Presentation.Tests
             Assert.Equal("90°", vm.DegreesText);
             Assert.EndsWith("91°", vm.GridText);
             await gnss.DisconnectAsync();
+        }
+
+        [Fact]
+        public async Task Points_are_imported_with_duplicates_and_foreign_coordinates_left_out()
+        {
+            var projects = new ProjectService(platform, platform);
+            projects.Open(projects.Create("Импорт").FilePath);
+            projects.AddPoint(Point("1", 4724385, 439142) with { Epochs = 5 });
+            var recorded = 0;
+            projects.PointAdded += (_, _) => recorded++;
+
+            // East first, as GIS programs write it.
+            var picker = new FilePicker("1;439142;4724385;519\n2;439150;4724390;520\n3;10;20;5\nA;439160;4724400;\n");
+            var vm = new ImportViewModel(projects, new CalibrationService(projects), picker, platform, platform);
+            Assert.False(vm.ImportCommand.CanExecute(null));
+            await vm.ChooseCommand.ExecuteAsync(null);
+
+            Assert.Equal((1, 3, 2, 4, 0), (vm.NameIndex, vm.XIndex, vm.YIndex, vm.HIndex, vm.CodeIndex));
+            Assert.True(vm.HasDuplicates);
+            Assert.Contains(" 3)", vm.WarningText);
+            Assert.EndsWith(ProjectsViewModel.Points(2), vm.ImportText);
+            vm.RenameDuplicates = true;
+            Assert.EndsWith(ProjectsViewModel.Points(3), vm.ImportText);
+
+            await vm.ImportCommand.ExecuteAsync(null);
+            Assert.Equal(["1", "1_2", "2", "A"], projects.Points.Select(p => p.Name));
+            Assert.Equal((4724390, 439150, 520), (projects.Points[2].X, projects.Points[2].Y, projects.Points[2].H));
+            Assert.Null(projects.Points[3].H);
+            Assert.Equal(0, recorded);
+            Assert.Equal([".."], platform.Routes);
+
+            // Numbering goes on from the measured point "1", past the imported "2"; the points are in the file.
+            Assert.Equal("3", projects.NextPointName());
+            projects.RestoreLast();
+            Assert.Equal(4, projects.Points.Count);
+        }
+
+        [Fact]
+        public async Task Points_in_the_local_system_go_through_the_calibration()
+        {
+            var projects = new ProjectService(platform, platform);
+            projects.Open(projects.Create("Локален").FilePath);
+            var calibration = new CalibrationService(projects);
+            calibration.AddFromSurveyPoint(Point("A", 4724000, 439000) with { EllipsoidalHeight = 560 }, 1000, 2000, 100);
+            calibration.AddFromSurveyPoint(Point("B", 4724100, 439000) with { EllipsoidalHeight = 560 }, 1000, 2100, 100);
+            calibration.AddFromSurveyPoint(Point("C", 4724000, 439100) with { EllipsoidalHeight = 560 }, 900, 2000, 100);
+            calibration.SetEnabled(true);
+
+            var vm = new ImportViewModel(projects, calibration, new FilePicker("P;1000;2050;101.5"), platform, platform);
+            await vm.ChooseCommand.ExecuteAsync(null);
+            Assert.True(vm.HasLocal);
+            await vm.ImportCommand.ExecuteAsync(null);
+
+            var p = Assert.Single(projects.Points);
+            Assert.Equal(4724050, p.X, 1e-3);
+            Assert.Equal(439000, p.Y, 1e-3);
+            var (x, y) = calibration.ToLocal(p.X, p.Y)!.Value;
+            Assert.Equal(1000, x, 1e-3);
+            Assert.Equal(2050, y, 1e-3);
+            Assert.Equal(101.5, calibration.ToLocalHeight(p.X, p.Y, p.EllipsoidalHeight!.Value)!.Value, 1e-3);
         }
 
         [Fact]
@@ -481,6 +542,17 @@ namespace GeoMap.Presentation.Tests
         private GeoidService Geoid()
         {
             return new GeoidService(platform, platform, NullLogger<GeoidService>.Instance);
+        }
+
+        /// <summary>A picker that always gives one text file.</summary>
+        /// <param name="text">The file's text.</param>
+        private sealed class FilePicker(string text) : IFilePickerService
+        {
+            /// <inheritdoc />
+            public Task<PickedFile?> PickFileAsync(string title)
+            {
+                return Task.FromResult<PickedFile?>(new PickedFile("points.txt", () => Task.FromResult<Stream>(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text)))));
+            }
         }
 
         private sealed class NoUsb : IUsbSerial
