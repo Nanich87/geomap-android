@@ -9,9 +9,6 @@ namespace GeoMap.App.Views
     using Mapsui.Nts;
     using Mapsui.Projections;
     using Mapsui.Styles;
-    using Microsoft.Maui.ApplicationModel;
-    using Microsoft.Maui.Controls;
-    using Microsoft.Maui.Graphics;
     using NetTopologySuite.Geometries;
     using MapsuiColor = Mapsui.Styles.Color;
 
@@ -81,9 +78,7 @@ namespace GeoMap.App.Views
         /// <summary>Shows whether a track is being recorded: the button turns red.</summary>
         private void UpdateTrackButton()
         {
-            var dark = Application.Current?.RequestedTheme == AppTheme.Dark;
-            TrackButton.BackgroundColor = track.IsRecording ? Microsoft.Maui.Graphics.Color.FromArgb("#C62828") : (dark ? Microsoft.Maui.Graphics.Color.FromArgb("#303134") : Colors.White);
-            TrackButton.TextColor = track.IsRecording ? Colors.White : (dark ? Microsoft.Maui.Graphics.Color.FromArgb("#E8EAED") : Microsoft.Maui.Graphics.Color.FromArgb("#202124"));
+            SetActive(TrackButton, track.IsRecording, "#C62828");
         }
     }
 }

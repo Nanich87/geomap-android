@@ -25,7 +25,7 @@
                 <TapGestureRecognizer Command="{Binding TogglePanelCommand}" />
             </Border.GestureRecognizers>
 
-            <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="2">
+            <Grid x:Name="PanelGrid" ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="2">
 
                 <!-- Header: fix, receiver, NTRIP, fold chevron -->
                 <Grid Grid.ColumnSpan="3" ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
@@ -43,7 +43,7 @@
                         </Label.GestureRecognizers>
                     </Label>
                     <Label Grid.Column="3" Text="{x:Static app:Icons.TowerBroadcast}" Style="{StaticResource Icon}"
-                           TextColor="{Binding NtripColor}" IsVisible="{Binding HasNtrip}" Padding="6,4">
+                           TextColor="{Binding NtripColor, Converter={StaticResource ReadableColor}}" IsVisible="{Binding HasNtrip}" Padding="6,4">
                         <Label.GestureRecognizers>
                             <TapGestureRecognizer Command="{Binding OpenNtripCommand}" />
                         </Label.GestureRecognizers>
@@ -76,20 +76,20 @@
                 <!-- Unfolded -->
                 <VerticalStackLayout Grid.Row="1" Grid.Column="0" IsVisible="{Binding IsCompact, Converter={StaticResource InverseBool}}">
                     <Label Text="{Binding XCaption}" Style="{StaticResource Caption}" />
-                    <Label Text="{Binding XText}" Style="{StaticResource Value}" LineBreakMode="NoWrap" />
+                    <Label x:Name="XValue" Text="{Binding XText}" Style="{StaticResource Value}" LineBreakMode="NoWrap" />
                 </VerticalStackLayout>
                 <VerticalStackLayout Grid.Row="1" Grid.Column="1" IsVisible="{Binding IsCompact, Converter={StaticResource InverseBool}}">
                     <Label Text="{Binding YCaption}" Style="{StaticResource Caption}" />
-                    <Label Text="{Binding YText}" Style="{StaticResource Value}" LineBreakMode="NoWrap" />
+                    <Label x:Name="YValue" Text="{Binding YText}" Style="{StaticResource Value}" LineBreakMode="NoWrap" />
                 </VerticalStackLayout>
                 <VerticalStackLayout Grid.Row="1" Grid.Column="2" IsVisible="{Binding IsCompact, Converter={StaticResource InverseBool}}">
                     <Label Text="{Binding HCaption}" Style="{StaticResource Caption}" LineBreakMode="TailTruncation" />
-                    <Label Text="{Binding HeightText}" Style="{StaticResource Value}" LineBreakMode="NoWrap" />
+                    <Label x:Name="HeightValue" Text="{Binding HeightText}" Style="{StaticResource Value}" LineBreakMode="NoWrap" />
                 </VerticalStackLayout>
 
                 <VerticalStackLayout Grid.Row="2" Grid.Column="0" IsVisible="{Binding IsCompact, Converter={StaticResource InverseBool}}">
                     <Label Text="{x:Static res:Strings.AccuracyHV}" Style="{StaticResource Caption}" />
-                    <Label Text="{Binding AccuracyText}" Style="{StaticResource Value}" FontSize="13" LineBreakMode="NoWrap" />
+                    <Label x:Name="AccuracyValue" Text="{Binding AccuracyText}" Style="{StaticResource Value}" FontSize="13" LineBreakMode="NoWrap" />
                 </VerticalStackLayout>
                 <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="6" IsVisible="{Binding IsCompact, Converter={StaticResource InverseBool}}">
                     <Grid.GestureRecognizers>
@@ -97,13 +97,13 @@
                     </Grid.GestureRecognizers>
                     <VerticalStackLayout>
                         <Label Text="{x:Static res:Strings.Satellites}" Style="{StaticResource Caption}" />
-                        <Label Text="{Binding SatellitesText}" Style="{StaticResource Value}" FontSize="13" LineBreakMode="NoWrap" />
+                        <Label x:Name="SatellitesValue" Text="{Binding SatellitesText}" Style="{StaticResource Value}" FontSize="13" LineBreakMode="NoWrap" />
                     </VerticalStackLayout>
                     <Label Grid.Column="1" Text="{x:Static app:Icons.Satellite}" Style="{StaticResource Icon}" TextColor="#80868B" />
                 </Grid>
                 <VerticalStackLayout Grid.Row="2" Grid.Column="2" IsVisible="{Binding IsCompact, Converter={StaticResource InverseBool}}">
                     <Label Text="{x:Static res:Strings.Corrections}" Style="{StaticResource Caption}" />
-                    <Label Text="{Binding CorrectionAgeText}" Style="{StaticResource Value}" FontSize="13" LineBreakMode="NoWrap" />
+                    <Label x:Name="CorrectionsValue" Text="{Binding CorrectionAgeText}" Style="{StaticResource Value}" FontSize="13" LineBreakMode="NoWrap" />
                 </VerticalStackLayout>
 
                 <Label Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding DopText, StringFormat='DOP: {0}'}" Style="{StaticResource Caption}"
@@ -211,7 +211,7 @@
         </Border>
 
         <!-- Map buttons, within thumb reach -->
-        <!-- One column; in landscape two, the first four on the left (MapPage.Orientation.cs) -->
+        <!-- One column; two in landscape or when one does not fit, the first four on the left (MapPage.Orientation.cs) -->
         <Grid x:Name="Fabs" VerticalOptions="End" HorizontalOptions="End" Margin="0,0,16,24" RowSpacing="14" ColumnSpacing="14">
             <Button x:Name="LayersButton" Text="{x:Static app:Icons.LayerGroup}" Style="{StaticResource MapFab}" Clicked="OnLayersClicked"
                     HorizontalOptions="Center" SemanticProperties.Description="{x:Static res:Strings.BaseMapAndLayers}" />

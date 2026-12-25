@@ -9,7 +9,6 @@ namespace GeoMap.App.Views
     using Mapsui.Layers;
     using Mapsui.Projections;
     using Mapsui.Styles;
-    using Microsoft.Maui.ApplicationModel;
     using Microsoft.Maui.Controls;
     using Microsoft.Maui.Graphics;
     using MapsuiColor = Mapsui.Styles.Color;
@@ -17,6 +16,23 @@ namespace GeoMap.App.Views
     /// <summary>The map page's receiver position and following it.</summary>
     public partial class MapPage
     {
+        /// <summary>Fills a map button while its function is on; when off, it has the normal colors of the current theme.</summary>
+        /// <param name="button">The button.</param>
+        /// <param name="active">Whether the function is on.</param>
+        /// <param name="color">The background while on.</param>
+        private static void SetActive(Button button, bool active, string color)
+        {
+            if (active)
+            {
+                button.BackgroundColor = Microsoft.Maui.Graphics.Color.FromArgb(color);
+                button.TextColor = Colors.White;
+                return;
+            }
+
+            button.SetAppThemeColor(Button.BackgroundColorProperty, Colors.White, Microsoft.Maui.Graphics.Color.FromArgb("#303134"));
+            button.SetAppThemeColor(Button.TextColorProperty, Microsoft.Maui.Graphics.Color.FromArgb("#202124"), Microsoft.Maui.Graphics.Color.FromArgb("#E8EAED"));
+        }
+
         /// <summary>Moves the position marker, its accuracy circle and, when following, the map.</summary>
         /// <param name="sender">The GNSS service.</param>
         /// <param name="s">The latest epoch.</param>
@@ -81,8 +97,7 @@ namespace GeoMap.App.Views
             ScheduleViewSave();
 
             // On: filled green; off: the normal white button.
-            FollowButton.BackgroundColor = follow ? Microsoft.Maui.Graphics.Color.FromArgb("#1B5E20") : (Application.Current?.RequestedTheme == AppTheme.Dark ? Microsoft.Maui.Graphics.Color.FromArgb("#303134") : Colors.White);
-            FollowButton.TextColor = follow ? Colors.White : (Application.Current?.RequestedTheme == AppTheme.Dark ? Microsoft.Maui.Graphics.Color.FromArgb("#E8EAED") : Microsoft.Maui.Graphics.Color.FromArgb("#202124"));
+            SetActive(FollowButton, follow, "#1B5E20");
         }
 
         /// <summary>Zooms to all project points.</summary>

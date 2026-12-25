@@ -9,6 +9,13 @@ namespace GeoMap.App.Views
     /// <summary>The stakeout page.</summary>
     public partial class StakeoutPage : ContentPage, ICompassPage
     {
+        // The page's and the guidance panel's padding, left and right.
+        private const double PagePadding = 48;
+
+        // The widths of "Напред 24.5 cm" beside the arrow and of "530.634 m" in full screen, with normal text.
+        private const double NumbersWidth = 120;
+        private const double DistanceWidth = 279;
+
         private readonly StakeoutViewModel viewModel;
         private readonly StakeoutArrow arrow = new();
         private readonly StakeoutArrow bigArrow = new();
@@ -27,7 +34,7 @@ namespace GeoMap.App.Views
                 {
                     a.Angle = this.viewModel.ArrowAngle;
                     a.OnTarget = this.viewModel.OnTarget;
-                    a.Colour = this.viewModel.DistanceColor;
+                    a.Colour = Converters.ReadableColorConverter.Adjust(this.viewModel.DistanceColor);
                 }
 
                 (this.viewModel.IsFocus ? BigArrow : Arrow).Invalidate();
@@ -53,7 +60,7 @@ namespace GeoMap.App.Views
             viewModel.SetCompass(null);
         }
 
-        /// <summary>In landscape the full-screen arrow and numbers sit side by side, so they fit without scrolling.</summary>
+        /// <summary>Fits the arrow and the numbers; in landscape the full-screen ones sit side by side, without scrolling.</summary>
         /// <param name="width">The page's width.</param>
         /// <param name="height">The page's height.</param>
         protected override void OnSizeAllocated(double width, double height)
@@ -71,9 +78,19 @@ namespace GeoMap.App.Views
             Grid.SetColumn(FocusNumbers, landscape ? 1 : 0);
 
             // The arrow as big as the height allows, below the target line and the page's padding.
-            var size = landscape ? Math.Clamp(height - 110, 140, 300) : 300;
+            var inner = width - PagePadding;
+            var size = landscape ? Math.Clamp(height - 110, 140, 300) : Math.Min(300, inner);
             BigArrow.WidthRequest = size;
             BigArrow.HeightRequest = size;
+            FocusDistance.FontSize = Math.Min(56, 56 * (landscape ? inner / 2 : inner) / (DistanceWidth * ScreenText.Scale));
+
+            // The numbers come first: on a narrow screen or with large text the arrow gets smaller.
+            var numbers = NumbersWidth * ScreenText.Scale;
+            var half = (inner - GuidanceGrid.ColumnSpacing) / 2;
+            var arrowSize = half >= Math.Max(160, numbers) ? 160 : Math.Clamp(inner - GuidanceGrid.ColumnSpacing - numbers, 90, 160);
+            GuidanceGrid.ColumnDefinitions = [new ColumnDefinition(half >= Math.Max(160, numbers) ? GridLength.Star : new GridLength(arrowSize)), new ColumnDefinition(GridLength.Star)];
+            Arrow.WidthRequest = arrowSize;
+            Arrow.HeightRequest = arrowSize;
         }
 
         /// <summary>Opens the compass page.</summary>

@@ -2,6 +2,7 @@ namespace GeoMap.Presentation.ViewModels
 {
     using System.Collections.Generic;
     using System.Globalization;
+    using System.Linq;
     using GeoMap.Core.Survey;
     using GeoMap.Presentation.Resources;
 
@@ -34,7 +35,8 @@ namespace GeoMap.Presentation.ViewModels
                 parts.Add($"{age.ToString("0.0", CultureInfo.InvariantCulture)} s");
             }
 
-            return string.Join(" · ", parts);
+            // A value stays on one line with its unit.
+            return string.Join(" · ", parts.Select(p => p.Replace(' ', '\u00A0')));
         }
     }
 }

@@ -44,10 +44,10 @@
                                     CommandParameter="{Binding .}" />
                             </Border.GestureRecognizers>
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                                <Label Text="{x:Static app:Icons.Plug}" FontFamily="FA" FontSize="22" TextColor="{StaticResource Primary}" VerticalOptions="Center" />
+                                <Label Text="{x:Static app:Icons.Plug}" FontFamily="FA" FontSize="22" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}" VerticalOptions="Center" />
                                 <VerticalStackLayout Grid.Column="1">
                                     <Label Text="{Binding Name}" FontSize="16" FontAttributes="Bold" />
-                                    <Label Text="{Binding Details}" FontSize="12" TextColor="Gray" />
+                                    <Label Text="{Binding Details}" FontSize="12" Style="{StaticResource Muted}" />
                                 </VerticalStackLayout>
                             </Grid>
                         </Border>
@@ -63,10 +63,10 @@
                     <TapGestureRecognizer Command="{Binding ConnectTcpCommand}" />
                 </Border.GestureRecognizers>
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                    <Label Text="{x:Static app:Icons.Wifi}" FontFamily="FA" FontSize="22" TextColor="{StaticResource Primary}" VerticalOptions="Center" />
+                    <Label Text="{x:Static app:Icons.Wifi}" FontFamily="FA" FontSize="22" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}" VerticalOptions="Center" />
                     <VerticalStackLayout Grid.Column="1">
                         <Label Text="{x:Static res:Strings.TcpReceiver}" FontSize="16" FontAttributes="Bold" />
-                        <Label Text="{Binding TcpDetails}" FontSize="12" TextColor="Gray" />
+                        <Label Text="{Binding TcpDetails}" FontSize="12" Style="{StaticResource Muted}" />
                     </VerticalStackLayout>
                 </Grid>
             </Border>
@@ -79,10 +79,10 @@
                     <TapGestureRecognizer Command="{Binding ConnectBuiltInCommand}" />
                 </Border.GestureRecognizers>
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                    <Label Text="{x:Static app:Icons.LocationCrosshairs}" FontFamily="FA" FontSize="22" TextColor="{StaticResource Primary}" VerticalOptions="Center" />
+                    <Label Text="{x:Static app:Icons.LocationCrosshairs}" FontFamily="FA" FontSize="22" TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}" VerticalOptions="Center" />
                     <VerticalStackLayout Grid.Column="1">
                         <Label Text="{x:Static res:Strings.BuiltInGps}" FontSize="16" FontAttributes="Bold" />
-                        <Label Text="{x:Static res:Strings.BuiltInGpsHint}" FontSize="12" TextColor="Gray" />
+                        <Label Text="{x:Static res:Strings.BuiltInGpsHint}" FontSize="12" Style="{StaticResource Muted}" />
                     </VerticalStackLayout>
                 </Grid>
             </Border>
@@ -93,7 +93,7 @@
                         IsVisible="{Binding IsConnected, Converter={StaticResource InverseBool}}">
             <CollectionView.EmptyView>
                 <Label Text="{x:Static res:Strings.PairedDevicesHint}"
-                       Margin="0,12" TextColor="Gray" />
+                       Margin="0,12" Style="{StaticResource Muted}" />
             </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="services:BluetoothDeviceInfo">
@@ -108,7 +108,7 @@
                         </Border.GestureRecognizers>
                         <VerticalStackLayout>
                             <Label Text="{Binding Name}" FontSize="16" FontAttributes="Bold" />
-                            <Label Text="{Binding Details}" FontSize="12" TextColor="Gray" />
+                            <Label Text="{Binding Details}" FontSize="12" Style="{StaticResource Muted}" />
                         </VerticalStackLayout>
                     </Border>
                 </DataTemplate>
@@ -117,7 +117,7 @@
 
         <!-- NMEA log: only while connected -->
         <Grid Grid.Row="2" Grid.RowSpan="2" RowDefinitions="Auto,Auto,*" RowSpacing="8" IsVisible="{Binding IsConnected}">
-            <Label Grid.Row="1" Text="{Binding SentenceStats}" FontSize="12" TextColor="Gray" />
+            <Label Grid.Row="1" Text="{Binding SentenceStats}" FontSize="12" Style="{StaticResource Muted}" />
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                 <Label Text="{x:Static res:Strings.NmeaStream}" FontAttributes="Bold" VerticalOptions="Center" />
                 <HorizontalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">

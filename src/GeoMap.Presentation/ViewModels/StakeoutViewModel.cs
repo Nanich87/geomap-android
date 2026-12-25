@@ -527,8 +527,8 @@ namespace GeoMap.Presentation.ViewModels
                 DirectionText = Strings.ArrowNorthUp;
             }
 
-            DeltaText = $"ΔX {s.DeltaX.ToString("+0.000;-0.000", Num)}  ΔY {s.DeltaY.ToString("+0.000;-0.000", Num)}" +
-                        (s.Azimuth is double az ? $"  α {StakeoutMath.DegreesToGon(az).ToString("0.0000", Num)}ᵍ" : string.Empty);
+            DeltaText = $"ΔX\u00A0{s.DeltaX.ToString("+0.000;-0.000;0.000", Num)}  ΔY\u00A0{s.DeltaY.ToString("+0.000;-0.000;0.000", Num)}" +
+                        (s.Azimuth is double az ? $"  α\u00A0{StakeoutMath.DegreesToGon(az).ToString("0.0000", Num)}ᵍ" : string.Empty);
 
             HeightText = s.DeltaH switch
             {

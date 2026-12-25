@@ -27,7 +27,7 @@
                         <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" HeightRequest="20" Color="{StaticResource Primary}" />
                     </HorizontalStackLayout>
                     <Label Text="{Binding ErrorText}" TextColor="#C62828" IsVisible="{Binding ErrorText, Converter={StaticResource NotEmpty}}" />
-                    <Label Text="{Binding WarningText}" TextColor="#F9A825" IsVisible="{Binding WarningText, Converter={StaticResource NotEmpty}}" />
+                    <Label Text="{Binding WarningText}" Style="{StaticResource Warning}" IsVisible="{Binding WarningText, Converter={StaticResource NotEmpty}}" />
                     <Label Text="{Binding StatsText}" FontSize="13" IsVisible="{Binding StatsText, Converter={StaticResource NotEmpty}}" />
                     <Label Text="{Binding StationText}" FontSize="13" IsVisible="{Binding StationText, Converter={StaticResource NotEmpty}}" />
                     <Label Text="{Binding MessagesText}" FontFamily="monospace" FontSize="11" IsVisible="{Binding MessagesText, Converter={StaticResource NotEmpty}}" />
@@ -70,7 +70,7 @@
                             </Border.GestureRecognizers>
                             <VerticalStackLayout>
                                 <Label Text="{Binding Name}" FontSize="15" FontAttributes="Bold" />
-                                <Label Text="{Binding Details}" FontSize="12" TextColor="Gray" />
+                                <Label Text="{Binding Details}" FontSize="12" Style="{StaticResource Muted}" />
                             </VerticalStackLayout>
                         </Border>
                     </DataTemplate>

@@ -6,6 +6,7 @@
     <Application.Resources>
         <ResourceDictionary>
             <Color x:Key="Primary">#1B5E20</Color>
+            <Color x:Key="PrimaryLight">#A5D6A7</Color>
             <Color x:Key="PrimaryDark">#0D3311</Color>
             <Color x:Key="Accent">#FFC107</Color>
             <Color x:Key="PanelBackground">#E6FFFFFF</Color>
@@ -13,7 +14,26 @@
 
             <conv:InverseBoolConverter x:Key="InverseBool" />
             <conv:NotEmptyConverter x:Key="NotEmpty" />
+            <conv:ReadableColorConverter x:Key="ReadableColor" />
 
+            <!-- Without explicit colors a page keeps the old ones when the phone's theme changes while the app runs. -->
+            <Style TargetType="ContentPage" ApplyToDerivedTypes="True">
+                <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=White, Dark=Black}" />
+            </Style>
+            <Style TargetType="Label">
+                <Setter Property="TextColor" Value="{AppThemeBinding Light=#202124, Dark=#BDC1C6}" />
+            </Style>
+            <Style TargetType="Entry">
+                <Setter Property="TextColor" Value="{AppThemeBinding Light=#202124, Dark=White}" />
+                <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light=#5F6368, Dark=#BDC1C6}" />
+            </Style>
+            <Style TargetType="Picker">
+                <Setter Property="TextColor" Value="{AppThemeBinding Light=#202124, Dark=White}" />
+                <Setter Property="TitleColor" Value="{AppThemeBinding Light=#5F6368, Dark=#BDC1C6}" />
+            </Style>
+            <Style TargetType="RadioButton">
+                <Setter Property="TextColor" Value="{AppThemeBinding Light=#202124, Dark=White}" />
+            </Style>
             <Style TargetType="Label" x:Key="Caption">
                 <Setter Property="FontSize" Value="11" />
                 <Setter Property="TextColor" Value="{AppThemeBinding Light=#5F6368, Dark=#BDC1C6}" />
@@ -22,6 +42,13 @@
                 <Setter Property="FontSize" Value="15" />
                 <Setter Property="FontAttributes" Value="Bold" />
                 <Setter Property="TextColor" Value="{AppThemeBinding Light=#202124, Dark=#E8EAED}" />
+            </Style>
+            <!-- Secondary text and warnings: at least 4.5:1 on white and on the light panels. -->
+            <Style TargetType="Label" x:Key="Muted">
+                <Setter Property="TextColor" Value="{AppThemeBinding Light=#5F6368, Dark=Gray}" />
+            </Style>
+            <Style TargetType="Label" x:Key="Warning">
+                <Setter Property="TextColor" Value="{AppThemeBinding Light=#9A5B00, Dark=#F9A825}" />
             </Style>
             <Style TargetType="Button">
                 <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
@@ -39,7 +66,7 @@
                 <Setter Property="Padding" Value="0" />
                 <Setter Property="CornerRadius" Value="24" />
                 <Setter Property="BackgroundColor" Value="Transparent" />
-                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark=#A5D6A7}" />
+                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}" />
             </Style>
             <Style TargetType="Button" x:Key="MapFab">
                 <Setter Property="FontFamily" Value="FA" />
@@ -73,9 +100,9 @@
                 <Setter Property="Shell.ForegroundColor" Value="White" />
                 <Setter Property="Shell.TitleColor" Value="White" />
                 <Setter Property="Shell.TabBarBackgroundColor" Value="{AppThemeBinding Light=White, Dark=#202124}" />
-                <Setter Property="Shell.TabBarForegroundColor" Value="{StaticResource Primary}" />
+                <Setter Property="Shell.TabBarForegroundColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}" />
                 <Setter Property="Shell.TabBarTitleColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark=White}" />
-                <Setter Property="Shell.TabBarUnselectedColor" Value="#80868B" />
+                <Setter Property="Shell.TabBarUnselectedColor" Value="{AppThemeBinding Light=#5F6368, Dark=#80868B}" />
             </Style>
         </ResourceDictionary>
     </Application.Resources>

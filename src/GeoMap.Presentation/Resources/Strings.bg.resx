@@ -1196,7 +1196,7 @@
     <value>Трасиране</value>
   </data>
   <data name="TargetXY" xml:space="preserve">
-    <value>Цел {0}:  X {1}  Y {2}</value>
+    <value>Цел {0}:  X&#160;{1}  Y&#160;{2}</value>
   </data>
   <data name="TilesWillBeDeletedSuffix" xml:space="preserve">
     <value> Изтеглените плочки също се изтриват.</value>

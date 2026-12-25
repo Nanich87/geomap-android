@@ -90,6 +90,7 @@ namespace GeoMap.App.Views
             IServiceProvider services)
         {
             InitializeComponent();
+            _ = new StatusBarIcons(this);
             BindingContext = this.viewModel = viewModel;
             DrawBar.BindingContext = this.drawingViewModel = drawingViewModel;
             MeasureBar.BindingContext = this.measure = measure;
@@ -121,7 +122,7 @@ namespace GeoMap.App.Views
             };
 
             RestoreView();
-            StatusPanel.SizeChanged += (_, _) => PlaceCompassButton();
+            StatusPanel.SizeChanged += (_, _) => OnStatusPanelResized();
 
             MapHost.Content = mapControl;
             UpdateFollowButton();

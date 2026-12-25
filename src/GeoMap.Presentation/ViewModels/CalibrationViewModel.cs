@@ -151,10 +151,10 @@ namespace GeoMap.Presentation.ViewModels
             if (r.HasVertical)
             {
                 sb.AppendLine();
-                sb.Append(string.Format(CultureInfo.CurrentCulture, Strings.ShiftMetres, r.HeightShift.ToString("+0.000;-0.000", Num)));
+                sb.Append(string.Format(CultureInfo.CurrentCulture, Strings.ShiftMetres, r.HeightShift.ToString("+0.000;-0.000;0.000", Num)));
                 if (r.Vertical == VerticalMethod.InclinedPlane)
                 {
-                    sb.Append(string.Format(CultureInfo.CurrentCulture, Strings.SlopeXY, r.SlopePpm.X.ToString("+0.0;-0.0", Num), r.SlopePpm.Y.ToString("+0.0;-0.0", Num)));
+                    sb.Append(string.Format(CultureInfo.CurrentCulture, Strings.SlopeXY, r.SlopePpm.X.ToString("+0.0;-0.0;0.0", Num), r.SlopePpm.Y.ToString("+0.0;-0.0;0.0", Num)));
                 }
             }
 

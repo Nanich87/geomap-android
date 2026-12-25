@@ -13,6 +13,7 @@ namespace GeoMap.App.Views
         public RecordPointPage(RecordPointViewModel viewModel)
         {
             InitializeComponent();
+            _ = new StatusBarIcons(this);
             BindingContext = this.viewModel = viewModel;
             this.viewModel.CloseRequested += async (_, _) => await Navigation.PopModalAsync();
         }

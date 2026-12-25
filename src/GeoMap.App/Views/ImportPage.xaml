@@ -18,7 +18,7 @@
                 <VerticalStackLayout Spacing="8" IsVisible="{Binding HasFile}">
                     <Label Text="{x:Static res:Strings.Preview}" FontAttributes="Bold" Margin="0,6,0,0" />
                     <Label Text="{Binding PreviewText}" FontFamily="monospace" FontSize="11" />
-                    <Label Text="{Binding WarningText}" TextColor="{AppThemeBinding Light=#B26A00, Dark=#F9A825}" IsVisible="{Binding WarningText, Converter={StaticResource NotEmpty}}" />
+                    <Label Text="{Binding WarningText}" Style="{StaticResource Warning}" IsVisible="{Binding WarningText, Converter={StaticResource NotEmpty}}" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasDuplicates}">
                         <Label Text="{x:Static res:Strings.RenameDuplicates}" VerticalOptions="Center" />
                         <Switch Grid.Column="1" IsToggled="{Binding RenameDuplicates}" VerticalOptions="Center" />

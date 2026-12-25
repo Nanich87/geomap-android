@@ -145,7 +145,7 @@ namespace GeoMap.Presentation.Services
             var name = $"{line.Name} {LineStakeoutMath.FormatStation(station)}";
             if (Math.Abs(offset) > 1e-9)
             {
-                name += $" {offset.ToString("+0.000;-0.000", CultureInfo.InvariantCulture)}";
+                name += $" {offset.ToString("+0.000;-0.000;0.000", CultureInfo.InvariantCulture)}";
             }
 
             Target = new StakeTarget(name, gx, gy, ell, receiverH, localH);

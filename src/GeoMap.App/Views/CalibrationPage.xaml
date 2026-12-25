@@ -65,7 +65,7 @@
                 </Border.StrokeShape>
                 <VerticalStackLayout Spacing="6">
                     <Label Text="{Binding Summary}" FontFamily="monospace" FontSize="13" />
-                    <Label Text="{Binding Warnings}" TextColor="#E65100" FontSize="13" IsVisible="{Binding HasWarnings}" />
+                    <Label Text="{Binding Warnings}" Style="{StaticResource Warning}" FontSize="13" IsVisible="{Binding HasWarnings}" />
                 </VerticalStackLayout>
             </Border>
 
@@ -73,7 +73,7 @@
             <Label Text="{x:Static res:Strings.ControlPoints}" FontSize="16" FontAttributes="Bold" />
             <VerticalStackLayout BindableLayout.ItemsSource="{Binding Items}" Spacing="6">
                 <BindableLayout.EmptyView>
-                    <Label Text="{x:Static res:Strings.NoControlPoints}" TextColor="Gray" />
+                    <Label Text="{x:Static res:Strings.NoControlPoints}" Style="{StaticResource Muted}" />
                 </BindableLayout.EmptyView>
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="vm:ControlPointItem">
@@ -89,7 +89,7 @@
                                         CommandParameter="{Binding .}" />
                                 <Label Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding KnownText}" FontFamily="monospace" FontSize="12" />
                                 <Label Grid.Row="2" Grid.ColumnSpan="2" Text="{Binding ResidualText}" FontFamily="monospace" FontSize="12"
-                                       TextColor="{Binding ResidualColor}" />
+                                       TextColor="{Binding ResidualColor, Converter={StaticResource ReadableColor}}" />
                                 <HorizontalStackLayout Grid.Row="3" Grid.ColumnSpan="2" Spacing="4">
                                     <CheckBox IsChecked="{Binding UseHorizontal}" IsEnabled="{Binding CanUseHorizontal}" Color="{StaticResource Primary}" />
                                     <Label Text="{x:Static res:Strings.HorizontalLower}" VerticalOptions="Center" />

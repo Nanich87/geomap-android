@@ -40,7 +40,7 @@
                 <Button Grid.Column="1" Text="{x:Static app:Icons.Route}" Style="{StaticResource IconButton}" Command="{Binding BackToLineCommand}"
                         IsVisible="{Binding IsStation}" SemanticProperties.Description="{x:Static res:Strings.BackToLine}" />
             </Grid>
-            <Label Text="{Binding TargetText}" FontFamily="monospace" FontSize="12" LineBreakMode="NoWrap" />
+            <Label Text="{Binding TargetText}" FontFamily="monospace" FontSize="12" />
             <Label Text="{Binding SystemText}" Style="{StaticResource Caption}" IsVisible="{Binding IsFocus, Converter={StaticResource InverseBool}}" />
 
             <!-- Live guidance -->
@@ -51,18 +51,18 @@
                 </Border.StrokeShape>
                 <Grid>
                     <!-- Normal: arrow on the left, numbers on the right -->
-                    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8"
+                    <Grid x:Name="GuidanceGrid" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8"
                           IsVisible="{Binding IsFocus, Converter={StaticResource InverseBool}}">
                         <GraphicsView x:Name="Arrow" Grid.RowSpan="4" HeightRequest="160" WidthRequest="160" />
                         <Label Grid.Column="1" Text="{Binding DistanceText}" FontSize="30" FontAttributes="Bold" LineBreakMode="NoWrap"
-                               TextColor="{Binding DistanceColor}" />
+                               TextColor="{Binding DistanceColor, Converter={StaticResource ReadableColor}}" />
                         <Label Grid.Column="1" Grid.Row="1" Text="{Binding Line1}" FontSize="17" FontAttributes="Bold" LineBreakMode="NoWrap" />
                         <Label Grid.Column="1" Grid.Row="2" Text="{Binding Line2}" FontSize="17" FontAttributes="Bold" LineBreakMode="NoWrap" />
                         <Label Grid.Column="1" Grid.Row="3" Text="{Binding HeightText}" FontSize="17" FontAttributes="Bold"
-                               TextColor="{StaticResource Primary}" />
+                               TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}" />
                         <Label Grid.Row="4" Grid.ColumnSpan="2" Text="{Binding StationText}" FontSize="14"
                                IsVisible="{Binding StationText, Converter={StaticResource NotEmpty}}" />
-                        <Label Grid.Row="5" Grid.ColumnSpan="2" Text="{Binding DeltaText}" FontFamily="monospace" FontSize="12" LineBreakMode="NoWrap" />
+                        <Label Grid.Row="5" Grid.ColumnSpan="2" Text="{Binding DeltaText}" FontFamily="monospace" FontSize="12" />
                         <HorizontalStackLayout Grid.Row="6" Grid.ColumnSpan="2" Spacing="8">
                             <Border WidthRequest="12" HeightRequest="12" StrokeThickness="0" BackgroundColor="{Binding FixColor}" VerticalOptions="Center">
                                 <Border.StrokeShape>
@@ -78,12 +78,12 @@
                     <Grid x:Name="FocusGrid" RowDefinitions="Auto,Auto" RowSpacing="6" ColumnSpacing="16" IsVisible="{Binding IsFocus}">
                         <GraphicsView x:Name="BigArrow" HeightRequest="300" WidthRequest="300" HorizontalOptions="Center" VerticalOptions="Center" />
                         <VerticalStackLayout x:Name="FocusNumbers" Grid.Row="1" Spacing="6" VerticalOptions="Center">
-                            <Label Text="{Binding DistanceText}" FontSize="56" FontAttributes="Bold" HorizontalTextAlignment="Center"
-                                   TextColor="{Binding DistanceColor}" LineBreakMode="NoWrap" />
+                            <Label x:Name="FocusDistance" Text="{Binding DistanceText}" FontSize="56" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                                   TextColor="{Binding DistanceColor, Converter={StaticResource ReadableColor}}" LineBreakMode="NoWrap" />
                             <Label Text="{Binding Line1}" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
                             <Label Text="{Binding Line2}" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center" LineBreakMode="NoWrap" />
                             <Label Text="{Binding HeightText}" FontSize="28" FontAttributes="Bold" HorizontalTextAlignment="Center"
-                                   TextColor="{StaticResource Primary}" />
+                                   TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}" />
                             <Label Text="{Binding StationText}" FontSize="18" HorizontalTextAlignment="Center"
                                    IsVisible="{Binding StationText, Converter={StaticResource NotEmpty}}" />
                             <HorizontalStackLayout Spacing="8" HorizontalOptions="Center">
