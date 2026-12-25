@@ -96,6 +96,8 @@ dotnet build src/GeoMap.App -f net10.0-android
 dotnet build src/GeoMap.App -f net10.0-android -t:Run
 ```
 
+Подписан APK се издава в GitHub Releases с етикет като `v1.2.3`: вижте [docs/release.md](docs/release.md).
+
 ## Симулатор на приемник
 
 `tools/nmea-sim/nmea_sim.py` превръща лаптоп с Linux в Bluetooth GNSS приемник. Той предлага SPP и праща GGA, RMC, GSA, GSV и GST. Решението минава Автономно → RTK Float → RTK Fixed.

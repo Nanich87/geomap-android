@@ -1,0 +1,129 @@
+# Publishes a GitHub release with a signed APK when a version tag such as v1.2.3 is pushed.
+# The signing key comes from the repository secrets described in docs/release.md.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  # Fails within seconds when the tag or the secrets are wrong, before the long build.
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      code: ${{ steps.version.outputs.code }}
+
+    steps:
+      # 1.2.3 gets the version code 10203: Android only installs an update with a higher code.
+      - name: Read the version from the tag
+        id: version
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)$ ]]; then
+            echo "::error::The tag must look like v1.2.3, with at most two digits in the last two numbers."
+            exit 1
+          fi
+
+          code=$((BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3]))
+
+          if [ "$code" -eq 0 ]; then
+            echo "::error::The version must be higher than 0.0.0."
+            exit 1
+          fi
+
+          echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      # A certificate request needs the private key, so it proves the key, its alias and both passwords.
+      - name: Check the signing key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ]; then
+            echo "::error::Set ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS (docs/release.md)."
+            exit 1
+          fi
+
+          trap 'rm -f "$RUNNER_TEMP/release.keystore"' EXIT
+          base64 -d <<< "$KEYSTORE" > "$RUNNER_TEMP/release.keystore"
+
+          if ! keytool -certreq -keystore "$RUNNER_TEMP/release.keystore" -alias "$KEY_ALIAS" \
+              -storepass:env KEYSTORE_PASSWORD -keypass:env KEY_PASSWORD > /dev/null; then
+            echo "::error::The signing key does not open: check the alias and the passwords."
+            exit 1
+          fi
+
+  # The same build, format check and tests as for every push.
+  build:
+    needs: check
+    uses: ./.github/workflows/build.yml
+
+  release:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: microsoft
+          java-version: 21
+
+      - name: Install the MAUI Android workload
+        run: dotnet workload install maui-android
+
+      - name: Install the Android SDK packages the app needs
+        run: >
+          dotnet build src/GeoMap.App/GeoMap.App.csproj -t:InstallAndroidDependencies
+          -p:AndroidSdkDirectory="$ANDROID_HOME" -p:AcceptAndroidSDKLicenses=true
+
+      - name: Publish the signed APK
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VERSION: ${{ needs.check.outputs.version }}
+          CODE: ${{ needs.check.outputs.code }}
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/release.keystore"' EXIT
+          base64 -d <<< "$KEYSTORE" > "$RUNNER_TEMP/release.keystore"
+          dotnet publish src/GeoMap.App/GeoMap.App.csproj -c Release -f net10.0-android \
+            -p:AndroidPackageFormats=apk -p:AndroidSdkDirectory="$ANDROID_HOME" \
+            -p:ApplicationDisplayVersion="$VERSION" -p:ApplicationVersion="$CODE" \
+            -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$RUNNER_TEMP/release.keystore" \
+            -p:AndroidSigningKeyAlias="$KEY_ALIAS" \
+            -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD -p:AndroidSigningKeyPass=env:KEY_PASSWORD \
+            -o artifacts
+          mv artifacts/com.geomap.app-Signed.apk "artifacts/GeoMap-$VERSION.apk"
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" "artifacts/GeoMap-$VERSION.apk"
+          --verify-tag --title "GeoMap $VERSION" --generate-notes
