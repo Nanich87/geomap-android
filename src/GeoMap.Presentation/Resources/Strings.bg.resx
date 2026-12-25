@@ -1378,4 +1378,19 @@
   <data name="TrackDetails" xml:space="preserve">
     <value>{0} · {1} точки · {2}</value>
   </data>
+  <data name="TcpAddressPrompt" xml:space="preserve">
+    <value>Адрес и порт, например 192.168.1.10:9000</value>
+  </data>
+  <data name="TcpBadAddress" xml:space="preserve">
+    <value>„{0}“ не е адрес и порт. Пример: 192.168.1.10:9000</value>
+  </data>
+  <data name="TcpConnect" xml:space="preserve">
+    <value>Свържи</value>
+  </data>
+  <data name="TcpReceiver" xml:space="preserve">
+    <value>Мрежов приемник (TCP)</value>
+  </data>
+  <data name="TcpReceiverHint" xml:space="preserve">
+    <value>През Wi-Fi, по IP адрес и порт.</value>
+  </data>
 </root>

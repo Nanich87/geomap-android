@@ -277,4 +277,19 @@
   <data name="WrongUserOrPassword" xml:space="preserve">
     <value>Грешен потребител или парола.</value>
   </data>
+  <data name="TcpFailed" xml:space="preserve">
+    <value>Неуспешно свързване с {0}.</value>
+  </data>
+  <data name="TcpHostNotFound" xml:space="preserve">
+    <value>{0}: няма такъв адрес.</value>
+  </data>
+  <data name="TcpNotResponding" xml:space="preserve">
+    <value>{0} не отговаря. Проверете дали приемникът е включен и дали телефонът е в същата мрежа.</value>
+  </data>
+  <data name="TcpRefused" xml:space="preserve">
+    <value>{0} отказа връзката. Проверете порта.</value>
+  </data>
+  <data name="TcpUnreachable" xml:space="preserve">
+    <value>Няма път до {0}. Проверете Wi-Fi връзката.</value>
+  </data>
 </root>

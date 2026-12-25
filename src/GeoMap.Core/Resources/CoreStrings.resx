@@ -277,4 +277,19 @@
   <data name="WrongUserOrPassword" xml:space="preserve">
     <value>Wrong user name or password.</value>
   </data>
+  <data name="TcpFailed" xml:space="preserve">
+    <value>Could not connect to {0}.</value>
+  </data>
+  <data name="TcpHostNotFound" xml:space="preserve">
+    <value>{0}: there is no such address.</value>
+  </data>
+  <data name="TcpNotResponding" xml:space="preserve">
+    <value>{0} does not respond. Check that the receiver is on and the phone is on the same network.</value>
+  </data>
+  <data name="TcpRefused" xml:space="preserve">
+    <value>{0} refused the connection. Check the port.</value>
+  </data>
+  <data name="TcpUnreachable" xml:space="preserve">
+    <value>{0} cannot be reached. Check the Wi-Fi connection.</value>
+  </data>
 </root>

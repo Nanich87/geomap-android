@@ -1378,4 +1378,19 @@
   <data name="TrackDetails" xml:space="preserve">
     <value>{0} · {1} points · {2}</value>
   </data>
+  <data name="TcpAddressPrompt" xml:space="preserve">
+    <value>Address and port, for example 192.168.1.10:9000</value>
+  </data>
+  <data name="TcpBadAddress" xml:space="preserve">
+    <value>“{0}” is not an address and port. Example: 192.168.1.10:9000</value>
+  </data>
+  <data name="TcpConnect" xml:space="preserve">
+    <value>Connect</value>
+  </data>
+  <data name="TcpReceiver" xml:space="preserve">
+    <value>Network receiver (TCP)</value>
+  </data>
+  <data name="TcpReceiverHint" xml:space="preserve">
+    <value>Over Wi-Fi, by IP address and port.</value>
+  </data>
 </root>

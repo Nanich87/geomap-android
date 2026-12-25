@@ -14,7 +14,7 @@ namespace GeoMap.Presentation.ViewModels
     using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
 
-    /// <summary>Choosing the receiver among USB and paired Bluetooth devices, connecting, and the raw NMEA log.</summary>
+    /// <summary>Choosing the receiver among USB, network (TCP) and paired Bluetooth devices, connecting, and the raw NMEA log.</summary>
     public sealed partial class ReceiverViewModel : ObservableObject
     {
         private const int MaxLogLines = 60;
@@ -23,6 +23,7 @@ namespace GeoMap.Presentation.ViewModels
         private const string SetupModelKey = "receiver.setupModel";
         private const string UsbBaudKey = "receiver.usbBaud.";
         private const int DefaultUsbBaud = 115200;
+        private const string TcpAddressKey = "receiver.tcpAddress";
 
         private readonly IBluetoothConnector bluetooth;
         private readonly IBuiltInGnss builtIn;
@@ -68,6 +69,9 @@ namespace GeoMap.Presentation.ViewModels
             this.gnss = gnss;
             this.logFile = logFile;
 
+            var address = settings.Get(TcpAddressKey, string.Empty);
+            TcpDetails = address.Length > 0 ? address : Strings.TcpReceiverHint;
+
             this.gnss.StateChanged += (_, _) => uiThread.Post(UpdateState);
             this.gnss.SentenceReceived += (_, line) =>
             {
@@ -103,6 +107,10 @@ namespace GeoMap.Presentation.ViewModels
         /// <summary>Whether to list USB devices: some are plugged in and nothing is connected.</summary>
         [ObservableProperty]
         public partial bool ShowUsb { get; set; }
+
+        /// <summary>The address of the network receiver used last, or a hint before the first one.</summary>
+        [ObservableProperty]
+        public partial string TcpDetails { get; set; } = string.Empty;
 
         /// <summary>Whether the receiver is being set up.</summary>
         [ObservableProperty]
@@ -279,6 +287,50 @@ namespace GeoMap.Presentation.ViewModels
                 {
                     settings.Set(key, baud);
                 }
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        /// <summary>Asks for the address of a receiver on the network (the last one filled in), connects to it and remembers it.</summary>
+        /// <returns>A task that completes when connected or failed.</returns>
+        [RelayCommand]
+        private async Task ConnectTcpAsync()
+        {
+            if (IsBusy)
+            {
+                return;
+            }
+
+            var text = await dialogs.DisplayPromptAsync(
+                Strings.TcpReceiver,
+                Strings.TcpAddressPrompt,
+                Strings.TcpConnect,
+                Strings.Cancel,
+                keyboard: PromptKeyboard.Url,
+                initialValue: settings.Get(TcpAddressKey, string.Empty));
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return;
+            }
+
+            if (TcpEndpoint.Parse(text) is not TcpEndpoint endpoint)
+            {
+                await dialogs.DisplayAlertAsync(Strings.Error, string.Format(CultureInfo.CurrentCulture, Strings.TcpBadAddress, text.Trim()), "OK");
+                return;
+            }
+
+            // Kept even if the connection fails: the receiver may only be off, and the address need not be typed again.
+            var address = endpoint.ToString();
+            settings.Set(TcpAddressKey, address);
+            TcpDetails = address;
+
+            IsBusy = true;
+            try
+            {
+                await gnss.ConnectAsync(address, ct => TcpGnssConnection.ConnectAsync(endpoint, ct));
             }
             finally
             {

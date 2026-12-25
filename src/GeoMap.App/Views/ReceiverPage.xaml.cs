@@ -3,7 +3,7 @@ namespace GeoMap.App.Views
     using GeoMap.Presentation.ViewModels;
     using Microsoft.Maui.Controls;
 
-    /// <summary>The receiver page: USB and paired devices, connection and the NMEA log.</summary>
+    /// <summary>The receiver page: USB, network and paired devices, connection and the NMEA log.</summary>
     public partial class ReceiverPage : ContentPage
     {
         private readonly ReceiverViewModel viewModel;

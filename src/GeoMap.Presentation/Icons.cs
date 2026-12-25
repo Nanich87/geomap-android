@@ -44,6 +44,7 @@ namespace GeoMap.Presentation
         public const string ForwardStep = "\uf051";
         public const string List = "\uf03a";
         public const string Plug = "\uf1e6";
+        public const string Wifi = "\uf1eb";
         public const string LinkSlash = "\uf127";
         public const string Stop = "\uf04d";
         public const string Play = "\uf04b";

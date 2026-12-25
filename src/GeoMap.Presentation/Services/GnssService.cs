@@ -74,7 +74,7 @@ namespace GeoMap.Presentation.Services
             return ConnectCoreAsync(device.Name, false, ct => bluetooth.ConnectAsync(device, ct));
         }
 
-        /// <summary>Connects to another kind of receiver (e.g. on USB), closing any other link first, and starts reading.</summary>
+        /// <summary>Connects to another kind of receiver (e.g. on USB or TCP), closing any other link first, and starts reading.</summary>
         /// <param name="name">The receiver's name, for the user.</param>
         /// <param name="open">Opens the connection.</param>
         /// <returns>A task that completes when connected or failed.</returns>
@@ -159,6 +159,11 @@ namespace GeoMap.Presentation.Services
             try
             {
                 await receiver.RunAsync(ct);
+                if (!ct.IsCancellationRequested)
+                {
+                    // The other side closed the stream.
+                    LastError = Strings.ReceiverConnectionLost;
+                }
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {

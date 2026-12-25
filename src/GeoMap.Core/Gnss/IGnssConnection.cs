@@ -4,7 +4,7 @@ namespace GeoMap.Core.Gnss
     using System.IO;
 
     /// <summary>
-    /// An open link to a receiver: Bluetooth SPP now, maybe USB or TCP later.
+    /// An open link to a receiver: Bluetooth SPP, USB, TCP or the phone's own chip.
     /// <see cref="Input"/> carries NMEA from the receiver; <see cref="Output"/> takes RTCM corrections and commands.
     /// Disposing it closes the link, which also ends a pending read.
     /// </summary>

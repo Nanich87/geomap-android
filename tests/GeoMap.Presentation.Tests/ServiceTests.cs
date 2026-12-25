@@ -4,6 +4,8 @@ namespace GeoMap.Presentation.Tests
     using System.Collections.Generic;
     using System.Globalization;
     using System.IO;
+    using System.Net;
+    using System.Net.Sockets;
     using System.Text;
     using System.Threading;
     using System.Threading.Tasks;
@@ -118,6 +120,40 @@ namespace GeoMap.Presentation.Tests
             }
 
             Assert.Equal(ConnectionState.Disconnected, gnss.State);
+        }
+
+        [Fact]
+        public async Task A_network_receiver_connects_is_remembered_and_its_loss_is_reported()
+        {
+            using var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            var address = $"127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}";
+            var gnss = new GnssService(new NoBluetooth(), new PhoneGnss(), new NoBackground(), Geoid(), NullLogger<GnssService>.Instance);
+            using var log = new FileLoggerProvider(Path.Combine(platform.AppDataDirectory, "logs", "test.log"));
+            var vm = new ReceiverViewModel(new NoBluetooth(), new PhoneGnss(), new NoUsb(), gnss, log, platform, platform, platform, platform, platform, platform);
+
+            // Not an address: a message, and nothing is connected or remembered.
+            platform.Answers.Enqueue("127.0.0.1");
+            await vm.ConnectTcpCommand.ExecuteAsync(null);
+            Assert.False(vm.IsConnected);
+            Assert.Equal(Strings.TcpReceiverHint, vm.TcpDetails);
+
+            platform.Answers.Enqueue(address);
+            await vm.ConnectTcpCommand.ExecuteAsync(null);
+            Assert.True(vm.IsConnected);
+            Assert.True(vm.CanSetUp);
+            Assert.Equal(address, vm.TcpDetails);
+            Assert.Equal(address, gnss.DeviceName);
+
+            // The receiver closes the connection.
+            (await listener.AcceptTcpClientAsync()).Dispose();
+            for (var i = 0; i < 100 && vm.IsConnected; i++)
+            {
+                await Task.Delay(20);
+            }
+
+            Assert.False(vm.IsConnected);
+            Assert.Equal(Strings.ReceiverConnectionLost, vm.StatusText);
         }
 
         [Fact]
@@ -378,6 +414,26 @@ namespace GeoMap.Presentation.Tests
         private GeoidService Geoid()
         {
             return new GeoidService(platform, platform, NullLogger<GeoidService>.Instance);
+        }
+
+        private sealed class NoUsb : IUsbSerial
+        {
+            public bool IsAvailable => false;
+
+            public IReadOnlyList<UsbDeviceInfo> GetDevices()
+            {
+                return [];
+            }
+
+            public Task<bool> EnsurePermissionAsync(UsbDeviceInfo device)
+            {
+                return Task.FromResult(false);
+            }
+
+            public Task<IGnssConnection> ConnectAsync(UsbDeviceInfo device, int baudRate, CancellationToken ct)
+            {
+                throw new NotSupportedException();
+            }
         }
 
         private sealed class NoBluetooth : IBluetoothConnector

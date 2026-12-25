@@ -27,7 +27,7 @@
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" Color="{StaticResource Primary}" />
         </HorizontalStackLayout>
 
-        <!-- USB receivers and the phone's own GNSS chip, above the paired devices -->
+        <!-- USB and network receivers and the phone's own GNSS chip, above the paired devices -->
         <VerticalStackLayout Grid.Row="2" Spacing="8">
             <VerticalStackLayout Spacing="8" IsVisible="{Binding ShowUsb}" BindableLayout.ItemsSource="{Binding UsbDevices}">
                 <BindableLayout.ItemTemplate>
@@ -52,6 +52,22 @@
                     </DataTemplate>
                 </BindableLayout.ItemTemplate>
             </VerticalStackLayout>
+
+            <Border Padding="12" StrokeThickness="1" Stroke="#DADCE0" IsVisible="{Binding IsConnected, Converter={StaticResource InverseBool}}">
+                <Border.StrokeShape>
+                    <RoundRectangle CornerRadius="8" />
+                </Border.StrokeShape>
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding ConnectTcpCommand}" />
+                </Border.GestureRecognizers>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                    <Label Text="{x:Static app:Icons.Wifi}" FontFamily="FA" FontSize="22" TextColor="{StaticResource Primary}" VerticalOptions="Center" />
+                    <VerticalStackLayout Grid.Column="1">
+                        <Label Text="{x:Static res:Strings.TcpReceiver}" FontSize="16" FontAttributes="Bold" />
+                        <Label Text="{Binding TcpDetails}" FontSize="12" TextColor="Gray" />
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
 
             <Border Padding="12" StrokeThickness="1" Stroke="#DADCE0" IsVisible="{Binding ShowBuiltIn}">
                 <Border.StrokeShape>
