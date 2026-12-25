@@ -292,4 +292,67 @@
   <data name="TcpUnreachable" xml:space="preserve">
     <value>{0} cannot be reached. Check the Wi-Fi connection.</value>
   </data>
+  <data name="CheckReportTitle" xml:space="preserve">
+    <value>Control measurements</value>
+  </data>
+  <data name="CheckReportProject" xml:space="preserve">
+    <value>Project</value>
+  </data>
+  <data name="CheckReportCreated" xml:space="preserve">
+    <value>Report made</value>
+  </data>
+  <data name="CheckReportSummary" xml:space="preserve">
+    <value>Measurements: {0}, within tolerance: {1}. Largest difference: ΔS {2} m, ΔH {3} m.</value>
+  </data>
+  <data name="CheckReportPoint" xml:space="preserve">
+    <value>Point</value>
+  </data>
+  <data name="CheckReportTime" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="CheckReportSystem" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="CheckReportKnown" xml:space="preserve">
+    <value>Known</value>
+  </data>
+  <data name="CheckReportMeasured" xml:space="preserve">
+    <value>Measured</value>
+  </data>
+  <data name="CheckReportTolerance" xml:space="preserve">
+    <value>Tolerance, m</value>
+  </data>
+  <data name="CheckReportSolution" xml:space="preserve">
+    <value>Solution</value>
+  </data>
+  <data name="CheckReportCorrections" xml:space="preserve">
+    <value>Corrections</value>
+  </data>
+  <data name="CheckReportResult" xml:space="preserve">
+    <value>Result</value>
+  </data>
+  <data name="CheckReportEpochs" xml:space="preserve">
+    <value>epochs: {0}</value>
+  </data>
+  <data name="CheckReportAntenna" xml:space="preserve">
+    <value>antenna {0} m</value>
+  </data>
+  <data name="CheckReportStation" xml:space="preserve">
+    <value>base {0}</value>
+  </data>
+  <data name="CheckReportAge" xml:space="preserve">
+    <value>age {0} s</value>
+  </data>
+  <data name="CheckReportWithin" xml:space="preserve">
+    <value>Within tolerance</value>
+  </data>
+  <data name="CheckReportOutside" xml:space="preserve">
+    <value>Outside tolerance</value>
+  </data>
+  <data name="CheckReportNoHeight" xml:space="preserve">
+    <value>heights not compared</value>
+  </data>
+  <data name="CheckReportDelta" xml:space="preserve">
+    <value>Δ = measured − known. ΔS is the horizontal distance between the two positions.</value>
+  </data>
 </root>

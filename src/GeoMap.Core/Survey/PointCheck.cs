@@ -54,6 +54,9 @@ namespace GeoMap.Core.Survey
         /// <summary>When the last epoch was measured.</summary>
         public DateTimeOffset MeasuredAt { get; init; }
 
+        /// <summary>The corrections used; null without any, or for points measured before they were kept.</summary>
+        public CorrectionInfo? Corrections { get; init; }
+
         /// <summary>The difference in X, metres.</summary>
         public double DeltaX => MeasuredX - KnownX;
 

@@ -1555,4 +1555,19 @@
   <data name="DeleteCheckQuestion" xml:space="preserve">
     <value>Да изтрия ли контролното измерване „{0}“?</value>
   </data>
+  <data name="StationShort" xml:space="preserve">
+    <value>база {0}</value>
+  </data>
+  <data name="Report" xml:space="preserve">
+    <value>Отчет</value>
+  </data>
+  <data name="ReportHtml" xml:space="preserve">
+    <value>Страница за четене и печат (HTML)</value>
+  </data>
+  <data name="ReportCsv" xml:space="preserve">
+    <value>Таблица (CSV)</value>
+  </data>
+  <data name="ReportFileName" xml:space="preserve">
+    <value>контрола</value>
+  </data>
 </root>

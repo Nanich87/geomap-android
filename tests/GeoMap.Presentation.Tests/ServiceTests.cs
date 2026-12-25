@@ -265,7 +265,7 @@ namespace GeoMap.Presentation.Tests
             await FeedUntil(phone, () => gnss.Snapshot.HasPosition);
 
             // The point the receiver stands on is suggested; the other can be chosen from its row.
-            var vm = new CheckViewModel(gnss, projects, calibration, platform, platform, platform, platform);
+            var vm = new CheckViewModel(gnss, Ntrip(gnss), projects, calibration, platform, platform, platform, platform, platform, platform);
             Assert.Equal(1, vm.SelectedPointIndex);
             vm.Select(projects.Points[0].Id);
             Assert.Equal(0, vm.SelectedPointIndex);
@@ -298,7 +298,7 @@ namespace GeoMap.Presentation.Tests
             Assert.Equal(Strings.OutsideTolerance, vm.VerdictText);
             vm.DiscardCommand.Execute(null);
 
-            var again = new CheckViewModel(gnss, projects, calibration, platform, platform, platform, platform);
+            var again = new CheckViewModel(gnss, Ntrip(gnss), projects, calibration, platform, platform, platform, platform, platform, platform);
             var row = Assert.Single(again.Items);
             Assert.Equal(("РТ5", 3), (row.Check.PointName, row.Check.Epochs));
             await again.DeleteCommand.ExecuteAsync(row);
@@ -327,7 +327,7 @@ namespace GeoMap.Presentation.Tests
             var phone = new PhoneGnss();
             var gnss = new GnssService(new NoBluetooth(), phone, new NoBackground(), Geoid(), NullLogger<GnssService>.Instance);
             await gnss.ConnectBuiltInAsync();
-            var vm = new CheckViewModel(gnss, projects, calibration, platform, platform, platform, platform) { SelectedPointIndex = 0, Epochs = "1", MinimumFixIndex = 0 };
+            var vm = new CheckViewModel(gnss, Ntrip(gnss), projects, calibration, platform, platform, platform, platform, platform, platform) { SelectedPointIndex = 0, Epochs = "1", MinimumFixIndex = 0 };
             Assert.Contains("X 1000.000  Y 2000.000  H 106.150", vm.KnownText);
 
             // Ground at 550 + 38 - 1.8 = 586.2, i.e. 106.2 local.
@@ -351,7 +351,7 @@ namespace GeoMap.Presentation.Tests
             var projects = new ProjectService(platform, platform);
             var phone = new PhoneGnss();
             var gnss = new GnssService(new NoBluetooth(), phone, new NoBackground(), Geoid(), NullLogger<GnssService>.Instance);
-            var vm = new RecordPointViewModel(gnss, projects, platform, platform, platform);
+            var vm = new RecordPointViewModel(gnss, Ntrip(gnss), projects, platform, platform, platform);
             vm.MeasureCommand.Execute(null);
             Assert.Equal(Strings.NoOpenProject, vm.ErrorText);
             projects.Open(projects.Create("Запис").FilePath);
@@ -379,8 +379,82 @@ namespace GeoMap.Presentation.Tests
             Assert.Equal(548, p.H!.Value, 1e-6);
 
             // The next point starts with the same settings.
-            var next = new RecordPointViewModel(gnss, projects, platform, platform, platform);
+            var next = new RecordPointViewModel(gnss, Ntrip(gnss), projects, platform, platform, platform);
             Assert.Equal(("9", "ОГР", "2.000", "2", 0), (next.Name, next.Code, next.AntennaHeight, next.Epochs, next.MinimumFixIndex));
+            await gnss.DisconnectAsync();
+        }
+
+        [Fact]
+        public async Task The_source_of_the_corrections_is_kept_and_reported()
+        {
+            // A caster that answers and sends the base station's position (message 1005, station 2003).
+            using var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            var caster = Task.Run(async () =>
+            {
+                using var client = await listener.AcceptTcpClientAsync();
+                var stream = client.GetStream();
+                await stream.ReadAtLeastAsync(new byte[4096], 16);
+                await stream.WriteAsync("ICY 200 OK\r\n\r\n"u8.ToArray());
+                await stream.WriteAsync(Convert.FromHexString("D300133ED7D30202980EDEEF34B4BD62AC0941986F33360B98"));
+                await Task.Delay(TimeSpan.FromSeconds(10));
+            });
+
+            var projects = new ProjectService(platform, platform);
+            projects.Open(projects.Create("База").FilePath);
+            projects.AddPoint(Point("далече", 4_700_000, 400_000));
+            var feed = new NmeaFeedStream();
+            var gnss = new GnssService(new NoBluetooth(), new PhoneGnss(), new NoBackground(), Geoid(), NullLogger<GnssService>.Instance);
+            var ntrip = Ntrip(gnss);
+            await ntrip.SaveSettingsAsync(new NtripSettings { Host = "127.0.0.1", Port = ((IPEndPoint)listener.LocalEndpoint).Port, Mountpoint = "SOFIA", SendGga = false, Version = NtripVersion.V1 });
+            await gnss.ConnectAsync("rtk", _ => Task.FromResult<IGnssConnection>(new FeedConnection(feed)));
+            await ntrip.StartAsync();
+            for (var i = 0; i < 100 && ntrip.GetStats().Station is null; i++)
+            {
+                await Task.Delay(50);
+            }
+
+            Assert.Equal(2003, ntrip.GetStats().Station!.StationId);
+
+            var vm = new CheckViewModel(gnss, ntrip, projects, new CalibrationService(projects), platform, platform, platform, platform, platform, platform) { SelectedPointIndex = 0, Epochs = "1" };
+            vm.MeasureCommand.Execute(null);
+            for (var i = 0; i < 100 && !vm.HasResult; i++)
+            {
+                feed.AddLine(Rtk(i));
+                await Task.Delay(50);
+            }
+
+            vm.SaveCommand.Execute(null);
+            var info = Assert.Single(projects.Current!.GetChecks()).Corrections!;
+            Assert.Equal((1.5, "2003", "SOFIA"), (info.Age, info.StationId, info.Mountpoint));
+            Assert.True(info.Baseline > 1_000_000);
+            Assert.Contains("SOFIA", vm.Items[0].Details);
+
+            // Without corrections through the phone only what the receiver says is kept.
+            ntrip.Stop();
+            for (var i = 0; i < 100 && ntrip.GetStats().State == NtripState.Receiving; i++)
+            {
+                await Task.Delay(50);
+            }
+
+            var record = new RecordPointViewModel(gnss, ntrip, projects, platform, platform, platform) { Name = "R", Epochs = "1" };
+            record.MeasureCommand.Execute(null);
+            for (var i = 0; i < 100 && !record.HasResult; i++)
+            {
+                feed.AddLine(Rtk(200 + i));
+                await Task.Delay(50);
+            }
+
+            record.SaveCommand.Execute(null);
+            Assert.Equal(new CorrectionInfo { Age = 1.5, StationId = "2003" }, projects.Points[^1].Corrections);
+
+            platform.Answers.Enqueue(Strings.ReportHtml);
+            await vm.ReportCommand.ExecuteAsync(null);
+            platform.Answers.Enqueue(Strings.ReportCsv);
+            await vm.ReportCommand.ExecuteAsync(null);
+            await vm.ReportCommand.ExecuteAsync(null);
+            Assert.Equal([".html", ".csv"], platform.Shared.Select(Path.GetExtension));
+            Assert.Contains("SOFIA", await File.ReadAllTextAsync(platform.Shared[0]));
             await gnss.DisconnectAsync();
         }
 
@@ -684,6 +758,15 @@ namespace GeoMap.Presentation.Tests
             throw new TimeoutException();
         }
 
+        /// <summary>A GGA with RTK Fixed, corrections 1.5 s old and station 2003.</summary>
+        /// <param name="second">The second of the epoch.</param>
+        /// <returns>The sentence.</returns>
+        private static string Rtk(int second)
+        {
+            var body = $"GNGGA,12{second / 60:00}{second % 60:00}.00,4242.0000000,N,02318.0000000,E,4,20,0.6,550.000,M,38.000,M,1.5,2003";
+            return $"${body}*{body.Aggregate(0, (x, c) => x ^ c):X2}";
+        }
+
         private static GnssSnapshot Epoch(DateTimeOffset time, double latitude)
         {
             return new GnssSnapshot { ReceivedAt = time, Quality = FixQuality.Autonomous, Latitude = latitude, Longitude = 23.3, AltitudeMsl = 550 };
@@ -692,6 +775,11 @@ namespace GeoMap.Presentation.Tests
         private static SurveyPoint Point(string name, double x, double y)
         {
             return new SurveyPoint { Name = name, X = x, Y = y, H = 500, StartedAt = DateTimeOffset.UtcNow };
+        }
+
+        private NtripService Ntrip(GnssService gnss)
+        {
+            return new NtripService(gnss, NullLogger<NtripService>.Instance, platform, platform);
         }
 
         private GeoidService Geoid()

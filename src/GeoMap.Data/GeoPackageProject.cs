@@ -224,7 +224,7 @@ namespace GeoMap.Data
             cmd.CommandText = $"""
             SELECT fid, name, code, description, x, y, h, lat, lon, ell_h, antenna_height,
                    fix_quality, satellites, hdop, pdop, h_acc, v_acc, sd_x, sd_y, sd_h,
-                   epochs, started_utc, ended_utc, receiver
+                   epochs, started_utc, ended_utc, receiver, corr_age, ref_station, mountpoint, baseline
             FROM {PointsTable} ORDER BY fid
             """;
             using var r = cmd.ExecuteReader();
@@ -257,6 +257,7 @@ namespace GeoMap.Data
                     StartedAt = DateTimeOffset.Parse(r.GetString(21), CultureInfo.InvariantCulture),
                     EndedAt = DateTimeOffset.Parse(r.GetString(22), CultureInfo.InvariantCulture),
                     Receiver = r.IsDBNull(23) ? null : r.GetString(23),
+                    Corrections = ReadCorrections(r, 24),
                 });
             }
 
@@ -518,7 +519,8 @@ namespace GeoMap.Data
             using var c = Connect();
             using var cmd = c.CreateCommand();
             cmd.CommandText = $"""
-            SELECT id, name, system, known_x, known_y, known_h, x, y, h, tol_h, tol_v, antenna_height, fix_quality, epochs, measured_utc
+            SELECT id, name, system, known_x, known_y, known_h, x, y, h, tol_h, tol_v, antenna_height, fix_quality, epochs, measured_utc,
+                   corr_age, ref_station, mountpoint, baseline
             FROM {ChecksTable} ORDER BY id
             """;
             using var r = cmd.ExecuteReader();
@@ -542,6 +544,7 @@ namespace GeoMap.Data
                     Quality = (FixQuality)r.GetInt32(12),
                     Epochs = r.GetInt32(13),
                     MeasuredAt = DateTimeOffset.Parse(r.GetString(14), CultureInfo.InvariantCulture),
+                    Corrections = ReadCorrections(r, 15),
                 });
             }
 
@@ -558,10 +561,12 @@ namespace GeoMap.Data
             cmd.CommandText = $"""
             INSERT INTO {ChecksTable} (
                 name, system, known_x, known_y, known_h, x, y, h, dx, dy, dh,
-                tol_h, tol_v, within, antenna_height, fix_quality, fix, epochs, measured_utc)
+                tol_h, tol_v, within, antenna_height, fix_quality, fix, epochs, measured_utc,
+                corr_age, ref_station, mountpoint, baseline)
             VALUES (
                 $name, $system, $kx, $ky, $kh, $x, $y, $h, $dx, $dy, $dh,
-                $tol_h, $tol_v, $within, $antenna_height, $fix_quality, $fix, $epochs, $measured);
+                $tol_h, $tol_v, $within, $antenna_height, $fix_quality, $fix, $epochs, $measured,
+                $corr_age, $ref_station, $mountpoint, $baseline);
             SELECT last_insert_rowid();
             """;
             cmd.Parameters.AddWithValue("$name", p.PointName);
@@ -583,6 +588,7 @@ namespace GeoMap.Data
             cmd.Parameters.AddWithValue("$fix", p.Quality.ToString());
             cmd.Parameters.AddWithValue("$epochs", p.Epochs);
             cmd.Parameters.AddWithValue("$measured", FormatTime(p.MeasuredAt));
+            AddCorrections(cmd, p.Corrections);
             return p with { Id = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) };
         }
 
@@ -611,11 +617,11 @@ namespace GeoMap.Data
             INSERT INTO {PointsTable} (
                 geom, name, code, description, x, y, h, lat, lon, ell_h, antenna_height,
                 fix_quality, fix, satellites, hdop, pdop, h_acc, v_acc, sd_x, sd_y, sd_h,
-                epochs, started_utc, ended_utc, receiver)
+                epochs, started_utc, ended_utc, receiver, corr_age, ref_station, mountpoint, baseline)
             VALUES (
                 $geom, $name, $code, $description, $x, $y, $h, $lat, $lon, $ell_h, $antenna_height,
                 $fix_quality, $fix, $satellites, $hdop, $pdop, $h_acc, $v_acc, $sd_x, $sd_y, $sd_h,
-                $epochs, $started, $ended, $receiver);
+                $epochs, $started, $ended, $receiver, $corr_age, $ref_station, $mountpoint, $baseline);
             SELECT last_insert_rowid();
             """;
             cmd.Parameters.AddWithValue("$geom", GeoPackageGeometry.Point(SrsCcs2005, p.Y, p.X, p.H));
@@ -643,6 +649,7 @@ namespace GeoMap.Data
             cmd.Parameters.AddWithValue("$started", FormatTime(p.StartedAt));
             cmd.Parameters.AddWithValue("$ended", FormatTime(p.EndedAt));
             Add(cmd, "$receiver", p.Receiver);
+            AddCorrections(cmd, p.Corrections);
 
             return Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture);
         }
@@ -803,6 +810,8 @@ namespace GeoMap.Data
             CreateControlPointsTable(c, null);
             CreateFeatureTables(c, null);
             CreateChecksTable(c, null);
+            AddCorrectionColumns(c, PointsTable);
+            AddCorrectionColumns(c, ChecksTable);
         }
 
         /// <summary>Brings files made by earlier versions up to date. Each step must be safe to run again.</summary>
@@ -829,6 +838,52 @@ namespace GeoMap.Data
                 CreateChecksTable(c, tx);
                 tx.Commit();
             }
+
+            AddCorrectionColumns(c, PointsTable);
+            AddCorrectionColumns(c, ChecksTable);
+        }
+
+        /// <summary>Adds the columns for the corrections that a table does not have yet (since version 0.3).</summary>
+        /// <param name="c">The open connection.</param>
+        /// <param name="table">The table.</param>
+        private static void AddCorrectionColumns(SqliteConnection c, string table)
+        {
+            (string Name, string Type)[] columns = [("corr_age", "DOUBLE"), ("ref_station", "TEXT"), ("mountpoint", "TEXT"), ("baseline", "DOUBLE")];
+            foreach (var (name, type) in columns)
+            {
+                var count = Scalar(c, $"SELECT count(*) FROM pragma_table_info('{table}') WHERE name = '{name}'");
+                if (Convert.ToInt64(count, CultureInfo.InvariantCulture) == 0)
+                {
+                    Exec(c, $"ALTER TABLE {table} ADD COLUMN {name} {type}");
+                }
+            }
+        }
+
+        /// <summary>Adds the parameters of the corrections.</summary>
+        /// <param name="cmd">The command.</param>
+        /// <param name="i">The corrections, if any.</param>
+        private static void AddCorrections(SqliteCommand cmd, CorrectionInfo? i)
+        {
+            Add(cmd, "$corr_age", i?.Age);
+            Add(cmd, "$ref_station", i?.StationId);
+            Add(cmd, "$mountpoint", i?.Mountpoint);
+            Add(cmd, "$baseline", i?.Baseline);
+        }
+
+        /// <summary>Reads the four columns of the corrections.</summary>
+        /// <param name="r">The reader.</param>
+        /// <param name="first">The first column's index.</param>
+        /// <returns>The corrections; null when nothing is known.</returns>
+        private static CorrectionInfo? ReadCorrections(SqliteDataReader r, int first)
+        {
+            var info = new CorrectionInfo
+            {
+                Age = NullableDouble(r, first),
+                StationId = r.IsDBNull(first + 1) ? null : r.GetString(first + 1),
+                Mountpoint = r.IsDBNull(first + 2) ? null : r.GetString(first + 2),
+                Baseline = NullableDouble(r, first + 3),
+            };
+            return info.IsEmpty ? null : info;
         }
 
         /// <summary>Whether the file has a table with this name.</summary>

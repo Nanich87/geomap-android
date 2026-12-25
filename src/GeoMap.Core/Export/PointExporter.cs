@@ -96,7 +96,7 @@ namespace GeoMap.Core.Export
                 sb.Append(",x_ccs2005,y_ccs2005,h_receiver");
             }
 
-            sb.AppendLine(",lat,lon,ell_h,antenna_height,fix,satellites,hdop,h_acc,v_acc,sd_x,sd_y,sd_h,epochs,time_utc,receiver");
+            sb.AppendLine(",lat,lon,ell_h,antenna_height,fix,satellites,hdop,h_acc,v_acc,sd_x,sd_y,sd_h,epochs,time_utc,receiver,corr_age,ref_station,mountpoint,baseline");
 
             foreach (var p in points)
             {
@@ -119,6 +119,8 @@ namespace GeoMap.Core.Export
                   .Append(',').Append(p.Epochs.ToString(Num))
                   .Append(',').Append(p.StartedAt.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", Num))
                   .Append(',').Append(CsvField(p.Receiver))
+                  .Append(',').Append(F(p.Corrections?.Age, 1)).Append(',').Append(CsvField(p.Corrections?.StationId))
+                  .Append(',').Append(CsvField(p.Corrections?.Mountpoint)).Append(',').Append(F(p.Corrections?.Baseline, 0))
                   .AppendLine();
             }
 
@@ -411,6 +413,21 @@ namespace GeoMap.Core.Export
 
                     w.WriteNumber("epochs", p.Epochs);
                     w.WriteString("time_utc", p.StartedAt.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", Num));
+                    if (p.Corrections is CorrectionInfo i)
+                    {
+                        w.WriteString("mountpoint", i.Mountpoint);
+                        w.WriteString("ref_station", i.StationId);
+                        if (i.Age is double age)
+                        {
+                            w.WriteNumber("corr_age", Math.Round(age, 1));
+                        }
+
+                        if (i.Baseline is double baseline)
+                        {
+                            w.WriteNumber("baseline", Math.Round(baseline));
+                        }
+                    }
+
                     w.WriteEndObject();
                     w.WriteEndObject();
                 }
@@ -546,6 +563,36 @@ namespace GeoMap.Core.Export
             return sb.ToString().Replace("encoding=\"utf-16\"", "encoding=\"utf-8\"");
         }
 
+        /// <summary>A CSV field, quoted when it contains a comma, quote or line break.</summary>
+        /// <param name="s">The value, if any.</param>
+        /// <returns>The field as written in the CSV.</returns>
+        internal static string CsvField(string? s)
+        {
+            if (string.IsNullOrEmpty(s))
+            {
+                return string.Empty;
+            }
+
+            return s.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + s.Replace("\"", "\"\"") + "\"" : s;
+        }
+
+        /// <summary>A number with a fixed number of decimals and a dot; empty for null.</summary>
+        /// <param name="v">The number, if any.</param>
+        /// <param name="decimals">The number of decimals.</param>
+        /// <returns>The number as text.</returns>
+        internal static string F(double? v, int decimals)
+        {
+            return v is double d ? d.ToString("F" + decimals.ToString(Num), Num) : string.Empty;
+        }
+
+        /// <summary>UTF-8 bytes with a BOM, so Excel opens Cyrillic correctly.</summary>
+        /// <param name="s">The text.</param>
+        /// <returns>The bytes.</returns>
+        internal static byte[] WithBom(string s)
+        {
+            return [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(s)];
+        }
+
         /// <summary>Writes one DXF group: the code on one line, the value on the next.</summary>
         /// <param name="sb">The DXF being written.</param>
         /// <param name="code">The group code.</param>
@@ -579,19 +626,6 @@ namespace GeoMap.Core.Export
             return (FeatureGeometry.Length(plane, polygon), polygon ? FeatureGeometry.Area(plane) : null);
         }
 
-        /// <summary>A CSV field, quoted when it contains a comma, quote or line break.</summary>
-        /// <param name="s">The value, if any.</param>
-        /// <returns>The field as written in the CSV.</returns>
-        private static string CsvField(string? s)
-        {
-            if (string.IsNullOrEmpty(s))
-            {
-                return string.Empty;
-            }
-
-            return s.IndexOfAny([',', '"', '\n', '\r']) >= 0 ? "\"" + s.Replace("\"", "\"\"") + "\"" : s;
-        }
-
         /// <summary>A text without spaces, for space-separated formats.</summary>
         /// <param name="s">The text.</param>
         /// <returns>The trimmed text with spaces replaced by '_'.</returns>
@@ -612,23 +646,6 @@ namespace GeoMap.Core.Export
             }
 
             return sb.ToString();
-        }
-
-        /// <summary>A number with a fixed number of decimals and a dot; empty for null.</summary>
-        /// <param name="v">The number, if any.</param>
-        /// <param name="decimals">The number of decimals.</param>
-        /// <returns>The number as text.</returns>
-        private static string F(double? v, int decimals)
-        {
-            return v is double d ? d.ToString("F" + decimals.ToString(Num), Num) : string.Empty;
-        }
-
-        /// <summary>UTF-8 bytes with a BOM, so Excel opens Cyrillic correctly.</summary>
-        /// <param name="s">The text.</param>
-        /// <returns>The bytes.</returns>
-        private static byte[] WithBom(string s)
-        {
-            return [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(s)];
         }
     }
 }

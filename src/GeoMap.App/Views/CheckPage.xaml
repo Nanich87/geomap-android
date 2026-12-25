@@ -79,7 +79,11 @@
             </VerticalStackLayout>
 
             <!-- Saved control measurements -->
-            <Label Text="{x:Static res:Strings.SavedChecks}" FontAttributes="Bold" IsVisible="{Binding HasItems}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasItems}">
+                <Label Text="{x:Static res:Strings.SavedChecks}" FontAttributes="Bold" VerticalOptions="Center" />
+                <Button Grid.Column="1" Text="{x:Static res:Strings.Report}" Command="{Binding ReportCommand}" Padding="10,8" FontSize="13"
+                        ImageSource="{FontImageSource FontFamily=FA, Glyph={x:Static app:Icons.Share}, Color=White, Size=16}" ContentLayout="Left,6" />
+            </Grid>
             <VerticalStackLayout BindableLayout.ItemsSource="{Binding Items}" Spacing="6">
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="vm:CheckItem">

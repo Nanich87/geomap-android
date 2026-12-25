@@ -18,12 +18,13 @@ namespace GeoMap.Presentation.ViewModels
 
         /// <summary>Creates the view model with the saved recording options.</summary>
         /// <param name="gnss">The receiver connection.</param>
+        /// <param name="ntrip">The corrections, whose source is kept with the point.</param>
         /// <param name="projects">The projects, where the point is saved.</param>
         /// <param name="settings">Keeps the settings between starts.</param>
         /// <param name="uiThread">Runs updates on the UI thread.</param>
         /// <param name="haptics">Confirms actions by vibrating.</param>
-        public RecordPointViewModel(GnssService gnss, ProjectService projects, ISettings settings, IUiThread uiThread, IHaptics haptics)
-            : base(gnss, projects, settings, uiThread)
+        public RecordPointViewModel(GnssService gnss, NtripService ntrip, ProjectService projects, ISettings settings, IUiThread uiThread, IHaptics haptics)
+            : base(gnss, ntrip, projects, settings, uiThread)
         {
             this.haptics = haptics;
 
@@ -76,6 +77,10 @@ namespace GeoMap.Presentation.ViewModels
                 string.Format(CultureInfo.CurrentCulture, Strings.HeightAndAntenna, (point.H is double h ? h.ToString("0.000", Num) : "—"), point.AntennaHeight.ToString("0.000", Num), Environment.NewLine) +
                 $"{point.Quality.ToDisplayText()} · {point.Epochs} {(point.Epochs == 1 ? Strings.Epoch : Strings.Epochs)}" +
                 (point.StdDevX is double sx && point.StdDevY is double sy ? $" · σ {Cm(Math.Sqrt((sx * sx) + (sy * sy)))} / {(point.StdDevH is double sh ? Cm(sh) : "—")}" : string.Empty);
+            if (point.Corrections is CorrectionInfo info)
+            {
+                ResultText += Environment.NewLine + CorrectionText.Format(info);
+            }
         }
 
         /// <summary>Saves the measured point in the project and closes the sheet.</summary>

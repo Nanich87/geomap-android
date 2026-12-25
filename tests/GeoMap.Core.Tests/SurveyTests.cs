@@ -164,6 +164,83 @@ namespace GeoMap.Core.Tests
         }
 
         [Fact]
+        public void GeoPackage_keeps_the_corrections_also_in_files_from_before_them()
+        {
+            var path = Path.Combine(Path.GetTempPath(), $"geomap-test-{Guid.NewGuid():N}.gpkg");
+            try
+            {
+                var point = new SurveyPoint { Name = "1", X = 4_724_385, Y = 439_142, Quality = FixQuality.RtkFixed, Epochs = 5 };
+                GeoPackageProject.Create(path, "Стар").AddPoint(point);
+                using (var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Pooling=False"))
+                {
+                    c.Open();
+                    using var cmd = c.CreateCommand();
+                    foreach (var table in new[] { GeoPackageProject.PointsTable, GeoPackageProject.ChecksTable })
+                    {
+                        foreach (var column in new[] { "corr_age", "ref_station", "mountpoint", "baseline" })
+                        {
+                            cmd.CommandText = $"ALTER TABLE {table} DROP COLUMN {column}";
+                            cmd.ExecuteNonQuery();
+                        }
+                    }
+                }
+
+                var info = new CorrectionInfo { Age = 1.2, StationId = "0001", Mountpoint = "SOFIA", Baseline = 12_345 };
+                var project = GeoPackageProject.Open(path);
+                project.AddPoint(point with { Name = "2", Corrections = info });
+                project.AddPoint(point with { Name = "3", Corrections = new CorrectionInfo { StationId = "7" } });
+                project.AddCheck(Check() with { Corrections = info });
+
+                var points = GeoPackageProject.Open(path).GetPoints();
+                Assert.Null(points[0].Corrections);
+                Assert.Equal(info, points[1].Corrections);
+                Assert.Equal(new CorrectionInfo { StationId = "7" }, points[2].Corrections);
+                Assert.Equal(info, Assert.Single(project.GetChecks()).Corrections);
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
+        [Fact]
+        public void Averager_keeps_the_oldest_corrections_and_the_station()
+        {
+            var avg = new PointAverager(new RecordingOptions { Epochs = 3, MinimumFix = MinimumFix.Any });
+            avg.Add(Epoch(0, 0, 560) with { CorrectionAge = 1, ReferenceStationId = "0001" });
+            avg.Add(Epoch(0, 0, 560) with { CorrectionAge = 4 });
+            avg.Add(Epoch(0, 0, 560, FixQuality.Autonomous) with { CorrectionAge = 60 });
+            Assert.Equal(new CorrectionInfo { Age = 4, StationId = "0001" }, avg.Build("1").Corrections);
+
+            var alone = new PointAverager(new RecordingOptions { Epochs = 1, MinimumFix = MinimumFix.Any });
+            alone.Add(Epoch(0, 0, 560, FixQuality.Autonomous));
+            Assert.Null(alone.Build("1").Corrections);
+        }
+
+        [Fact]
+        public void The_report_lists_the_control_measurements_and_escapes_names()
+        {
+            var info = new CorrectionInfo { Age = 1.2, StationId = "0001", Mountpoint = "SOFIA", Baseline = 12_345 };
+            PointCheck[] checks =
+            [
+                Check() with { KnownH = 548, MeasuredH = 548.01, Corrections = info },
+                Check() with { PointName = "A,<b>", HorizontalTolerance = 0.01 },
+            ];
+            var html = System.Text.Encoding.UTF8.GetString(Core.Export.CheckReport.Html("Обект & Ко", checks, new DateTimeOffset(2026, 12, 25, 16, 0, 0, TimeSpan.FromHours(2))));
+            Assert.Contains("25.12.2026 14:30", html);
+            Assert.Contains("+0.030", html);
+            Assert.Contains("12.3 km", html);
+            Assert.Contains("A,&lt;b&gt;", html);
+            Assert.DoesNotContain("<b>Обект & Ко", html);
+
+            var csv = System.Text.Encoding.UTF8.GetString(Core.Export.CheckReport.Csv(checks)).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            Assert.Equal(3, csv.Length);
+            Assert.EndsWith("0.050,0.010,0.060,0.020,1,RtkFixed,10,1.800,1.2,0001,SOFIA,12345", csv[1].TrimEnd());
+            Assert.StartsWith("\"A,<b>\",2026-12-25T12:30:15Z,", csv[2]);
+            Assert.Equal(csv[0].Split(',').Length, csv[1].Split(',').Length);
+        }
+
+        [Fact]
         public void GeoPackage_stores_control_points_and_migrates_old_files()
         {
             var path = Path.Combine(Path.GetTempPath(), $"geomap-test-{Guid.NewGuid():N}.gpkg");

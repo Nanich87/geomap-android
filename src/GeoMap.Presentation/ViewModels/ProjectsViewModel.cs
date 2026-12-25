@@ -69,6 +69,15 @@ namespace GeoMap.Presentation.ViewModels
             return n == 1 ? Strings.OnePoint : string.Format(CultureInfo.CurrentCulture, Strings.PointCount, n);
         }
 
+        /// <summary>A file name from a project name.</summary>
+        /// <param name="s">The project's name.</param>
+        /// <returns>The name with characters that files cannot have replaced by '_'.</returns>
+        public static string SafeFileName(string s)
+        {
+            var bad = Path.GetInvalidFileNameChars();
+            return new string(s.Trim().Select(c => bad.Contains(c) || c == ' ' ? '_' : c).ToArray());
+        }
+
         /// <summary>Lists the projects again.</summary>
         [RelayCommand]
         public void Refresh()
@@ -84,15 +93,6 @@ namespace GeoMap.Presentation.ViewModels
             CurrentText = projects.Current is Data.GeoPackageProject c
                 ? string.Format(CultureInfo.CurrentCulture, Strings.OpenProjectStatus, c.Name, Points(projects.Points.Count))
                 : Strings.NoOpenProject;
-        }
-
-        /// <summary>A file name from a project name.</summary>
-        /// <param name="s">The project's name.</param>
-        /// <returns>The name with characters that files cannot have replaced by '_'.</returns>
-        private static string SafeFileName(string s)
-        {
-            var bad = Path.GetInvalidFileNameChars();
-            return new string(s.Trim().Select(c => bad.Contains(c) || c == ' ' ? '_' : c).ToArray());
         }
 
         /// <summary>Opens the calibration page.</summary>

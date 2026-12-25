@@ -82,5 +82,8 @@ namespace GeoMap.Core.Survey
 
         /// <summary>The receiver's name.</summary>
         public string? Receiver { get; init; }
+
+        /// <summary>The corrections used; null without any, or for points measured before they were kept.</summary>
+        public CorrectionInfo? Corrections { get; init; }
     }
 }

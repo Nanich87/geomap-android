@@ -3,11 +3,13 @@ namespace GeoMap.Presentation.ViewModels
     using System;
     using System.Collections.ObjectModel;
     using System.Globalization;
+    using System.IO;
     using System.Linq;
     using System.Threading.Tasks;
     using CommunityToolkit.Mvvm.ComponentModel;
     using CommunityToolkit.Mvvm.Input;
     using GeoMap.Core.Coordinates;
+    using GeoMap.Core.Export;
     using GeoMap.Core.Gnss;
     using GeoMap.Core.Survey;
     using GeoMap.Presentation.Resources;
@@ -29,22 +31,29 @@ namespace GeoMap.Presentation.ViewModels
         private readonly CalibrationService calibration;
         private readonly IDialogService dialogs;
         private readonly IHaptics haptics;
+        private readonly IAppEnvironment environment;
+        private readonly IShareService sharing;
         private PointCheck? check;
 
         /// <summary>Creates the view model with the project's points and suggests the one the receiver is at.</summary>
         /// <param name="gnss">The receiver connection.</param>
+        /// <param name="ntrip">The corrections, whose source is kept with the result.</param>
         /// <param name="projects">The projects, whose open project has the known points and keeps the results.</param>
         /// <param name="calibration">The calibration, for comparing in the local system.</param>
         /// <param name="settings">Keeps the settings between starts.</param>
         /// <param name="uiThread">Runs updates on the UI thread.</param>
         /// <param name="dialogs">Shows messages and questions.</param>
         /// <param name="haptics">Confirms actions by vibrating.</param>
-        public CheckViewModel(GnssService gnss, ProjectService projects, CalibrationService calibration, ISettings settings, IUiThread uiThread, IDialogService dialogs, IHaptics haptics)
-            : base(gnss, projects, settings, uiThread)
+        /// <param name="environment">Where the app keeps its files.</param>
+        /// <param name="sharing">Hands files to other apps.</param>
+        public CheckViewModel(GnssService gnss, NtripService ntrip, ProjectService projects, CalibrationService calibration, ISettings settings, IUiThread uiThread, IDialogService dialogs, IHaptics haptics, IAppEnvironment environment, IShareService sharing)
+            : base(gnss, ntrip, projects, settings, uiThread)
         {
             this.calibration = calibration;
             this.dialogs = dialogs;
             this.haptics = haptics;
+            this.environment = environment;
+            this.sharing = sharing;
 
             HorizontalTolerance = settings.Get(HorizontalKey, 0.05).ToString("0.000", Num);
             VerticalTolerance = settings.Get(VerticalKey, 0.05).ToString("0.000", Num);
@@ -162,6 +171,7 @@ namespace GeoMap.Presentation.ViewModels
                 Quality = point.Quality,
                 Epochs = point.Epochs,
                 MeasuredAt = point.EndedAt,
+                Corrections = point.Corrections,
             };
 
             VerdictText = check.IsWithin ? Strings.WithinTolerance : Strings.OutsideTolerance;
@@ -203,12 +213,13 @@ namespace GeoMap.Presentation.ViewModels
             return CalibrationService.Format(v, "+0.000;-0.000;0.000");
         }
 
-        /// <summary>The fix and the number of epochs.</summary>
+        /// <summary>The fix, the number of epochs and, on a second line, the corrections.</summary>
         /// <param name="c">The control measurement.</param>
         /// <returns>The text.</returns>
         private static string Solution(PointCheck c)
         {
-            return $"{c.Quality.ToDisplayText()} · {c.Epochs} {(c.Epochs == 1 ? Strings.Epoch : Strings.Epochs)}";
+            var text = $"{c.Quality.ToDisplayText()} · {c.Epochs} {(c.Epochs == 1 ? Strings.Epoch : Strings.Epochs)}";
+            return c.Corrections is CorrectionInfo info ? text + Environment.NewLine + CorrectionText.Format(info) : text;
         }
 
         /// <summary>A saved control measurement as a row.</summary>
@@ -325,6 +336,36 @@ namespace GeoMap.Presentation.ViewModels
             Result = null;
             HasResult = false;
             ErrorText = string.Empty;
+        }
+
+        /// <summary>Asks for a format and shares the report of the saved control measurements.</summary>
+        [RelayCommand]
+        private async Task ReportAsync()
+        {
+            if (Projects.Current is not Data.GeoPackageProject project || project.GetChecks() is not { Count: > 0 } checks)
+            {
+                return;
+            }
+
+            var choice = await dialogs.DisplayActionSheetAsync(Strings.Format, Strings.Cancel, null, Strings.ReportHtml, Strings.ReportCsv);
+            if (choice != Strings.ReportHtml && choice != Strings.ReportCsv)
+            {
+                return;
+            }
+
+            try
+            {
+                var html = choice == Strings.ReportHtml;
+                var dir = Path.Combine(environment.CacheDirectory, "export");
+                Directory.CreateDirectory(dir);
+                var path = Path.Combine(dir, ProjectsViewModel.SafeFileName($"{project.Name}_{Strings.ReportFileName}") + (html ? ".html" : ".csv"));
+                await File.WriteAllBytesAsync(path, html ? CheckReport.Html(project.Name, checks, DateTimeOffset.Now) : CheckReport.Csv(checks));
+                await sharing.ShareFileAsync(path, $"{project.Name}: {Strings.CheckTitle}", html ? "text/html" : "text/csv");
+            }
+            catch (Exception ex)
+            {
+                await dialogs.DisplayAlertAsync(Strings.ExportError, ex.Message, "OK");
+            }
         }
 
         /// <summary>Deletes a saved control measurement after asking.</summary>

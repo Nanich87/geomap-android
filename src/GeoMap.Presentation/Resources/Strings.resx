@@ -1555,4 +1555,19 @@
   <data name="DeleteCheckQuestion" xml:space="preserve">
     <value>Delete the control measurement “{0}”?</value>
   </data>
+  <data name="StationShort" xml:space="preserve">
+    <value>base {0}</value>
+  </data>
+  <data name="Report" xml:space="preserve">
+    <value>Report</value>
+  </data>
+  <data name="ReportHtml" xml:space="preserve">
+    <value>Page for reading and printing (HTML)</value>
+  </data>
+  <data name="ReportCsv" xml:space="preserve">
+    <value>Table (CSV)</value>
+  </data>
+  <data name="ReportFileName" xml:space="preserve">
+    <value>control</value>
+  </data>
 </root>

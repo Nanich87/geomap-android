@@ -66,6 +66,9 @@ namespace GeoMap.Presentation.Services
         /// <summary>Whether the client is running (connecting, connected or waiting to reconnect).</summary>
         public bool IsRunning => cts is not null;
 
+        /// <summary>The mountpoint of the running (or last) connection; null before the first.</summary>
+        public string? Mountpoint { get; private set; }
+
         /// <summary>Saves the settings; the password goes to secure storage.</summary>
         /// <param name="s">The settings.</param>
         public async Task SaveSettingsAsync(NtripSettings s)
@@ -120,6 +123,8 @@ namespace GeoMap.Presentation.Services
         {
             Stop();
             var settings = await WithPasswordAsync(Settings);
+
+            Mountpoint = settings.Mountpoint;
 
             var client = new NtripClient();
             var parser = new Rtcm3Parser();

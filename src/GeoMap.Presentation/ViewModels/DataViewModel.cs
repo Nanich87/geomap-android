@@ -201,6 +201,11 @@ namespace GeoMap.Presentation.ViewModels
             }
 
             parts.Add(info);
+            if (p.Corrections is CorrectionInfo corrections)
+            {
+                parts.Add(CorrectionText.Format(corrections));
+            }
+
             return string.Join(Environment.NewLine, parts);
         }
 

@@ -120,6 +120,7 @@ namespace GeoMap.Core.Survey
                 StartedAt = samples[0].Snapshot.ReceivedAt,
                 EndedAt = samples[^1].Snapshot.ReceivedAt,
                 Receiver = receiver,
+                Corrections = Corrections(),
             };
         }
 
@@ -187,6 +188,20 @@ namespace GeoMap.Core.Survey
             }
 
             return EpochResult.Accepted;
+        }
+
+        /// <summary>The corrections as the receiver reports them: the largest age and the last station.</summary>
+        /// <returns>The corrections; null when no epoch used any.</returns>
+        private CorrectionInfo? Corrections()
+        {
+            var corrected = samples.Select(p => p.Snapshot).Where(s => s.Quality is FixQuality.Dgps or FixQuality.RtkFloat or FixQuality.RtkFixed).ToList();
+            return corrected.Count == 0
+                ? null
+                : new CorrectionInfo
+                {
+                    Age = corrected.Max(s => s.CorrectionAge),
+                    StationId = corrected.LastOrDefault(s => !string.IsNullOrWhiteSpace(s.ReferenceStationId))?.ReferenceStationId,
+                };
         }
 
         /// <summary>The heights of the accepted epochs that have one.</summary>

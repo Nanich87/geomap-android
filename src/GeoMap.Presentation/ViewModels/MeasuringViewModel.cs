@@ -5,6 +5,7 @@ namespace GeoMap.Presentation.ViewModels
     using CommunityToolkit.Mvvm.ComponentModel;
     using CommunityToolkit.Mvvm.Input;
     using GeoMap.Core.Gnss;
+    using GeoMap.Core.Ntrip;
     using GeoMap.Core.Survey;
     using GeoMap.Presentation.Resources;
     using GeoMap.Presentation.Services;
@@ -20,16 +21,19 @@ namespace GeoMap.Presentation.ViewModels
         private const string MinFixKey = "record.minFix";
 
         private readonly IUiThread uiThread;
+        private readonly NtripService ntrip;
         private PointAverager? averager;
 
         /// <summary>Loads the saved measuring options.</summary>
         /// <param name="gnss">The receiver connection.</param>
+        /// <param name="ntrip">The corrections, whose source is kept with the point.</param>
         /// <param name="projects">The projects.</param>
         /// <param name="settings">Keeps the settings between starts.</param>
         /// <param name="uiThread">Runs updates on the UI thread.</param>
-        protected MeasuringViewModel(GnssService gnss, ProjectService projects, ISettings settings, IUiThread uiThread)
+        protected MeasuringViewModel(GnssService gnss, NtripService ntrip, ProjectService projects, ISettings settings, IUiThread uiThread)
         {
             this.uiThread = uiThread;
+            this.ntrip = ntrip;
             Gnss = gnss;
             Projects = projects;
             Settings = settings;
@@ -261,10 +265,29 @@ namespace GeoMap.Presentation.ViewModels
             });
         }
 
+        /// <summary>
+        /// Adds the mountpoint and the distance to the station when the corrections come through the phone. A receiver
+        /// can also get them by itself (radio, its own SIM card); then only what it reports is kept.
+        /// </summary>
+        /// <param name="p">The measured point.</param>
+        /// <returns>The point with the source of its corrections.</returns>
+        private SurveyPoint WithSource(SurveyPoint p)
+        {
+            if (p.Corrections is not CorrectionInfo info || Gnss.IsBuiltIn)
+            {
+                return p;
+            }
+
+            var stats = ntrip.GetStats();
+            return stats.State == NtripState.Receiving
+                ? p with { Corrections = info with { Mountpoint = ntrip.Mountpoint, Baseline = stats.BaselineKm * 1000 } }
+                : p;
+        }
+
         /// <summary>Takes the averaged epochs as the result and lets the page show it.</summary>
         private void Finish()
         {
-            Result = Build(averager!);
+            Result = WithSource(Build(averager!));
             Show(Result);
             HasResult = true;
         }
