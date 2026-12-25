@@ -186,7 +186,8 @@ namespace GeoMap.Presentation.ViewModels
             var h = p.EllipsoidalHeight is double eh && calibration.ToLocalHeight(p.X, p.Y, eh) is double lh ? lh : p.H;
             var parts = new List<string>
             {
-                $"X {x.ToString("0.000", Num)}  Y {y.ToString("0.000", Num)}" + (h is double hv ? $"  H {hv.ToString("0.000", Num)}" : string.Empty),
+                // Non-breaking spaces, so that a long line does not part a letter from its number.
+                $"X\u00A0{x.ToString("0.000", Num)}  Y\u00A0{y.ToString("0.000", Num)}" + (h is double hv ? $"  H\u00A0{hv.ToString("0.000", Num)}" : string.Empty),
             };
             var info = p.Quality.ToDisplayText();
             if (p.HorizontalAccuracy is double acc)
@@ -247,6 +248,17 @@ namespace GeoMap.Presentation.ViewModels
             }
 
             await navigation.GoToAsync("//stakeout");
+        }
+
+        /// <summary>Opens the control measurement page for the row's point.</summary>
+        /// <param name="item">The row.</param>
+        [RelayCommand]
+        private async Task CheckAsync(DataItem? item)
+        {
+            if (item?.Point is SurveyPoint p)
+            {
+                await navigation.GoToAsync($"check?point={p.Id.ToString(Num)}");
+            }
         }
 
         /// <summary>Asks for a feature's new name and code.</summary>

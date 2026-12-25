@@ -251,6 +251,140 @@ namespace GeoMap.Presentation.Tests
         }
 
         [Fact]
+        public async Task A_known_point_is_measured_again_and_compared()
+        {
+            var projects = new ProjectService(platform, platform);
+            projects.Open(projects.Create("Контрола").FilePath);
+            var (x, y) = Ccs2005.FromGeographic(42.7, 23.3);
+            projects.AddPoint(Point("далече", x + 500, y));
+            var known = projects.AddPoint(Point("РТ5", x - 0.03, y + 0.02) with { H = 548.0 });
+            var phone = new PhoneGnss();
+            var gnss = new GnssService(new NoBluetooth(), phone, new NoBackground(), Geoid(), NullLogger<GnssService>.Instance);
+            var calibration = new CalibrationService(projects);
+            await gnss.ConnectBuiltInAsync();
+            await FeedUntil(phone, () => gnss.Snapshot.HasPosition);
+
+            // The point the receiver stands on is suggested; the other can be chosen from its row.
+            var vm = new CheckViewModel(gnss, projects, calibration, platform, platform, platform, platform);
+            Assert.Equal(1, vm.SelectedPointIndex);
+            vm.Select(projects.Points[0].Id);
+            Assert.Equal(0, vm.SelectedPointIndex);
+            vm.Select(known.Id);
+
+            vm.HorizontalTolerance = "0";
+            vm.MeasureCommand.Execute(null);
+            Assert.Equal(Strings.CheckToleranceRange, vm.ErrorText);
+            Assert.True(vm.IsIdle);
+
+            // ΔX 3 cm, ΔY -2 cm, ΔH 550 - 1.8 - 548.0 = 20 cm.
+            (vm.HorizontalTolerance, vm.VerticalTolerance, vm.Epochs, vm.MinimumFixIndex) = ("0,05", "0.25", "3", 0);
+            vm.MeasureCommand.Execute(null);
+            Assert.True(vm.IsMeasuring);
+            await FeedUntil(phone, () => vm.HasResult);
+            Assert.Equal(Strings.WithinTolerance, vm.VerdictText);
+            Assert.Contains("+0.030", vm.DeltaText);
+            Assert.Contains("-0.020", vm.DeltaText);
+            Assert.Contains("+0.200", vm.DeltaText);
+
+            vm.SaveCommand.Execute(null);
+            Assert.True(vm.IsIdle);
+            Assert.Equal(1, platform.Confirmations);
+            Assert.Equal(2, projects.Points.Count);
+
+            // A tighter height tolerance fails; discarding leaves only the saved one.
+            vm.VerticalTolerance = "0.1";
+            vm.MeasureCommand.Execute(null);
+            await FeedUntil(phone, () => vm.HasResult);
+            Assert.Equal(Strings.OutsideTolerance, vm.VerdictText);
+            vm.DiscardCommand.Execute(null);
+
+            var again = new CheckViewModel(gnss, projects, calibration, platform, platform, platform, platform);
+            var row = Assert.Single(again.Items);
+            Assert.Equal(("РТ5", 3), (row.Check.PointName, row.Check.Epochs));
+            await again.DeleteCommand.ExecuteAsync(row);
+            Assert.Single(again.Items);
+            platform.Answers.Enqueue(true);
+            await again.DeleteCommand.ExecuteAsync(row);
+            Assert.Empty(again.Items);
+            Assert.Empty(projects.Current!.GetChecks());
+            await gnss.DisconnectAsync();
+        }
+
+        [Fact]
+        public async Task A_control_measurement_uses_the_calibrated_heights_only()
+        {
+            var projects = new ProjectService(platform, platform);
+            projects.Open(projects.Create("Локална контрола").FilePath);
+            var (x, y) = Ccs2005.FromGeographic(42.7, 23.3);
+            var calibration = new CalibrationService(projects);
+            calibration.AddFromSurveyPoint(Point("A", x, y) with { EllipsoidalHeight = 580 }, 1000, 2000, 100);
+            calibration.AddFromSurveyPoint(Point("B", x + 100, y) with { EllipsoidalHeight = 580 }, 1100, 2000, 100);
+            calibration.AddFromSurveyPoint(Point("C", x, y + 100) with { EllipsoidalHeight = 580 }, 1000, 2100, 100);
+            calibration.SetEnabled(true);
+            projects.AddPoint(Point("с височина", x, y) with { EllipsoidalHeight = 586.15 });
+            var plain = projects.AddPoint(Point("без височина", x, y));
+
+            var phone = new PhoneGnss();
+            var gnss = new GnssService(new NoBluetooth(), phone, new NoBackground(), Geoid(), NullLogger<GnssService>.Instance);
+            await gnss.ConnectBuiltInAsync();
+            var vm = new CheckViewModel(gnss, projects, calibration, platform, platform, platform, platform) { SelectedPointIndex = 0, Epochs = "1", MinimumFixIndex = 0 };
+            Assert.Contains("X 1000.000  Y 2000.000  H 106.150", vm.KnownText);
+
+            // Ground at 550 + 38 - 1.8 = 586.2, i.e. 106.2 local.
+            vm.MeasureCommand.Execute(null);
+            await FeedUntil(phone, () => vm.HasResult);
+            Assert.Contains("106.200", vm.ResultText);
+            Assert.Contains("+0.050", vm.DeltaText);
+            vm.DiscardCommand.Execute(null);
+
+            vm.Select(plain.Id);
+            vm.MeasureCommand.Execute(null);
+            await FeedUntil(phone, () => vm.HasResult);
+            Assert.Equal(Strings.WithinTolerance, vm.VerdictText);
+            Assert.EndsWith(Strings.HeightsNotCompared, vm.ResultText);
+            await gnss.DisconnectAsync();
+        }
+
+        [Fact]
+        public async Task A_point_is_recorded_from_the_averaged_epochs()
+        {
+            var projects = new ProjectService(platform, platform);
+            var phone = new PhoneGnss();
+            var gnss = new GnssService(new NoBluetooth(), phone, new NoBackground(), Geoid(), NullLogger<GnssService>.Instance);
+            var vm = new RecordPointViewModel(gnss, projects, platform, platform, platform);
+            vm.MeasureCommand.Execute(null);
+            Assert.Equal(Strings.NoOpenProject, vm.ErrorText);
+            projects.Open(projects.Create("Запис").FilePath);
+            vm.MeasureCommand.Execute(null);
+            Assert.Equal(Strings.NoConnectedReceiver, vm.ErrorText);
+            await gnss.ConnectBuiltInAsync();
+            projects.AddPoint(Point("7", 4_700_000, 400_000));
+            vm.Name = "7";
+            vm.MeasureCommand.Execute(null);
+            Assert.Equal(string.Format(CultureInfo.CurrentCulture, Strings.PointExists, "7"), vm.ErrorText);
+
+            var closed = 0;
+            vm.CloseRequested += (_, _) => closed++;
+            (vm.Name, vm.Code, vm.AntennaHeight, vm.Epochs, vm.MinimumFixIndex) = ("8", "ОГР", "2,000", "2", 0);
+            vm.MeasureCommand.Execute(null);
+            await FeedUntil(phone, () => vm.HasResult);
+            vm.RepeatCommand.Execute(null);
+            Assert.True(vm.IsMeasuring);
+            await FeedUntil(phone, () => vm.HasResult);
+            vm.SaveCommand.Execute(null);
+
+            Assert.Equal(1, closed);
+            var p = projects.Points[1];
+            Assert.Equal(("8", "ОГР", 2, 2.0), (p.Name, p.Code, p.Epochs, p.AntennaHeight));
+            Assert.Equal(548, p.H!.Value, 1e-6);
+
+            // The next point starts with the same settings.
+            var next = new RecordPointViewModel(gnss, projects, platform, platform, platform);
+            Assert.Equal(("9", "ОГР", "2.000", "2", 0), (next.Name, next.Code, next.AntennaHeight, next.Epochs, next.MinimumFixIndex));
+            await gnss.DisconnectAsync();
+        }
+
+        [Fact]
         public void The_map_view_is_remembered_between_starts()
         {
             // The first start: nothing stored.
@@ -524,6 +658,27 @@ namespace GeoMap.Presentation.Tests
                 }
 
                 await Task.Delay(20);
+            }
+
+            throw new TimeoutException();
+        }
+
+        /// <summary>Sends epochs from one spot until something happens.</summary>
+        /// <param name="phone">The receiver.</param>
+        /// <param name="done">Whether it has happened.</param>
+        /// <returns>A task that ends when it has.</returns>
+        private static async Task FeedUntil(PhoneGnss phone, Func<bool> done)
+        {
+            var time = DateTimeOffset.UtcNow;
+            for (var i = 0; i < 100; i++)
+            {
+                if (done())
+                {
+                    return;
+                }
+
+                phone.Feed.AddLine(NmeaWriter.Gga(time.AddSeconds(i), 42.7, 23.3, 550, 38, 8));
+                await Task.Delay(50);
             }
 
             throw new TimeoutException();

@@ -14,6 +14,7 @@ namespace GeoMap.App
             Routing.RegisterRoute("calibration", typeof(Views.CalibrationPage));
             Routing.RegisterRoute("ntrip", typeof(Views.NtripPage));
             Routing.RegisterRoute("import", typeof(Views.ImportPage));
+            Routing.RegisterRoute("check", typeof(Views.CheckPage));
             Routing.RegisterRoute("data", typeof(Views.DataPage));
             Routing.RegisterRoute("layers", typeof(Views.LayersPage));
             Routing.RegisterRoute("tracks", typeof(Views.TracksPage));

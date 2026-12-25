@@ -19,6 +19,7 @@ namespace GeoMap.Data
     ///    and y is northing (CCS2005 X). The attribute columns <c>x</c> and <c>y</c> keep the geodetic naming.
     ///  - <c>geomap_settings</c>: key/value project settings (attributes table).
     ///  - <c>geomap_control_points</c>: site calibration control points (attributes table).
+    ///  - <c>geomap_checks</c>: control measurements on known points (attributes table).
     ///
     /// Every call opens and closes its own connection, so the object is cheap and safe to share.
     /// </summary>
@@ -28,6 +29,7 @@ namespace GeoMap.Data
         public const string PointsTable = "points";
         public const string SettingsTable = "geomap_settings";
         public const string ControlPointsTable = "geomap_control_points";
+        public const string ChecksTable = "geomap_checks";
         public const string LinesTable = "lines";
         public const string PolygonsTable = "polygons";
 
@@ -509,6 +511,93 @@ namespace GeoMap.Data
             return cmd.ExecuteNonQuery() > 0;
         }
 
+        /// <summary>All control measurements, in measuring order.</summary>
+        /// <returns>The control measurements.</returns>
+        public IReadOnlyList<PointCheck> GetChecks()
+        {
+            using var c = Connect();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = $"""
+            SELECT id, name, system, known_x, known_y, known_h, x, y, h, tol_h, tol_v, antenna_height, fix_quality, epochs, measured_utc
+            FROM {ChecksTable} ORDER BY id
+            """;
+            using var r = cmd.ExecuteReader();
+            var list = new List<PointCheck>();
+            while (r.Read())
+            {
+                list.Add(new PointCheck
+                {
+                    Id = r.GetInt64(0),
+                    PointName = r.GetString(1),
+                    System = r.GetString(2),
+                    KnownX = r.GetDouble(3),
+                    KnownY = r.GetDouble(4),
+                    KnownH = NullableDouble(r, 5),
+                    MeasuredX = r.GetDouble(6),
+                    MeasuredY = r.GetDouble(7),
+                    MeasuredH = NullableDouble(r, 8),
+                    HorizontalTolerance = r.GetDouble(9),
+                    VerticalTolerance = r.GetDouble(10),
+                    AntennaHeight = r.GetDouble(11),
+                    Quality = (FixQuality)r.GetInt32(12),
+                    Epochs = r.GetInt32(13),
+                    MeasuredAt = DateTimeOffset.Parse(r.GetString(14), CultureInfo.InvariantCulture),
+                });
+            }
+
+            return list;
+        }
+
+        /// <summary>Saves a control measurement; its differences are stored too, for reading in a GIS.</summary>
+        /// <param name="p">The control measurement; its ID is ignored.</param>
+        /// <returns>The control measurement with its ID.</returns>
+        public PointCheck AddCheck(PointCheck p)
+        {
+            using var c = Connect();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = $"""
+            INSERT INTO {ChecksTable} (
+                name, system, known_x, known_y, known_h, x, y, h, dx, dy, dh,
+                tol_h, tol_v, within, antenna_height, fix_quality, fix, epochs, measured_utc)
+            VALUES (
+                $name, $system, $kx, $ky, $kh, $x, $y, $h, $dx, $dy, $dh,
+                $tol_h, $tol_v, $within, $antenna_height, $fix_quality, $fix, $epochs, $measured);
+            SELECT last_insert_rowid();
+            """;
+            cmd.Parameters.AddWithValue("$name", p.PointName);
+            cmd.Parameters.AddWithValue("$system", p.System);
+            cmd.Parameters.AddWithValue("$kx", p.KnownX);
+            cmd.Parameters.AddWithValue("$ky", p.KnownY);
+            Add(cmd, "$kh", p.KnownH);
+            cmd.Parameters.AddWithValue("$x", p.MeasuredX);
+            cmd.Parameters.AddWithValue("$y", p.MeasuredY);
+            Add(cmd, "$h", p.MeasuredH);
+            cmd.Parameters.AddWithValue("$dx", p.DeltaX);
+            cmd.Parameters.AddWithValue("$dy", p.DeltaY);
+            Add(cmd, "$dh", p.DeltaH);
+            cmd.Parameters.AddWithValue("$tol_h", p.HorizontalTolerance);
+            cmd.Parameters.AddWithValue("$tol_v", p.VerticalTolerance);
+            cmd.Parameters.AddWithValue("$within", p.IsWithin ? 1 : 0);
+            cmd.Parameters.AddWithValue("$antenna_height", p.AntennaHeight);
+            cmd.Parameters.AddWithValue("$fix_quality", (int)p.Quality);
+            cmd.Parameters.AddWithValue("$fix", p.Quality.ToString());
+            cmd.Parameters.AddWithValue("$epochs", p.Epochs);
+            cmd.Parameters.AddWithValue("$measured", FormatTime(p.MeasuredAt));
+            return p with { Id = Convert.ToInt64(cmd.ExecuteScalar(), CultureInfo.InvariantCulture) };
+        }
+
+        /// <summary>Deletes a control measurement; false when it does not exist.</summary>
+        /// <param name="id">The control measurement's ID.</param>
+        /// <returns>True when it was deleted.</returns>
+        public bool DeleteCheck(long id)
+        {
+            using var c = Connect();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = $"DELETE FROM {ChecksTable} WHERE id = $id";
+            cmd.Parameters.AddWithValue("$id", id);
+            return cmd.ExecuteNonQuery() > 0;
+        }
+
         /// <summary>Writes one point.</summary>
         /// <param name="c">The open connection.</param>
         /// <param name="tx">Its transaction.</param>
@@ -713,6 +802,7 @@ namespace GeoMap.Data
 
             CreateControlPointsTable(c, null);
             CreateFeatureTables(c, null);
+            CreateChecksTable(c, null);
         }
 
         /// <summary>Brings files made by earlier versions up to date. Each step must be safe to run again.</summary>
@@ -730,6 +820,13 @@ namespace GeoMap.Data
             {
                 using var tx = c.BeginTransaction();
                 CreateFeatureTables(c, tx);
+                tx.Commit();
+            }
+
+            if (!TableExists(c, ChecksTable))
+            {
+                using var tx = c.BeginTransaction();
+                CreateChecksTable(c, tx);
                 tx.Commit();
             }
         }
@@ -834,6 +931,57 @@ namespace GeoMap.Data
             INSERT INTO gpkg_contents (table_name, data_type, identifier, description)
             VALUES ('{ControlPointsTable}', 'attributes', 'Калибрация',
                     'Контролни точки (GeoMap): src = CCS2005 + елипсоидна височина, known = локална система')
+            """,
+            ];
+            foreach (var sql in statements)
+            {
+                using var cmd = c.CreateCommand();
+
+                // Leave it unset when null: the command then joins the connection's open transaction (Create).
+                if (tx is not null)
+                {
+                    cmd.Transaction = tx;
+                }
+
+                cmd.CommandText = sql;
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        /// <summary>Creates the control measurements table (also when an older project is opened).</summary>
+        /// <param name="c">The open connection.</param>
+        /// <param name="tx">The transaction to run in, if any.</param>
+        private static void CreateChecksTable(SqliteConnection c, SqliteTransaction? tx)
+        {
+            string[] statements =
+            [
+                $"""
+            CREATE TABLE {ChecksTable} (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                name TEXT NOT NULL,
+                system TEXT NOT NULL,
+                known_x DOUBLE NOT NULL,
+                known_y DOUBLE NOT NULL,
+                known_h DOUBLE,
+                x DOUBLE NOT NULL,
+                y DOUBLE NOT NULL,
+                h DOUBLE,
+                dx DOUBLE NOT NULL,
+                dy DOUBLE NOT NULL,
+                dh DOUBLE,
+                tol_h DOUBLE NOT NULL,
+                tol_v DOUBLE NOT NULL,
+                within INTEGER NOT NULL,
+                antenna_height DOUBLE NOT NULL,
+                fix_quality INTEGER NOT NULL,
+                fix TEXT NOT NULL,
+                epochs INTEGER NOT NULL,
+                measured_utc TEXT NOT NULL)
+            """,
+                $"""
+            INSERT INTO gpkg_contents (table_name, data_type, identifier, description)
+            VALUES ('{ChecksTable}', 'attributes', 'Контролни измервания',
+                    'Контролни измервания (GeoMap): dx, dy, dh = измерено - известно')
             """,
             ];
             foreach (var sql in statements)

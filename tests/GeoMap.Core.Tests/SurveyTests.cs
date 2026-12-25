@@ -108,6 +108,62 @@ namespace GeoMap.Core.Tests
         }
 
         [Fact]
+        public void GeoPackage_stores_control_measurements_also_in_old_files()
+        {
+            var path = Path.Combine(Path.GetTempPath(), $"geomap-test-{Guid.NewGuid():N}.gpkg");
+            try
+            {
+                GeoPackageProject.Create(path, "Контрола");
+
+                // A file made before there were control measurements.
+                using (var c = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={path};Pooling=False"))
+                {
+                    c.Open();
+                    using var cmd = c.CreateCommand();
+                    cmd.CommandText = $"DROP TABLE {GeoPackageProject.ChecksTable}; DELETE FROM gpkg_contents WHERE table_name = '{GeoPackageProject.ChecksTable}'";
+                    cmd.ExecuteNonQuery();
+                }
+
+                var project = GeoPackageProject.Open(path);
+                Assert.Empty(project.GetChecks());
+                var check = Check() with { KnownH = 548.0, MeasuredH = 548.03 };
+                var saved = project.AddCheck(check);
+                var noHeight = project.AddCheck(check with { PointName = "13", KnownH = null });
+
+                var read = GeoPackageProject.Open(path).GetChecks();
+                Assert.Equal([saved, noHeight], read);
+                Assert.Equal(check with { Id = saved.Id }, read[0]);
+                Assert.True(project.DeleteCheck(saved.Id));
+                Assert.False(project.DeleteCheck(saved.Id));
+                Assert.Equal("13", Assert.Single(project.GetChecks()).PointName);
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
+        [Fact]
+        public void A_control_measurement_compares_position_and_height_with_their_own_tolerances()
+        {
+            var check = Check();
+            Assert.Equal(0.03, check.DeltaX, 1e-9);
+            Assert.Equal(-0.04, check.DeltaY, 1e-9);
+            Assert.Equal(0.05, check.Distance, 1e-9);
+            Assert.True((check with { HorizontalTolerance = 0.051 }).IsWithin);
+            Assert.False((check with { HorizontalTolerance = 0.049 }).IsWithin);
+
+            // Without both heights only the position counts.
+            Assert.Null(check.DeltaH);
+            Assert.Null(check.IsVerticalWithin);
+
+            var low = check with { HorizontalTolerance = 0.06, KnownH = 548.0, MeasuredH = 547.97 };
+            Assert.Equal(-0.03, low.DeltaH!.Value, 1e-9);
+            Assert.False(low.IsWithin);
+            Assert.True((low with { VerticalTolerance = 0.031 }).IsWithin);
+        }
+
+        [Fact]
         public void GeoPackage_stores_control_points_and_migrates_old_files()
         {
             var path = Path.Combine(Path.GetTempPath(), $"geomap-test-{Guid.NewGuid():N}.gpkg");
@@ -178,6 +234,25 @@ namespace GeoMap.Core.Tests
             {
                 File.Delete(path);
             }
+        }
+
+        private static PointCheck Check()
+        {
+            return new PointCheck
+            {
+                PointName = "12",
+                System = "КС 2005",
+                KnownX = 4_724_385.10,
+                KnownY = 439_142.20,
+                MeasuredX = 4_724_385.13,
+                MeasuredY = 439_142.16,
+                HorizontalTolerance = 0.06,
+                VerticalTolerance = 0.02,
+                AntennaHeight = 1.8,
+                Quality = FixQuality.RtkFixed,
+                Epochs = 10,
+                MeasuredAt = new DateTimeOffset(2026, 12, 25, 12, 30, 15, TimeSpan.Zero),
+            };
         }
 
         private static GnssSnapshot Epoch(double dxNorth, double dyEast, double msl, FixQuality q = FixQuality.RtkFixed, double? hAcc = 0.01)

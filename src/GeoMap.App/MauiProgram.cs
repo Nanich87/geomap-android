@@ -78,6 +78,8 @@ namespace GeoMap.App
             builder.Services.AddTransient<DataPage>();
             builder.Services.AddTransient<ImportViewModel>();
             builder.Services.AddTransient<ImportPage>();
+            builder.Services.AddTransient<CheckViewModel>();
+            builder.Services.AddTransient<CheckPage>();
             builder.Services.AddTransient<TracksPage>();
             builder.Services.AddTransient<SatellitesPage>();
             builder.Services.AddTransient<CompassViewModel>();

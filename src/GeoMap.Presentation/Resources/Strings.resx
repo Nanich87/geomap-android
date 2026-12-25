@@ -1507,4 +1507,52 @@
   <data name="Preview" xml:space="preserve">
     <value>Preview: name, X, Y, H, code</value>
   </data>
+  <data name="Check" xml:space="preserve">
+    <value>Check</value>
+  </data>
+  <data name="CheckTitle" xml:space="preserve">
+    <value>Control measurement</value>
+  </data>
+  <data name="KnownPoint" xml:space="preserve">
+    <value>Known point</value>
+  </data>
+  <data name="ChooseKnownPoint" xml:space="preserve">
+    <value>Choose the known point.</value>
+  </data>
+  <data name="HorizontalToleranceMetres" xml:space="preserve">
+    <value>Tolerance in position, m</value>
+  </data>
+  <data name="VerticalToleranceMetres" xml:space="preserve">
+    <value>Tolerance in height, m</value>
+  </data>
+  <data name="CheckToleranceRange" xml:space="preserve">
+    <value>The tolerances must be more than 0 and at most 10 m.</value>
+  </data>
+  <data name="WithinTolerance" xml:space="preserve">
+    <value>Within tolerance</value>
+  </data>
+  <data name="OutsideTolerance" xml:space="preserve">
+    <value>Outside tolerance</value>
+  </data>
+  <data name="KnownColumn" xml:space="preserve">
+    <value>Known</value>
+  </data>
+  <data name="MeasuredColumn" xml:space="preserve">
+    <value>Measured</value>
+  </data>
+  <data name="HeightsNotCompared" xml:space="preserve">
+    <value>The heights cannot be compared: one of them is missing.</value>
+  </data>
+  <data name="CheckDifferenceHint" xml:space="preserve">
+    <value>Δ = measured − known</value>
+  </data>
+  <data name="DiscardResult" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="SavedChecks" xml:space="preserve">
+    <value>Saved control measurements</value>
+  </data>
+  <data name="DeleteCheckQuestion" xml:space="preserve">
+    <value>Delete the control measurement “{0}”?</value>
+  </data>
 </root>

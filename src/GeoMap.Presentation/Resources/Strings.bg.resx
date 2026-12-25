@@ -1507,4 +1507,52 @@
   <data name="Preview" xml:space="preserve">
     <value>Преглед: номер, X, Y, H, код</value>
   </data>
+  <data name="Check" xml:space="preserve">
+    <value>Контрола</value>
+  </data>
+  <data name="CheckTitle" xml:space="preserve">
+    <value>Контролно измерване</value>
+  </data>
+  <data name="KnownPoint" xml:space="preserve">
+    <value>Известна точка</value>
+  </data>
+  <data name="ChooseKnownPoint" xml:space="preserve">
+    <value>Изберете известната точка.</value>
+  </data>
+  <data name="HorizontalToleranceMetres" xml:space="preserve">
+    <value>Допуск по положение, m</value>
+  </data>
+  <data name="VerticalToleranceMetres" xml:space="preserve">
+    <value>Допуск по височина, m</value>
+  </data>
+  <data name="CheckToleranceRange" xml:space="preserve">
+    <value>Допуските трябва да са над 0 и най-много 10 m.</value>
+  </data>
+  <data name="WithinTolerance" xml:space="preserve">
+    <value>В допуск</value>
+  </data>
+  <data name="OutsideTolerance" xml:space="preserve">
+    <value>Извън допуск</value>
+  </data>
+  <data name="KnownColumn" xml:space="preserve">
+    <value>Известно</value>
+  </data>
+  <data name="MeasuredColumn" xml:space="preserve">
+    <value>Измерено</value>
+  </data>
+  <data name="HeightsNotCompared" xml:space="preserve">
+    <value>Височините не могат да се сравнят: едната липсва.</value>
+  </data>
+  <data name="CheckDifferenceHint" xml:space="preserve">
+    <value>Δ = измерено − известно</value>
+  </data>
+  <data name="DiscardResult" xml:space="preserve">
+    <value>Отхвърли</value>
+  </data>
+  <data name="SavedChecks" xml:space="preserve">
+    <value>Запазени контролни измервания</value>
+  </data>
+  <data name="DeleteCheckQuestion" xml:space="preserve">
+    <value>Да изтрия ли контролното измерване „{0}“?</value>
+  </data>
 </root>

@@ -102,6 +102,13 @@ namespace GeoMap.Presentation.ViewModels
             return navigation.GoToAsync("calibration");
         }
 
+        /// <summary>Opens the control measurement page.</summary>
+        [RelayCommand]
+        private Task CheckAsync()
+        {
+            return navigation.GoToAsync("check");
+        }
+
         /// <summary>Opens the import page.</summary>
         [RelayCommand]
         private Task ImportAsync()
