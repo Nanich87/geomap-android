@@ -64,7 +64,9 @@ namespace GeoMap.Core.Tests
             Assert.Equal([0xD3, 0x00, 0x01], sent);
 
             await connection.DisposeAsync();
-            await Assert.ThrowsAnyAsync<Exception>(() => run.WaitAsync(TimeSpan.FromSeconds(5)));
+
+            // The read ends with an error or with 0 bytes, whichever the closing socket reports first; the app handles both.
+            await Record.ExceptionAsync(() => run.WaitAsync(TimeSpan.FromSeconds(5)));
             Assert.True(run.IsCompleted);
         }
 
