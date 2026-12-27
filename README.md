@@ -4,7 +4,7 @@
 
 Android приложение за геодезисти и ГИС специалисти: измерване и събиране на географски данни с външен GNSS приемник (u-blox, Unicore) по Bluetooth, RTK корекции през NTRIP и координати в КС 2005.
 
-Написано е на .NET 10 MAUI, засега само за Android. Картата е с [Mapsui](https://mapsui.com).
+Написано е на .NET 11 MAUI, засега само за Android. Картата е с [Mapsui](https://mapsui.com).
 
 ## Структура
 
@@ -16,10 +16,10 @@ src/
     Coordinates/        Lambert 2SP, КС 2005 (EPSG:7801)
     Ogc/                WMS/WFS: GetCapabilities, GetFeature, GeoJSON и GML, оси и проекции
   GeoMap.Data/          GeoPackage проекти и MBTiles (SQLite)
-  GeoMap.Presentation/  ViewModels и услугите на приложението, без MAUI (net10.0)
+  GeoMap.Presentation/  ViewModels и услугите на приложението, без MAUI (net11.0)
     Services/           GnssService, NtripService, проекти, слоеве; интерфейси към платформата
     ViewModels/         MVVM (CommunityToolkit.Mvvm)
-  GeoMap.App/           MAUI приложение (net10.0-android)
+  GeoMap.App/           MAUI приложение (net11.0-android)
     Services/           MAUI реализации на интерфейсите: диалози, настройки, споделяне
     Views/              Карта, Приемник и останалите страници
     Platforms/Android/  Bluetooth SPP, разрешения, MainActivity
@@ -83,9 +83,9 @@ docs/
 
 ## Изисквания
 
-- .NET 10 SDK
+- .NET 11 SDK
 - `dotnet workload install maui-android`
-- JDK 17 и Android SDK (API 36)
+- JDK 21 и Android SDK (API 37)
 - Android устройство с Android 8.0 (API 26) или по-нов. Емулаторът няма Bluetooth.
 
 ## Компилиране и стартиране
@@ -93,9 +93,9 @@ docs/
 ```bash
 dotnet test tests/GeoMap.Core.Tests
 dotnet test tests/GeoMap.Presentation.Tests
-dotnet build src/GeoMap.App -f net10.0-android
+dotnet build src/GeoMap.App -f net11.0-android
 # инсталиране и стартиране на свързан телефон (USB debugging):
-dotnet build src/GeoMap.App -f net10.0-android -t:Run
+dotnet build src/GeoMap.App -f net11.0-android -t:Run
 ```
 
 Подписан APK се издава в GitHub Releases с етикет като `v1.2.3`: вижте [docs/release.md](docs/release.md).

@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Not 37 yet: from there receivers and casters on the local network need the ACCESS_LOCAL_NETWORK permission. -->
+  <uses-sdk android:targetSdkVersion="36" />
+
   <!-- usesCleartextTraffic: many WMS/WFS services are http only. -->
   <application android:allowBackup="true" android:icon="@mipmap/appicon" android:roundIcon="@mipmap/appicon_round" android:supportsRtl="true" android:label="GeoMap" android:usesCleartextTraffic="true" />
 

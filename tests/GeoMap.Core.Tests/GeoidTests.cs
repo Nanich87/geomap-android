@@ -18,7 +18,7 @@ namespace GeoMap.Core.Tests
             var grid = Load(file);
 
             // PROJ 9 (cs2cs EPSG:4979 → EPSG:4326+3855 with us_nga_egm08_25.tif) gives N = 44.6115 m at the centre of Sofia.
-            Assert.Equal(44.6115, grid.Undulation(42.6977, 23.3219)!.Value, 3);
+            Assert.Equal(44.6115, grid.Undulation(42.6977, 23.3219)!.Value, 0.0005);
             Assert.Equal(10, grid.Rows);
             Assert.Equal(10, grid.Columns);
             Assert.Equal(42.5, grid.South, 9);

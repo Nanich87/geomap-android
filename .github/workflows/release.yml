@@ -87,7 +87,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
 
       - uses: actions/setup-java@v6
         with:
@@ -113,7 +113,7 @@ jobs:
         run: |
           trap 'rm -f "$RUNNER_TEMP/release.keystore"' EXIT
           base64 -d <<< "$KEYSTORE" > "$RUNNER_TEMP/release.keystore"
-          dotnet publish src/GeoMap.App/GeoMap.App.csproj -c Release -f net10.0-android \
+          dotnet publish src/GeoMap.App/GeoMap.App.csproj -c Release -f net11.0-android \
             -p:AndroidPackageFormats=apk -p:AndroidSdkDirectory="$ANDROID_HOME" \
             -p:ApplicationDisplayVersion="$VERSION" -p:ApplicationVersion="$CODE" \
             -p:AndroidKeyStore=true -p:AndroidSigningKeyStore="$RUNNER_TEMP/release.keystore" \
