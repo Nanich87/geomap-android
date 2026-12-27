@@ -6,9 +6,11 @@ on:
     branches: [main]
     paths-ignore:
       - README.md
+      - README.bg.md
   pull_request:
     paths-ignore:
       - README.md
+      - README.bg.md
   workflow_dispatch:
   # Called by release.yml.
   workflow_call:
