@@ -6,6 +6,14 @@ Android приложение за геодезисти и ГИС специал�
 
 Написано е на .NET 11 MAUI, засега само за Android. Картата е с [Mapsui](https://mapsui.com).
 
+## Снимки
+
+| Карта | Трасиране | Сателити |
+| :---: | :---: | :---: |
+| <img src="docs/images/screenshot-bg-map.png" alt="Измерен полигон на картата с RTK Fixed" width="250" /> | <img src="docs/images/screenshot-bg-stake.png" alt="Трасиране до точка" width="250" /> | <img src="docs/images/screenshot-bg-sky.png" alt="Сателити и сила на сигнала" width="250" /> |
+
+Снимките са с данни от симулатора на приемник. Карта: © OpenStreetMap contributors.
+
 ## Структура
 
 ```
